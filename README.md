@@ -1,10 +1,26 @@
-# anthonyfeghaly.com — the AI for Founders workbooks (GitHub Pages)
+# anthonyfeghaly.com (GitHub Pages)
 
-Only the workbooks live here. `index.html` is the shelf; each `session-N/` has a small download page (`index.html`)
-and the workbook itself as `workbook.bin`. The `.bin` extension is deliberate: GitHub Pages serves unknown types as
-`application/octet-stream`, so the browser downloads it instead of rendering it, and the page's download button
-renames it to its real name (`WorkbookSkills.html`, `WorkbookConnectors.html`). The workbook must run from the
-student's computer: that is where it keeps the venture and the progress.
+`index.html` is the front page: the name (fourteen letters, each in one project's brand) and a wall of small live toys,
+one per project. Plain HTML, CSS and JavaScript, no build step: `assets/home.css`, `assets/home.js`, fonts, images and
+the globe's dots in `assets/`. Pages publishes `main` about a minute after a push.
+
+- **Add a project:** one `<article>` in `index.html` (`id`, `data-name`, a size class `s11` to `s32` = columns by rows, and an
+  `.about` block: one sentence, two or three facts, links, pictures from `assets/shots/` with `data-src`), its colours in
+  `home.css` (`--b`, `--f` for the tile, `--p`, `--q` for its page), and a `TOY.<id>` function in `home.js` that returns its
+  draw function. The wall is 6 columns on a laptop and 2 on a phone: keep the sizes adding up to full rows.
+- **Borders:** `assets/edges.js` draws one border per project, made of something from that project. It shows on hover, on
+  keyboard focus, and on phones around the tile nearest the middle of the screen. A new project needs one there too.
+- **Clicks:** on the wall a click opens the project, a drag or a long hold plays with the toy, and buttons with the class
+  `act` (Play, Send) work in place.
+- **Link to one project:** `https://anthonyfeghaly.com/#jammin` opens it full screen.
+
+## The AI for Founders workbooks
+
+`/workbooks/` is the shelf (it was the front page until December 2026). Each `session-N/` has a small download page
+(`index.html`) and the workbook itself as `workbook.bin`. The `.bin` extension is deliberate: GitHub Pages serves unknown
+types as `application/octet-stream`, so the browser downloads it instead of rendering it, and the page's download button
+renames it to its real name (`WorkbookSkills.html`, `WorkbookConnectors.html`). The workbook must run from the student's
+computer: that is where it keeps the venture and the progress.
 
 Update a workbook: copy the new build over `session-N/workbook.bin`, fix the size in `session-N/index.html` if it
 changed a lot, commit, push. Pages rebuilds in about a minute.
@@ -12,4 +28,4 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 - `session-3/`: the routines workbook (7 Oct 2026), downloads as WorkbookRoutines.html.
 - `session-4/`: the build workbook (28 Oct 2026), downloads as WorkbookBuild.html (2.1 MB: seven published skills are embedded). No iPad copy: Codex and Claude Code need a laptop.
 
-- `revive/`: Revive Wrapped 2026 demos for Revive (23 Oct 2026): after the password, a chooser between the member Wrapped and the coach Wrapped. Both pages (and the chooser labels) are one AES-GCM encrypted bundle (PBKDF2-SHA256, 600k rounds); the plain pages never enter this repo. Not linked from the shelf; `noindex`.
+- `revive/`: Revive Wrapped 2026 demos for Revive (23 Oct 2026): after the password, a chooser between the member Wrapped and the coach Wrapped. Both pages (and the chooser labels) are one AES-GCM encrypted bundle (PBKDF2-SHA256, 600k rounds); the plain pages never enter this repo. Not linked from anywhere; `noindex`.

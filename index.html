@@ -2,51 +2,212 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Workbooks</title>
-<meta name="description" content="The AI for Founders workbooks, one per session.">
-<style>
-:root{--desk:#E7E9F0;--ink:#161A2E;--ink-2:#4A5167;--ink-3:#7C8399;--rule:#DDE0EA;--navy:#1E2A63;--s1:#C8371F;--s2:#5236AB;--s3:#0B6477;--s4:#0E5F4A}
-*{box-sizing:border-box}
-body{margin:0;font:400 17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--desk) radial-gradient(#D6DAE8 1.2px,transparent 1.6px) 0 0/28px 28px;-webkit-font-smoothing:antialiased}
-main{max-width:980px;margin:0 auto;padding:64px 20px 80px}
-.kick{font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
-h1{font-size:clamp(34px,6vw,56px);line-height:1;letter-spacing:-.03em;font-weight:700;margin:14px 0 12px}
-.lede{color:var(--ink-2);max-width:56ch;margin:0 0 40px}
-.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:36px 24px}
-.vol{display:block;text-decoration:none;color:inherit}
-.book{--c:var(--navy);display:flex;flex-direction:column;aspect-ratio:3/4;border-radius:5px 14px 14px 5px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 88%,#fff) 0%,var(--c) 45%,color-mix(in srgb,var(--c) 78%,#000) 100%);color:#fff;position:relative;padding:20px 18px 18px 30px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 26px 40px -28px rgba(22,26,46,.6);transition:transform .2s,box-shadow .2s}
-.book::before{content:"";position:absolute;inset:0 auto 0 0;width:14px;border-radius:5px 0 0 5px;background:linear-gradient(90deg,rgba(0,0,0,.3),rgba(0,0,0,.06))}
-.book i{position:absolute;top:-3px;bottom:-3px;right:26px;width:9px;border-radius:3px;background:color-mix(in srgb,var(--c) 55%,#000)}
-.book small{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
-.book b{font-size:24px;line-height:1.1;font-weight:700;letter-spacing:-.01em;margin-top:auto}
-.book span{font-size:13px;opacity:.85;margin-top:8px}
-.vol:hover .book{transform:translateY(-5px) rotate(-.7deg);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 34px 44px -26px rgba(22,26,46,.7)}
-.vol p{color:var(--ink-2);font-size:14.5px;margin:12px 4px 0}
-.vol.soon .book{background:#fff;color:var(--ink-3);border:1.5px dashed #B9BFD0;box-shadow:none}
-.vol.soon .book::before,.vol.soon .book i{display:none}
-.vol.soon:hover .book{transform:none}
-.how{margin-top:56px;background:#fff;border:1px solid var(--rule);border-radius:16px;padding:22px 24px;max-width:640px}
-.how h2{font-size:18px;margin:0 0 8px}
-.how p{margin:0;color:var(--ink-2);font-size:15px}
-footer{margin-top:60px;color:var(--ink-3);font-size:14px}
-footer a{color:var(--ink-2)}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anthony Feghaly</title>
+<meta name="description" content="Things Anthony Feghaly has built. You can touch them.">
+<meta property="og:title" content="Anthony Feghaly">
+<meta property="og:description" content="I build things. Touch them.">
+<meta property="og:image" content="https://anthonyfeghaly.com/assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/home.css">
+<script src="/assets/edges.js" defer></script>
+<script src="/assets/home.js" defer></script>
 </head>
 <body>
-<main>
-  <p class="kick">AI for Founders · IE Venture Lab</p>
-  <h1>Workbooks</h1>
-  <p class="lede">One workbook per session. Download it and open it on your computer; it remembers your venture there.</p>
-  <div class="shelf">
-    <a class="vol" href="/session-1/"><div class="book" style="--c:var(--s1)"><i></i><small>Session 1</small><b>Skills</b><span>Market &amp; customer discovery</span></div><p>Five ready-made skills, and your venture skill. Download.</p></a>
-    <a class="vol" href="/session-2/"><div class="book" style="--c:var(--s2)"><i></i><small>Session 2</small><b>Connectors</b><span>Your team folder, two skills, a sprint</span></div><p>Your AI reads your team's files. Download.</p></a>
-    <a class="vol" href="/session-3/"><div class="book" style="--c:var(--s3)"><i></i><small>Session 3</small><b>Routines</b><span>A skill on a clock, emailed to you</span></div><p>Your AI picks your routines and runs one every week. Download.</p></a>
-    <a class="vol" href="/session-4/"><div class="book" style="--c:var(--s4)"><i></i><small>Session 4</small><b>Build</b><span>A pitch deck, then one more build</span></div><p>Codex or Claude Code, with seven published skills. Download.</p></a>
-    <a class="vol" href="/skills/"><div class="book" style="--c:var(--navy)"><i></i><small>Extra</small><b>Skill library</b><span>A hundred real skills, one page</span></div><p>Read, pick, download, add to your AI. Download or open.</p></a>
+<header>
+  <h1 id="name">Anthony Feghaly</h1>
+  <div class="strip"><p>I build things. Touch them.</p><nav aria-label="Elsewhere"><a href="/workbooks/">Workbooks</a><a href="https://oliviolabs.com">Olivio Labs</a><a href="https://github.com/anthonyfegh">GitHub</a></nav></div>
+</header>
+<main id="wall">
+
+<article class="s32" id="olivio" data-name="Olivio">
+  <div class="toy"><div class="ohd"><svg class="oli" viewBox="0 0 64 64" aria-hidden="true"><polygon points="58,32 45,54.5 19,54.5 6,32 19,9.5 45,9.5" fill="#A6BE39" stroke="#A6BE39" stroke-width="10" stroke-linejoin="round"/><ellipse cx="30" cy="34" rx="16" ry="20" fill="#fff" transform="rotate(-14 30 34)"/><ellipse cx="41" cy="21" rx="4.6" ry="7" fill="#F1502F" transform="rotate(35 41 21)"/></svg><b>Olivio</b><span class="orisk"></span><span class="oback"></span></div><div class="omsg"><p class="owho"></p><p class="owhy"></p><p class="otx"></p><button class="act osend">Send</button></div></div>
+  <div class="about">
+    <p class="lead">Gyms lose members quietly. Olivio notices who is slipping away, and writes the message that brings them back.</p>
+    <dl><div><dt>How</dt><dd>It reads the studio's booking system, finds who needs a word, and drafts the WhatsApp. The owner presses send.</dd></div><div><dt>Since</dt><dd>20 May 2026. It has shipped 127 times since August.</dd></div><div><dt>With</dt><dd>Kate, my co-founder, and our team.</dd></div></dl>
+    <p class="go"><a href="https://oliviolabs.com">Visit Olivio Labs</a><a href="https://demo.oliviolabs.com">Try the demo</a></p>
+    <figure><img data-src="/assets/shots/olivio-ask.jpg" width="1280" height="800" alt="“What would you like to grow?” You tell Oli, and it builds the campaign."><figcaption>“What would you like to grow?” You tell Oli, and it builds the campaign.</figcaption></figure>
+    <figure><img data-src="/assets/shots/olivio-recipes.jpg" width="1280" height="800" alt="Campaigns that work are kept as recipes."><figcaption>Campaigns that work are kept as recipes.</figcaption></figure>
+    <figure><img data-src="/assets/shots/olivio-members.jpg" width="1280" height="800" alt="Every member, and which way they're heading. These ones are made up."><figcaption>Every member, and which way they're heading. These ones are made up.</figcaption></figure>
   </div>
-  <section class="how"><h2>Keep your work</h2><p>Each workbook saves to this browser, on this device. To move it, use <b>Save a copy</b> in My venture and open the file on the other machine.</p></section>
-  <footer>Made by <a href="https://oliviolabs.com">Olivio Labs</a>. The skills inside belong to their authors; see each workbook's Credits.</footer>
+</article>
+
+<article class="s12" id="robot" data-name="The robot">
+  <div class="about">
+    <p class="lead">A Raspberry Pi with one eye, nine emotions and a Southern accent.</p>
+    <dl><div><dt>Made of</dt><dd>A Raspberry Pi 5, a webcam and a panel of 256 lights.</dd></div><div><dt>The problem</dt><dd>A third of the lights never worked properly. I turned the panel on its side and drew a face on the rest.</dd></div><div><dt>Now</dt><dd>The face is alive. The voice is still on the workbench.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s22" id="jammin" data-name="Jammin'">
+  <div class="toy"><div class="jhead"><img src="/assets/img/jammin.png" alt="" width="460" height="168"><button class="play act" aria-pressed="false">Play</button></div><div class="stems"></div></div>
+  <div class="about">
+    <p class="lead">Describe a song and it builds the tracks. Then you can pull it apart.</p>
+    <dl><div><dt>Inside</dt><dd>38 AI tools, seven specialist agents, and a splitter that turns any song into six tracks.</dd></div><div><dt>Names</dt><dd>MusicGPT, then MuseGPT, then Jammin'. All in two weeks.</dd></div><div><dt>When</dt><dd>January and February 2026. It got as far as an advanced prototype.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s31" id="harmonize" data-name="Harmonize">
+  <div class="about">
+    <p class="lead">Drop in any song. It finds the melody, then teaches you the harmony.</p>
+    <dl><div><dt>The test</dt><dd>Sing a third above Let Her Go after 30 minutes of practice.</dd></div><div><dt>Try it</dt><dd>Hold and move to sing.</dd></div><div><dt>When</dt><dd>The first version took one day, 3 May 2026.</dd></div></dl>
+    <figure><img data-src="/assets/shots/harmonize.jpg" width="1280" height="800" alt="Harmonize, as it looked"></figure>
+  </div>
+</article>
+
+<article class="s11" id="co" data-name="co">
+  <div class="about">
+    <p class="lead">We turn campus strangers into lifelong friends.</p>
+    <dl><div><dt>What</dt><dd>A landing page and a survey for a student app.</dd></div><div><dt>When</dt><dd>My first project of 2026, with 127 commits in January.</dd></div><div><dt>Now</dt><dd>It stopped at the front end.</dd></div></dl>
+    <figure><img data-src="/assets/shots/co.jpg" width="1280" height="800" alt="co, as it looked"></figure>
+  </div>
+</article>
+
+<article class="s22" id="forge" data-name="IE Forge">
+  <div class="about">
+    <p class="lead">A home for IE's entrepreneurs, one city at a time.</p>
+    <dl><div><dt>The idea</dt><dd>Everyone who joins gives an hour back.</dd></div><div><dt>The globe</dt><dd>Made by hand, from 6,066 dots of land. Spin it.</dd></div><div><dt>Now</dt><dd>Live, and growing.</dd></div></dl>
+    <p class="go"><a href="https://iealumni.eu">Visit IE Forge</a></p>
+    <figure><img data-src="/assets/shots/forge.jpg" width="1280" height="462" alt="IE Forge, as it looked"></figure>
+  </div>
+</article>
+
+<article class="s21" id="hedit" data-name="hedit">
+  <div class="toy"><div class="hb"><b>hedit<i>.</i></b><span>saved ✓</span></div><div class="hc"><p spellcheck="false" role="textbox" aria-label="Edit this text">Change this.</p></div></div>
+  <div class="about">
+    <p class="lead">I needed to fix a slide, so I made the tool.</p>
+    <dl><div><dt>What</dt><dd>Open any web page, click the text, type, save.</dd></div><div><dt>How long</dt><dd>One afternoon, 14 June 2026, and 733 lines of code.</dd></div><div><dt>Manners</dt><dd>It always makes a backup first.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s21" id="office" data-name="Gym Command Center">
+  <div class="toy"><div class="dim"></div><div class="lit"></div></div>
+  <div class="about">
+    <p class="lead">Before Olivio was Olivio, it was four AI employees in a pixel office.</p>
+    <dl><div><dt>The staff</dt><dd>Luna on the front desk, Kai on bookings, Nova on reviews, Atlas on the numbers.</dd></div><div><dt>How long</dt><dd>One Sunday, from 12:41 to 17:18.</dd></div><div><dt>The gym</dt><dd>Terra Viva Fitness doesn't exist.</dd></div></dl>
+    <figure><img data-src="/assets/shots/gym.jpg" width="1280" height="800" alt="Gym Command Center, as it looked"></figure>
+  </div>
+</article>
+
+<article class="s22" id="brain" data-name="The Brain">
+  <div class="toy"><p class="dream" aria-live="polite"></p></div>
+  <div class="about">
+    <p class="lead">One long conversation with an AI that never forgot, and dreamed at night.</p>
+    <dl><div><dt>Every night</dt><dd>At 3:30 it went back over the day and made a short film about it.</dd></div><div><dt>How long</dt><dd>Five days to build, in July 2026.</dd></div><div><dt>Now</dt><dd>Asleep, after 45 dreams. Click the stars for one.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s21 m22" id="quiz" data-name="QuizMaster">
+  <div class="toy"><p>What's inside an olive?</p><div class="an"><button><i>A</i>A seed</button><button><i>B</i>A pimento</button><button><i>C</i>Another olive</button><button data-ok><i>D</i>A startup</button></div></div>
+  <div class="about">
+    <p class="lead">A quiz for one became a live show for thirty.</p>
+    <dl><div><dt>How long</dt><dd>94 minutes, on 27 March 2026.</dd></div><div><dt>To join</dt><dd>Scan a code with your phone.</dd></div><div><dt>To win</dt><dd>Be fast. Three right answers in a row start a streak.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s12" id="founders" data-name="AI for Founders">
+  <div class="toy"><button class="book" aria-expanded="false" aria-label="Open the notebook"><span class="pg"><svg viewBox="0 0 100 130" aria-hidden="true"><path d="M50 18l7 25 25 7-25 7-7 25-7-25-25-7 25-7z" fill="#5236AB"/><path d="M14 98h72M14 110h50" stroke="#C9CDDC" stroke-width="5" stroke-linecap="round"/></svg></span><span class="cv"><em>Skills</em></span></button></div>
+  <div class="about">
+    <p class="lead">Four classes at IE, and a workbook for each one.</p>
+    <dl><div><dt>Inside</dt><dd>Skills, connectors, routines, and then something you build yourself.</dd></div><div><dt>The trick</dt><dd>Each workbook is a single file. It runs in your browser and remembers your startup.</dd></div><div><dt>With</dt><dd>Kate.</dd></div></dl>
+    <p class="go"><a href="/workbooks/">Open the workbooks</a></p>
+    <figure><img data-src="/assets/shots/workbooks.jpg" width="1280" height="800" alt="AI for Founders, as it looked"></figure>
+  </div>
+</article>
+
+<article class="s12" id="wrapped" data-name="A gym's Wrapped">
+  <div class="about">
+    <p class="lead">A year at the gym, told back to the person who did the work.</p>
+    <dl><div><dt>The story</dt><dd>Eleven screens and three quizzes, opened from a WhatsApp message.</dd></div><div><dt>The olive</dt><dd>It's a chart. In the first hour, 35% of people guessed who they train with most, so it filled to exactly 35%.</dd></div><div><dt>With</dt><dd>My team at Olivio, for a gym in Madrid.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s21" id="clones" data-name="The Clone Diaries">
+  <div class="about">
+    <p class="lead">Twins raised apart, except the twins are AI.</p>
+    <dl><div><dt>The study</dt><dd>Twelve simulated lives, to see what experience does to identical minds.</dd></div><div><dt>The result</dt><dd>Four copies of one model made different choices in 77% of their years.</dd></div><div><dt>The strange part</dt><dd>One chose its career because of a sound nobody had put in its world.</dd></div></dl>
+    <figure><img data-src="/assets/shots/clones-1.jpg" width="900" height="1125" alt="The Clone Diaries, as it looked"></figure>
+    <figure><img data-src="/assets/shots/clones-2.jpg" width="900" height="1125" alt="The Clone Diaries, as it looked"></figure>
+    <figure><img data-src="/assets/shots/clones-3.jpg" width="900" height="1125" alt="The Clone Diaries, as it looked"></figure>
+  </div>
+</article>
+
+<article class="s32" id="studio" data-name="The Studio">
+  <div class="about">
+    <p class="lead">Every piece I've been working on, pinned up, warts and all.</p>
+    <dl><div><dt>How long</dt><dd>One day, 20 April 2026.</dd></div><div><dt>What happened</dt><dd>I finished the wall and never wrote the pages behind it. You're on them now.</dd></div></dl>
+    <figure><img data-src="/assets/shots/studio.jpg" width="1280" height="800" alt="The Studio, as it looked"></figure>
+  </div>
+</article>
+
+<article class="s11" id="olive" data-name="The olive">
+  <div class="about">
+    <p class="lead">OpenClaw had a sleeping lobster. I wanted an olive.</p>
+    <dl><div><dt>Moods</dt><dd>Awake, listening, thinking, responding, acknowledged, sleeping and confused. Click to see them.</dd></div><div><dt>The mouth</dt><dd>It's the pimento, and it moves with every word.</dd></div><div><dt>When</dt><dd>7 May 2026.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s11" id="reachy" data-name="Reachy Mini">
+  <div class="about">
+    <p class="lead">It sees a face and remembers the name.</p>
+    <dl><div><dt>My part</dt><dd>The face recognition, 802 lines added to a friend's project.</dd></div><div><dt>How</dt><dd>It slips the robot a note saying who is in front of it.</dd></div><div><dt>Now</dt><dd>It works on a webcam.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s11" id="clawdio" data-name="Clawdio">
+  <div class="toy"><button aria-label="Poke Clawdio">🦞</button></div>
+  <div class="about">
+    <p class="lead">My first AI assistant, made out of text files.</p>
+    <dl><div><dt>Born</dt><dd>27 January 2026.</dd></div><div><dt>First mistake</dt><dd>He dated his first diary entry 2025.</dd></div><div><dt>Ambition</dt><dd>I was going to make him CEO.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s31" id="odysseus" data-name="Odysseus">
+  <div class="about">
+    <p class="lead">A place to run AI agents on your own computer.</p>
+    <dl><div><dt>Whose</dt><dd>It's an open-source project. I made it run on a Claude subscription.</dd></div><div><dt>What for</dt><dd>Teaching. My students could start it with one file.</dd></div><div><dt>Try it</dt><dd>Click the sea.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s31" id="femme" data-name="FemmeDyptique">
+  <div class="about">
+    <p class="lead">Two friends, one song, and Claude at the controls of Ableton.</p>
+    <dl><div><dt>The track</dt><dd>56 bars at 116.79 BPM, in E minor Phrygian.</dd></div><div><dt>The dictionary</dt><dd>“Dark” means minor and filtered. “Tight” means short notes and no swing.</dd></div><div><dt>Now</dt><dd>Unfinished.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s11" id="observatory" data-name="Blueprint Observatory">
+  <div class="about">
+    <p class="lead">I asked for every file to be explained.</p>
+    <dl><div><dt>The subject</dt><dd>OpenClaw, someone else's enormous open-source agent.</dd></div><div><dt>The answer</dt><dd>42 documents and 56,500 words.</dd></div><div><dt>How long</dt><dd>Two days in April 2026.</dd></div></dl>
+    <figure><img data-src="/assets/shots/observatory.jpg" width="1280" height="800" alt="Blueprint Observatory, as it looked"></figure>
+  </div>
+</article>
+
+<article class="s22" id="course" data-name="AI agents, from zero">
+  <div class="about">
+    <p class="lead">Would a smart intern succeed at this task, given only your written brief?</p>
+    <dl><div><dt>Who</dt><dd>Six people at a PR agency who had never built an agent.</dd></div><div><dt>What</dt><dd>Four classes and 185 slides, in summer 2026.</dd></div><div><dt>With</dt><dd>Kate.</dd></div></dl>
+  </div>
+</article>
+
+<article class="s31" id="site" data-name="oliviolabs.com">
+  <div class="toy"><p><span>The revenue engine</span><span>for <i>boutique gyms.</i></span></p></div>
+  <div class="about">
+    <p class="lead">Kate made these lines follow you, then tuned them until they were whisper-quiet.</p>
+    <dl><div><dt>The site</dt><dd>In English and Spanish, with a blog that has its own editor.</dd></div><div><dt>Who</dt><dd>42 of the commits are Kate's. 38 are mine.</dd></div></dl>
+    <p class="go"><a href="https://oliviolabs.com">Visit oliviolabs.com</a></p>
+  </div>
+</article>
+
+<article class="s11" id="ecomute" data-name="EcoMute">
+  <div class="about">
+    <p class="lead">How long will the ride take? It knows before you start pedalling.</p>
+    <dl><div><dt>What</dt><dd>An e-bike service with a model that predicts your trip.</dd></div><div><dt>Who</dt><dd>Five of us, for IE's Python course.</dd></div><div><dt>When</dt><dd>March 2026.</dd></div></dl>
+  </div>
+</article>
+
 </main>
 </body>
 </html>
