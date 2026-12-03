@@ -1,13 +1,13 @@
 # anthonyfeghaly.com (GitHub Pages)
 
 `index.html` is the front page: the name (fourteen letters, each in one project's brand) and a wall of small live toys,
-one per project. Plain HTML, CSS and JavaScript, no build step: `assets/home.css`, `assets/home.js`, fonts, images and
-the globe's dots in `assets/`. Pages publishes `main` about a minute after a push.
+one per project (42). Plain HTML, CSS and JavaScript, no build step: `assets/home.css`, `assets/home.js`, `assets/more.js`,
+fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a minute after a push.
 
 - **Add a project:** one `<article>` in `index.html` (`id`, `data-name`, a size class `s11` to `s32` = columns by rows, and an
   `.about` block: one sentence, two or three facts, links, pictures from `assets/shots/` with `data-src`), its colours in
-  `home.css` (`--b`, `--f` for the tile, `--p`, `--q` for its page), and a `TOY.<id>` function in `home.js` that returns its
-  draw function. The wall is 6 columns on a laptop and 2 on a phone: keep the sizes adding up to full rows.
+  `home.css` (`--b`, `--f` for the tile, `--p`, `--q` for its page), and a toy that returns its draw
+  function: `T.<id>` in `more.js` (the first 23 are `TOY.<id>` in `home.js`, which also runs the page). The wall is 6 columns on a laptop and 2 on a phone: keep the sizes adding up to full rows.
 - **Borders:** `assets/edges.js` draws one border per project, made of something from that project. It shows on hover, on
   keyboard focus, and on phones around the tile nearest the middle of the screen. A new project needs one there too.
 - **Clicks:** on the wall a click opens the project, a drag or a long hold plays with the toy, and buttons with the class

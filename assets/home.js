@@ -174,6 +174,9 @@ TOY.site = el => { const b = board(el); let N = [], k = ''; const wave = []; el.
 
 TOY.ecomute = el => { const b = board(el); let bx = -1, a = 0; return (t, p) => { const [w, h] = b.fit(), x = b.x, u = Math.min(w, h), Y = h * .68, r = u * .13; x.strokeStyle = '#e1e7f0'; x.lineWidth = 1; for (let i = 0; i < w; i += u / 7) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); } for (let i = 0; i < h; i += u / 7) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); } if (bx < 0) bx = w / 2; const nx = mix(bx, clamp(p.x, u * .3, w - u * .3), .05); a += (nx - bx) / r; bx = nx; x.strokeStyle = '#64748b'; x.lineWidth = 2; x.setLineDash([2, 8]); x.lineCap = 'round'; x.beginPath(); x.moveTo(0, Y + r); x.lineTo(w, Y + r); x.stroke(); x.setLineDash([]); x.strokeStyle = '#1a365d'; x.lineWidth = u * .02; x.lineJoin = 'round'; const L = bx - u * .19, R = bx + u * .19; [L, R].forEach(c => { x.beginPath(); x.arc(c, Y, r, 0, TAU); x.stroke(); x.save(); x.lineWidth = u * .007; for (let i = 0; i < 3; i++) { const q = a + i * Math.PI / 3; x.beginPath(); x.moveTo(c - Math.cos(q) * r, Y - Math.sin(q) * r); x.lineTo(c + Math.cos(q) * r, Y + Math.sin(q) * r); x.stroke(); } x.restore(); }); const T = Y - u * .22; x.beginPath(); x.moveTo(L, Y); x.lineTo(bx - u * .07, T); x.lineTo(bx + u * .13, T); x.lineTo(bx, Y); x.closePath(); x.moveTo(R, Y); x.lineTo(bx + u * .11, T - u * .07); x.lineTo(bx + u * .18, T - u * .07); x.moveTo(bx, Y); x.lineTo(bx - u * .09, T - u * .05); x.moveTo(bx - u * .14, T - u * .05); x.lineTo(bx - u * .04, T - u * .05); x.stroke(); }; };
 
+/* ---------- the other nineteen toys live in more.js ---------- */
+(window.MORE || []).forEach(f => Object.assign(TOY, f({ $, $$, board, local, disc, mix, clamp, TAU, calm, audio, speaker: () => [ac, out], isOpen: id => cur === id })));
+
 /* ---------- borders: edges.js has one per project ---------- */
 let hot = null; const noHover = matchMedia('(hover:none)');
 function border(k, t, p) {
