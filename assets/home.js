@@ -192,9 +192,9 @@ const ids = $$('article', wall).map(a => a.id), make = (tag, o) => Object.assign
 const quiet = (toy, on) => { $$('button:not(.act)', toy).forEach(b => b.tabIndex = on ? -1 : 0); const e = $('[role=textbox]', toy); if (e) { on ? e.removeAttribute('contenteditable') : e.setAttribute('contenteditable', 'true'); } };
 ids.forEach((id, i) => {
   const a = $('#' + id), title = a.dataset.name, next = $('#' + ids[(i + 1) % ids.length]), tile = make('div', { className: 'tile' }), toy = $('.toy', a) || make('div', { className: 'toy' }), m = $('.about', a);
-  const nm = make('button', { className: 'nm', textContent: title }), x = make('button', { className: 'x', textContent: 'Close' }), h = make('h2', { textContent: title, id: 'h-' + id }), nx = make('button', { className: 'nx', innerHTML: '<b></b><span>Next</span>' });
-  nm.setAttribute('aria-haspopup', 'dialog'); $('b', nx).textContent = next.dataset.name; m.tabIndex = -1; m.prepend(h); m.append(nx); tile.append(toy, nm, x, m); a.append(tile); quiet(toy, true);
-  nm.onclick = () => open(id); x.onclick = () => history.state && history.state.tile ? history.back() : shut(); nx.onclick = () => open(next.id, true);
+  const nm = make('button', { className: 'nm', textContent: title }), x = make('button', { className: 'x', textContent: 'Close' }), sh = make('button', { className: 'sh', innerHTML: '<span aria-live="polite">Share</span>' }), bar = make('div', { className: 'do' }), h = make('h2', { textContent: title, id: 'h-' + id }), nx = make('button', { className: 'nx', innerHTML: '<b></b><span>Next</span>' });
+  nm.setAttribute('aria-haspopup', 'dialog'); $('b', nx).textContent = next.dataset.name; m.tabIndex = -1; m.prepend(h); m.append(nx); bar.append(sh, x); tile.append(toy, nm, bar, m); a.append(tile); quiet(toy, true);
+  nm.onclick = () => open(id); x.onclick = () => history.state && history.state.tile ? history.back() : shut(); nx.onclick = () => open(next.id, true); sh.onclick = e => share(id, e.detail > 0);
   /* on the wall: a click anywhere opens the project, a drag or a long hold plays with it, and .act buttons just work */
   let d = null, played = false; tile.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, performance.now()]; played = false; }, true); tile.addEventListener('pointerup', e => { if (d) played = Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 8 || performance.now() - d[2] > 450; d = null; }, true);
   tile.addEventListener('click', e => { if (cur === id || e.target.closest('.act,.nm')) return; e.stopPropagation(); e.preventDefault(); if (!played) open(id); }, true);
@@ -205,19 +205,32 @@ ids.forEach((id, i) => {
 const io = new IntersectionObserver(es => es.forEach(e => { const k = tiles[e.target.id], was = k.see; k.see = e.isIntersecting; if (was && !k.see && k.toy.sleep && cur !== e.target.id) k.toy.sleep(); if (!was && k.see && k.toy.wake) k.toy.wake(); }), { rootMargin: '60px' });
 Object.values(tiles).forEach(k => io.observe(k.a));
 
+/* ---------- every project has its own address: /play/<id>/ (tools/play.py writes those pages) ---------- */
+const HOME = 'https://anthonyfeghaly.com', ONSITE = /^https?:$/.test(location.protocol) && /^\/(index\.html|play\/[\w-]+\/?(index\.html)?)?$/.test(location.pathname);
+const addr = id => ONSITE ? (id ? `/play/${id}/` : '/') : id ? '#' + id : location.pathname + location.search;
+const here = () => { const h = location.hash.slice(1), p = (location.pathname.match(/^\/play\/([\w-]+)/) || [])[1]; return tiles[h] ? h : tiles[p] ? p : ''; };
+const titled = id => document.title = id ? tiles[id].a.dataset.name + ' | Anthony Feghaly' : 'Anthony Feghaly';
+/* phones get their own share sheet, laptops get the link copied */
+async function share(id, mouse) {
+  const k = tiles[id], url = HOME + `/play/${id}/`, s = $('.sh span', k.tile); if (mouse) k.m.focus({ preventScroll: true });
+  if (noHover.matches && navigator.share) return navigator.share({ title: k.a.dataset.name, url }).catch(() => {});
+  let ok = true; try { await navigator.clipboard.writeText(url); } catch { const f = make('input', { value: url, readOnly: true }); f.style.cssText = 'position:absolute;opacity:0'; k.m.append(f); f.select(); ok = document.execCommand('copy'); f.remove(); k.m.focus({ preventScroll: true }); }
+  if (!ok) return void prompt('Copy this link', url); s.textContent = 'Link copied'; clearTimeout(k.said); k.said = setTimeout(() => s.textContent = 'Share', 1800);
+}
+
 /* ---------- open a project ---------- */
 let cur = null;
 const morph = (el, fn, now) => { if (!document.startViewTransition || calm || now) return fn(); el.style.viewTransitionName = 'opened'; const v = document.startViewTransition(fn); v.ready.catch(() => {}); v.finished.catch(() => {}).then(() => el.style.viewTransitionName = ''); };
 const put = id => { const k = tiles[id]; k.tile.classList.remove('open'); ['role', 'aria-modal', 'aria-labelledby'].forEach(n => k.tile.removeAttribute(n)); document.body.classList.remove('lock'); quiet(k.toy, true); if (k.toy.sleep) k.toy.sleep(); cur = null; };
 function open(id, replace, now) {
   const k = tiles[id]; if (!k || cur === id) return; const from = cur;
-  if (replace) history.replaceState(history.state, '', '#' + id); else history.pushState({ tile: id }, '', '#' + id);
+  if (replace) history.replaceState(history.state, '', addr(id)); else history.pushState({ tile: id }, '', addr(id)); titled(id);
   morph(k.tile, () => { if (from) put(from); cur = id; k.tile.classList.add('open'); k.tile.setAttribute('role', 'dialog'); k.tile.setAttribute('aria-modal', 'true'); k.tile.setAttribute('aria-labelledby', 'h-' + id); document.body.classList.add('lock'); quiet(k.toy, false); $$('img[data-src]', k.m).forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); k.m.scrollTop = 0; k.m.focus({ preventScroll: true }); if (k.toy.wake) k.toy.wake(); }, now || !!from);
 }
-function shut() { if (!cur) return; const id = cur, k = tiles[id], r = k.a.getBoundingClientRect(); if (r.bottom < 60 || r.top > innerHeight - 60) k.a.scrollIntoView({ block: 'center' }); morph(k.tile, () => { put(id); k.nm.focus({ preventScroll: true }); }); if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
-addEventListener('popstate', () => { const id = location.hash.slice(1); tiles[id] ? open(id, true) : shut(); });
+function shut() { if (!cur) return; const id = cur, k = tiles[id], r = k.a.getBoundingClientRect(); if (r.bottom < 60 || r.top > innerHeight - 60) k.a.scrollIntoView({ block: 'center' }); morph(k.tile, () => { put(id); k.nm.focus({ preventScroll: true }); }); if (here()) history.replaceState(null, '', addr()); titled(); }
+addEventListener('popstate', () => { const id = here(); id ? open(id, true) : shut(); });
 addEventListener('keydown', e => { if (!cur) return; const k = tiles[cur]; if (e.key === 'Escape') $('.x', k.tile).click(); if (e.key === 'Tab') { const f = $$('button,a,[contenteditable]', k.tile).filter(n => n.offsetParent && n.tabIndex >= 0), i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } });
-if (tiles[location.hash.slice(1)]) open(location.hash.slice(1), true, true);
+if (here()) open(here(), true, true); document.documentElement.classList.remove('direct');
 
 /* ---------- one loop for everything on screen ---------- */
 let swap = 0;

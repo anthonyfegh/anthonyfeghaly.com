@@ -1,7 +1,7 @@
 # anthonyfeghaly.com (GitHub Pages)
 
 `index.html` is the front page: the name (fourteen letters, each in one project's brand) and a wall of small live toys,
-one per project (42). Plain HTML, CSS and JavaScript, no build step: `assets/home.css`, `assets/home.js`, `assets/more.js`,
+one per project (42). Plain HTML, CSS and JavaScript, no build step except `play/` (below): `assets/home.css`, `assets/home.js`, `assets/more.js`,
 fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a minute after a push.
 
 - **Add a project:** one `<article>` in `index.html` (`id`, `data-name`, a size class `s11` to `s32` = columns by rows, and an
@@ -12,7 +12,12 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
   keyboard focus, and on phones around the tile nearest the middle of the screen. A new project needs one there too.
 - **Clicks:** on the wall a click opens the project, a drag or a long hold plays with the toy, and buttons with the class
   `act` (Play, Send) work in place.
-- **Link to one project:** `https://anthonyfeghaly.com/#jammin` opens it full screen.
+- **Link to one project:** every project has its own page, `https://anthonyfeghaly.com/play/jammin/`. It is the whole site,
+  opened on that project, with its own name, sentence and picture for link previews (WhatsApp, iMessage, LinkedIn). The
+  Share button copies that link, or opens the phone's share sheet. Old `/#jammin` links still work.
+- **`play/` is written by a script, don't edit it.** After any change to `index.html` run `python3 tools/play.py`
+  (`--check` only says what is out of date). For a new project, or a new look, take its preview picture first:
+  `NODE_OPTIONS=--experimental-websocket node tools/cards.mjs jammin` (needs Google Chrome; no name does all of them).
 
 ## The AI for Founders workbooks
 
