@@ -60,8 +60,9 @@ holds the opening light. During assembly a still of that same landscape sits
 behind the letters, so the roadside scene emerges as the tile backgrounds fade.
 
 Each selection moves directly from the current camera pose to a fixed destination.
-The roadside and patio positions share a line through the front door. On the patio,
-the mailbox opens two addressed postcards. Each profile asks for confirmation
+The patio viewpoint looks straight down the center aisle to the front door.
+Both sides of the courtyard have space for exhibits. The mailbox opens two
+addressed postcards. Each profile asks for confirmation
 before leaving. The door opens directly into the Bedroom. The paving, mailbox
 and object bounds live in `assets/palace/patio.js`. The two object buttons are
 projected onto their models and can also be activated by touch or keyboard.

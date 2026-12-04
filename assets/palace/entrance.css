@@ -481,30 +481,34 @@ html[data-experience='palace'] #palace {
   }
 }
 
+.still [data-object] {
+  min-width: 44px;
+  min-height: 44px;
+}
 .still [data-object='mailbox'] {
-  left: 32.6%;
-  top: 45.02%;
-  width: 13.58%;
-  height: 51.89%;
+  left: 29.88%;
+  top: 45.56%;
+  width: 6.20%;
+  height: 18.76%;
 }
 .still [data-object='door'] {
-  left: 51.27%;
-  top: 32.92%;
-  width: 9.05%;
-  height: 31.91%;
+  left: 47.31%;
+  top: 39.85%;
+  width: 5.37%;
+  height: 17.02%;
 }
 @media (max-aspect-ratio: 6/5) {
   .still [data-object='mailbox'] {
-    left: 13.8%;
-    top: 46.91%;
-    width: 28.24%;
-    height: 32.2%;
+    left: 12.17%;
+    top: 45.53%;
+    width: 11.66%;
+    height: 10.52%;
   }
   .still [data-object='door'] {
-    left: 52.64%;
-    top: 39.4%;
-    width: 18.83%;
-    height: 19.8%;
+    left: 44.76%;
+    top: 42.33%;
+    width: 10.48%;
+    height: 9.55%;
   }
 }
 

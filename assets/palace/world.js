@@ -3,7 +3,7 @@ import { beginAssembly } from './assembly.js';
 import { makeHouse, makeBedroom, bedroom, bedroomLamp, frontHinge } from './model.js';
 
 import { seeded, staticMesh } from './geometry.js';
-import { patioTargets } from './patio.js';
+import { court, patioTargets } from './patio.js';
 import { countryside, lightCountry } from './countryside.js';
 
 const vector = (values) => new T.Vector3(...values);
@@ -11,17 +11,12 @@ const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const ease = (t) => t * t * (3 - 2 * t);
 const mix = T.MathUtils.lerp;
 
-// Keep every destination on one sightline through the real door. This also
-// keeps a new selection made mid-flight on a clear path through the opening.
-const roadside = [8.14, 1.79, 21.05];
-function eyeOnApproach(z, height) {
-  const x = mix(0.1, roadside[0], (z - frontHinge[2]) / (roadside[2] - frontHinge[2]));
-  return [x, height, z];
-}
+// Each selection is a single flight. The patio and Bedroom cameras share
+// the door centerline, leaving the display areas to either side of the walk.
 const stops = {
-  outside: { eye: roadside, at: [0, 2.26, 0.1], fov: 40 },
-  patio: { eye: eyeOnApproach(9.5, 1.92), at: [0.06, 1.49, 3.64], fov: 46 },
-  bedroom: { eye: eyeOnApproach(-0.75, 2.31), at: [-0.5, 3.4, -15.4], fov: 63 }
+  outside: { eye: [8.14, 1.79, 21.05], at: [0, 2.26, 0.1], fov: 40 },
+  patio: { eye: [0, 1.84, court.front + 3.8], at: [0, 1.84, 2.26], fov: 47 },
+  bedroom: { eye: [0, 2.31, -0.75], at: [0, 3.4, -15.4], fov: 63 }
 };
 
 // Mineral flecks and overlapping coats of limewash. The material uses a second
@@ -247,10 +242,11 @@ export function createWorld(host, targets) {
         offsetY = 0.11;
       }
     } else if (key === 'bedroom' || key === 'patio') {
-      offsetX = offsetY = 0;
+      offsetX = 0;
+      offsetY = key === 'patio' ? 0.045 : 0;
       // Fit both outdoor objects on a narrow phone. Only the lens changes, so
       // resizing during travel can't send the camera to a different position.
-      const halfWidth = key === 'patio' ? 2.18 : 6.9;
+      const halfWidth = key === 'patio' ? 5.2 : 6.9;
       fov = Math.max(fov, T.MathUtils.radToDeg(2 * Math.atan(halfWidth / (eye.distanceTo(at) * aspect))));
     }
     return { eye, at, fov, offsetX, offsetY };
@@ -453,6 +449,14 @@ export function createWorld(host, targets) {
             top = Math.min(top, py);
             bottom = Math.max(bottom, py);
           }
+      }
+      if (right > left && bottom > top) {
+        const padX = Math.max(0, (44 - (right - left)) / 2);
+        const padY = Math.max(0, (44 - (bottom - top)) / 2);
+        left -= padX;
+        right += padX;
+        top -= padY;
+        bottom += padY;
       }
       left = Math.max(0, left);
       right = Math.min(width, right);

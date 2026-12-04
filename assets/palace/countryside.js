@@ -1,4 +1,4 @@
-import { buildPatio, patioEdge } from './patio.js';
+import { buildPatio, court } from './patio.js';
 import * as T from './vendor/three.module.min.js';
 import { solids, seeded, staticMesh } from './geometry.js';
 import { windows } from './model.js';
@@ -212,11 +212,12 @@ export function countryside() {
     [
       [12, 33],
       [8.6, 23],
-      [6.8, 17],
-      [3.3, 11],
-      [-1.9, 7],
-      [-7.9, 4],
-      [-11, -2],
+      [6.35, 18.5],
+      [1.5, 16.9],
+      [-4.7, 15.8],
+      [-9.7, 13.4],
+      [-11.2, 8.6],
+      [-11.4, 1.9],
       [-9, -10],
       [-14, -18],
       [-13, -30],
@@ -229,12 +230,12 @@ export function countryside() {
   const path = makeRoad(
     group,
     [
-      [3.55, 10.2],
-      [2.52, 7.95],
-      [1.32, 5.18],
-      [0.03, 3.06]
+      [0.5, 16.75],
+      [0.08, 15.15],
+      [0, court.front + 0.38],
+      [0, court.front - 0.15]
     ],
-    0.58,
+    1.15,
     random,
     roadMat,
     true
@@ -279,9 +280,10 @@ export function countryside() {
       }
     }
   }
-  stoneWall(3.55, patioEdge(3.55), 5.1, patioEdge(5.1), 2);
-  stoneWall(-3.4, patioEdge(-3.4), 0.66, patioEdge(0.66), 2);
-  stoneWall(5.13, patioEdge(5.13), 5.13, 1.1, 2);
+  for (const side of [court.left, court.right]) {
+    stoneWall(side, court.front, Math.sign(side) * court.gateHalfWidth, court.front, 2);
+    stoneWall(side, court.front, side, court.back, 2);
+  }
   stoneWall(-13, -6, -6.8, -11, 3);
   stoneWall(-3.2, -11, 13, -13.7, 3);
   stoneWall(12, -18.3, 23, -23, 4);
@@ -342,7 +344,7 @@ export function countryside() {
     [-6.65, 0.53, 1.15],
     [9, 0.3, 1.08],
     [11, 8, 1.34],
-    [-9, 10.5, 1.62],
+    [-14.3, 9.9, 1.62],
     [-15, 0, 1.65],
     [-16, -12, 1.24],
     [9, -8, 1.21],
@@ -412,7 +414,9 @@ export function countryside() {
   for (let i = 0; i < 2650; i++) {
     const x = -19 + random() * 40,
       z = -12 + random() * 38;
-    if (nearRoad(x, z) || (x > -3.5 && x < 5.2 && z < patioEdge(x) + 0.1 && z > -3)) continue;
+    const inCourt =
+      x > court.left - 0.08 && x < court.right + 0.08 && z > court.back - 0.08 && z < court.front + 0.08;
+    if (nearRoad(x, z) || inCourt || (Math.abs(x) < 4.4 && z > -3 && z < court.back)) continue;
     const y = elevation(x, z),
       h = 0.08 + random() * 0.24;
     for (let j = 0; j < 4; j++) {
@@ -431,7 +435,7 @@ export function countryside() {
       brush.lump(x + 0.036, y + h, z, 0.039, 0.02, 0.033, pick(['#b65e44', '#c57c5c', '#d5ca96']));
   }
   for (const [x, z] of [
-    [-7.5, 12],
+    [-8.75, 16.1],
     [-14.5, 1],
     [-20, -12],
     [-24, -24]
@@ -441,7 +445,7 @@ export function countryside() {
     palette.box(x - 0.12, y + 5.04, z, 1.26, 0.092, 0.1, '#7a6a55');
   }
   const poles = [
-    [-7.5, 12],
+    [-8.75, 16.1],
     [-14.5, 1],
     [-20, -12],
     [-24, -24]
