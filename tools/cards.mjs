@@ -18,9 +18,10 @@ const POSE = {
   odysseus: [.8, ['move', .5, .5], ['wait', 2.5]], ecomute: [.8, ['move', .48, .6], ['wait', 2.5]], brain: [1, ['move', .45, .5], ['wait', .8]], site: [.8, ['drag', .3, .8, .7, .85], ['wait', .5]],
   balatro: [1, ['click', .61, .68], ['click', .39, .68], ['click', .5, .68], ['wait', .5]],
 };
-const LOOK = `.do,.nx,.about dl,.go,figure{display:none!important}
-.tile.open{grid-template:none/776px 1fr!important}.tile.open .about{padding:0 34px!important;display:flex!important;flex-direction:column;justify-content:center;overflow:hidden!important}
-.about h2{font-size:var(--fit,64px)!important;overflow-wrap:normal!important}.lead{font-size:25px!important;margin:.9em 0 0!important}`;
+const LOOK = `.do,.nx,.about dl,.go,.bt,.band,.shot{display:none!important}
+.tile.open{display:grid!important;grid-template:none/776px 1fr!important;overflow:hidden!important}.tile.open .toy{height:630px!important;min-height:0!important}
+.tile.open .about{height:630px!important;margin:0!important;padding:0 34px!important;display:flex!important;flex-direction:column;justify-content:center;overflow:hidden!important}
+.about h2{margin:0!important;font-family:var(--ff);font-weight:var(--fw);letter-spacing:var(--ls);font-style:var(--fst);font-size:var(--fit,64px)!important;line-height:1.02!important;white-space:normal!important;overflow:visible!important;overflow-wrap:normal!important}.about .lead{font:450 25px/1.3 Inter!important;letter-spacing:-.015em!important;max-width:none!important;text-wrap:pretty!important;margin:.9em 0 0!important}`;
 
 const dir = mkdtempSync(join(tmpdir(), 'cards-')), port = 9300 + Math.floor(Math.random() * 500);
 const app = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', '--window-size=1200,630', 'about:blank'], { stdio: 'ignore' });
@@ -39,7 +40,7 @@ const all = [...readFileSync(join(ROOT, 'index.html'), 'utf8').matchAll(/<articl
 for (const id of want.length ? want : all) {
   if (!all.includes(id)) { console.log('no project called', id); continue; }
   await send('Page.navigate', { url: `${at}/play/${id}/` }); await sleep(500);
-  await ev(`document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(LOOK)} })); document.fonts.ready.then(() => { const h = document.querySelector('.open h2'), m = h.parentNode; for (let s = 84; s > 30; s -= 2) { m.style.setProperty('--fit', s + 'px'); if (h.scrollWidth <= h.clientWidth && h.offsetHeight < 300) break; } })`);
+  await ev(`document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(LOOK)} })); document.fonts.ready.then(() => { const h = document.querySelector('.open h2'), m = document.querySelector('.open .about'); m.prepend(h); for (let s = 84; s > 30; s -= 2) { m.style.setProperty('--fit', s + 'px'); if (h.scrollWidth <= h.clientWidth && h.offsetHeight < 300) break; } })`);
   const [first = 2.5, ...moves] = POSE[id] || []; await sleep(first * 1000); for (const [k, ...a] of moves) await DO[k](...a);
   const { data } = await send('Page.captureScreenshot', { format: 'jpeg', quality: 86 }), jpg = Buffer.from(data, 'base64'); writeFileSync(join(ROOT, 'play', id, 'card.jpg'), jpg); console.log(id, Math.round(jpg.length / 1024) + ' KB');
 }

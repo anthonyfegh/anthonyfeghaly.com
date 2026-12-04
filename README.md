@@ -2,15 +2,25 @@
 
 `index.html` is the front page: the name (fourteen letters, each in one project's brand) and a wall of small live toys,
 one per project (42), in eight categories: Products, AI, Teaching, Design, Sound and Hardware first, then Just for fun
-and Games, because Anthony wants the serious work seen before anything that looks like a game. Plain HTML, CSS and JavaScript, no build step except `play/` (below): `assets/home.css`, `assets/home.js`, `assets/more.js`, `assets/titles.js`,
+and Games, because Anthony wants the serious work seen before anything that looks like a game. Plain HTML, CSS and JavaScript, no build step except `play/` (below): `assets/home.css`, `assets/home.js`, `assets/more.js`, `assets/titles.js`, `assets/stories.js`,
 fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a minute after a push.
 
 - **Add a project:** one `<article>` in `index.html` (`id`, `data-name`, a size class `s11` to `s32` = columns by rows, and an
-  `.about` block: one sentence, two or three facts, links, pictures from `assets/shots/` with `data-src`), its colours in
-  `home.css` (`--b`, `--f` for the tile, `--p`, `--q` for its page), and a toy that returns its draw
+  `.about` block: one sentence, two or three facts, links), its story in `stories.js` (below), its colours in
+  `home.css` (`--b`, `--f` for the tile, `--p`, `--q` for its page, and `--bb`, `--bf` if the tile's colours are hard to read
+  behind a story), its lettering (`--ff --fw --ls --fst --fz`), and a toy that returns its draw
   function: `T.<id>` in `more.js` (the first 23 are `TOY.<id>` in `home.js`, which also runs the page). Each category is its own
   grid, 6 columns on a laptop and 2 on a phone: keep the sizes in it adding up to full rows on both (`m21` and `m22` change a
   tile's size on phones only).
+- **An open project** is the toy on the whole screen with a bar under it, and the story when you scroll down. The bar has the
+  name, The story (it says Play once you are reading), Share and Close. The story ends with the next project.
+- **Stories:** `S.<id>` in `stories.js` returns `bt(heading, paragraphs)` for what happened, `band(thing, caption)` for something
+  real from the project across the whole screen (a chart, a log, a drawing, a few lines of code) and `shot(caption, file)` for
+  pictures from `assets/shots/` (put the size in `SIZE` if it isn't 1280 by 800). Every date, number and quote comes from the
+  project's own files and commits, and anything invented says so. No client names, member data or private details.
+- **Toys on the whole screen:** a toy is drawn at any size, from a small tile to a tall phone, so size things by the smaller side.
+  Toys that use keys ask `isPlaying(id)`, so typing while reading does nothing. Toys you drag set `el.held = () => true` while
+  something is in your hand, so a finger anywhere else still scrolls. `p.you` is true when a person moved the pointer lately.
 - **Category titles:** `assets/titles.js` draws one moving title per category, over the real `<h2>` text: blocks you can look
   around (Products), a word that forms out of noise (AI), a red pen (Teaching), live outlines (Design), a waveform (Sound), a
   split-flap board (Hardware), hopping letters (Just for fun), a ball and bat (Games). With reduced motion they hold still.
