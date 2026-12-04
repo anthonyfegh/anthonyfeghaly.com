@@ -155,15 +155,6 @@ socialLinks.forEach((link) => {
     else confirmProfile(link);
   };
 });
-root.addEventListener('pointermove', (e) => {
-  if (!world || root.dataset.phase !== 'ready' || e.pointerType !== 'mouse') return;
-  const box = root.getBoundingClientRect();
-  world.look(((e.clientX - box.left) * 2) / box.width - 1, ((e.clientY - box.top) * 2) / box.height - 1);
-});
-root.addEventListener('pointerleave', () => {
-  world?.look(0, 0);
-});
-
 let take = 0;
 function finish() {
   take++;

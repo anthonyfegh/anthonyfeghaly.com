@@ -354,28 +354,27 @@ html.in-palace-room,
   width: max(100vw, 160dvh);
   aspect-ratio: 1440/900;
 }
+.still[data-view='bedroom'] [data-social] {
+  top: 51.3%;
+  width: 3.85%;
+  height: 6%;
+}
 .still[data-view='bedroom'] [data-social='GitHub'] {
-  left: 16.63%;
-  top: 26.83%;
-  width: 14.3%;
-  height: 20.3%;
+  left: 30.54%;
 }
 .still[data-view='bedroom'] [data-social='LinkedIn'] {
-  left: 34.49%;
-  top: 27.22%;
-  width: 13.2%;
-  height: 19.83%;
+  left: 35.12%;
 }
 .still[data-view='socials'] [data-social] {
-  top: 32.4%;
-  width: 22.01%;
-  height: 35.21%;
+  top: 29.96%;
+  width: 21.65%;
+  height: 34.58%;
 }
 .still[data-view='socials'] [data-social='GitHub'] {
-  left: 39.53%;
+  left: 26.12%;
 }
 .still[data-view='socials'] [data-social='LinkedIn'] {
-  left: 69.24%;
+  left: 52.21%;
 }
 @media (max-aspect-ratio: 6/5) {
   #palace.still .room-marks {
@@ -383,17 +382,25 @@ html.in-palace-room,
     aspect-ratio: 420/880;
   }
   .still[data-view='bedroom'] [data-social] {
-    display: none;
+    top: 50.81%;
+    width: 8.06%;
+    height: 3.73%;
+  }
+  .still[data-view='bedroom'] [data-social='GitHub'] {
+    left: 9.34%;
+  }
+  .still[data-view='bedroom'] [data-social='LinkedIn'] {
+    left: 18.9%;
   }
   .still[data-view='socials'] [data-social] {
-    top: 29.11%;
-    width: 35.14%;
-    height: 16.77%;
+    top: 40%;
+    width: 36.2%;
+    height: 17.24%;
   }
   .still[data-view='socials'] [data-social='GitHub'] {
-    left: 8.53%;
+    left: 10.08%;
   }
   .still[data-view='socials'] [data-social='LinkedIn'] {
-    left: 55.97%;
+    left: 53.7%;
   }
 }

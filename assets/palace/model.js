@@ -283,18 +283,143 @@ export function makeHouse() {
   return parts.map((part) => part.surfaces);
 }
 
+// The front edge meets the cottage threshold. The other three walls belong
+// to the Bedroom and can extend well beyond the exterior on all sides.
+export const bedroom = { width: 25.2, depth: 18.9, front: 2.47, floor: 0.64, ceiling: 7.24 };
+const bedOffset = [2.7, 0, -13.6],
+  deskOffset = [-2.765, 0, -13.6];
+export const bedroomLamp = [bedOffset[0] + 0.08, 2.18, bedOffset[2] - 1.47];
+
+function bedroomShell(room) {
+  const { box, face } = room,
+    { width, depth, front, floor, ceiling } = bedroom;
+  const back = front - depth,
+    middle = (front + back) / 2,
+    half = width / 2;
+  const lime = '#e9e1d1',
+    stone = '#c6b8a2',
+    wood = '#897765',
+    paint = '#939d91';
+  const random = seeded(16724);
+  box(0, floor - 0.13, middle, width, 0.25, depth, '#aba392');
+  box(0, (floor + ceiling) / 2, back - 0.11, width + 0.44, ceiling - floor, 0.22, lime);
+  for (const sign of [-1, 1]) {
+    box(sign * (half + 0.11), (floor + ceiling) / 2, middle, 0.22, ceiling - floor, depth, lime);
+    box(sign * (half - 0.04), floor + 0.12, middle, 0.08, 0.24, depth, stone);
+    box(sign * (half - 0.045), ceiling - 0.26, middle, 0.09, 0.19, depth, '#d7cdbb');
+  }
+  box(0, floor + 0.12, back + 0.04, width, 0.24, 0.08, stone);
+  const wing = half - 0.54;
+  for (const sign of [-1, 1])
+    box(sign * (0.54 + wing / 2), (floor + ceiling) / 2, front + 0.1, wing, ceiling - floor, 0.2, lime);
+  box(0, (2.55 + ceiling) / 2, front + 0.1, 1.08, ceiling - 2.55, 0.2, lime);
+  box(0, ceiling + 0.09, middle, width, 0.18, depth, '#d9d4c7');
+
+  // Honed limestone paving. A band of inlaid cement tile traces the
+  // room's perimeter at the scale of a footstep, including the distant bays.
+  const tile = 0.9,
+    tiles = ['#d0c7b5', '#d8ccba', '#d4c9b8', '#d1c7b7', '#d6ccba'];
+  function floorFace(x, z, r, color, diamond = false, y = floor + 0.009) {
+    const points = diamond
+      ? [
+          [x - r, y, z],
+          [x, y, z + r],
+          [x + r, y, z],
+          [x, y, z - r]
+        ]
+      : [
+          [x - r, y, z - r],
+          [x - r, y, z + r],
+          [x + r, y, z + r],
+          [x + r, y, z - r]
+        ];
+    face([...points.slice(0, 3), points[0], points[2], points[3]], color);
+  }
+  for (let col = 0; col < 28; col++)
+    for (let row = 0; row < 21; row++) {
+      const x = -half + (col + 0.5) * tile,
+        z = front - (row + 0.5) * tile;
+      floorFace(x, z, tile * 0.495, tiles[Math.floor(random() * tiles.length)]);
+      if (Math.min(col, row, 27 - col, 20 - row) === 2) {
+        floorFace(x, z, tile * 0.37, '#a4a797', true, floor + 0.014);
+        floorFace(x, z, tile * 0.22, '#d7c9b3', true, floor + 0.017);
+        floorFace(x, z, tile * 0.068, '#a7735f', true, floor + 0.019);
+      }
+    }
+
+  // The straight part of each plaster bay is free for future exhibits.
+  // High fanlights give the wall a human scale without filling that space.
+  const bay = width / 5,
+    wallZ = back + 0.021,
+    archY = 4.52,
+    rise = 1.86;
+  for (let i = 0; i < 5; i++) {
+    const cx = (i - 2) * bay;
+    const base = 5.17,
+      rx = 1.22,
+      ry = 0.75;
+    const fan = (t, dx, dy) => [cx + dx * Math.cos(t), base + dy * Math.sin(t), wallZ + 0.026];
+    for (let n = 0; n < 24; n++) {
+      const angle = (Math.PI * n) / 24,
+        next = (Math.PI * (n + 1)) / 24;
+      const arc = (t, r, h, z) => [cx + r * Math.cos(t), archY + h * Math.sin(t), z];
+      const p = arc(angle, 2.29, rise, wallZ),
+        q = arc(next, 2.29, rise, wallZ),
+        r = arc(next, 2.39, rise + 0.1, wallZ),
+        v = arc(angle, 2.39, rise + 0.1, wallZ);
+      face([p, q, r, p, r, v], '#cec3b1');
+      // Radial glazing sits up under each arch.
+      const left = fan(angle, rx, ry),
+        right = fan(next, rx, ry);
+      face(
+        [[cx, base, wallZ + 0.026], left, right],
+        ['#c4d3ca', '#d8ddd0', '#cfdbd0'][Math.floor(n / 4) % 3]
+      );
+      const outerL = fan(angle, rx + 0.073, ry + 0.073),
+        outerR = fan(next, rx + 0.073, ry + 0.073);
+      face([left, right, outerR, left, outerR, outerL], paint);
+      if (n % 4 === 0) {
+        room.rod([cx, base, wallZ + 0.043], [left[0], left[1], wallZ + 0.043], 0.019, paint, 5);
+      }
+    }
+    for (const sign of [-1, 1]) {
+      box(cx + sign * 2.345, (floor + archY) / 2, wallZ, 0.105, archY - floor, 0.13, '#d8cebb');
+      box(cx + sign * 2.345, archY, wallZ, 0.21, 0.115, 0.18, stone);
+    }
+    box(cx, 5.15, wallZ + 0.035, 2.64, 0.09, 0.16, paint);
+  }
+  // Slim ceiling joists and two lengthwise beams make the depth legible
+  // from the doorway. Their ends rest on corbels above the usable side walls.
+  for (let i = 0; i <= 7; i++) {
+    const z = back + 0.42 + i * 2.55;
+    box(0, ceiling - 0.12, z, width, 0.24, 0.17, wood);
+    for (const sign of [-1, 1]) {
+      box(sign * (half - 0.16), ceiling - 0.36, z, 0.33, 0.32, 0.27, '#c7bdab');
+    }
+  }
+  for (const x of [-4.3, 4.3]) box(x, ceiling - 0.31, middle, 0.28, 0.22, depth, '#80705e');
+  for (const sign of [-1, 1]) {
+    for (const z of [-13, -7.2, -1.4]) {
+      const x = sign * (half - 0.022);
+      box(x, 4.63, z, 0.08, 2.02, 1.63, stone);
+      box(x - sign * 0.058, 4.63, z, 0.045, 1.82, 1.43, '#c0d0c7');
+      for (const dz of [-0.24, 0.24]) box(x - sign * 0.1, 4.63, z + dz, 0.052, 1.82, 0.044, paint);
+      box(x - sign * 0.1, 4.68, z, 0.052, 0.045, 1.43, paint);
+      box(x - sign * 0.061, 3.59, z, 0.23, 0.11, 1.84, '#bdaf99');
+    }
+  }
+}
+
 export function makeBedroom() {
   const room = solids(),
-    { box, cylinder, place, face } = room;
+    bed = solids(),
+    desk = solids();
+  bedroomShell(room);
   const wood = '#62463a',
     brass = '#c19758',
-    trim = '#f6dfb8',
-    lit = '#ffc473';
-  box(0, 2.32, -3.04, 9.72, 3.55, 0.26, '#d7c6ac');
-  for (const x of [-4.74, 4.74]) box(x, 2.31, -0.42, 0.26, 3.55, 5.42, '#e5cdaa');
-  // Bedroom interior and furniture, in the same coordinate system as the facade.
-  box(0, 0.58, -0.32, 9.25, 0.12, 5.16, '#a88865');
-  box(0, 2.36, -2.87, 9.26, 3.62, 0.08, '#7c9094');
+    lit = '#ffc473',
+    trim = '#f6dfb8';
+  const { box, cylinder, place, face } = bed;
   box(2.34, 0.95, -1.62, 2.92, 0.58, 1.9, wood);
   box(2.34, 1.29, -1.62, 3.01, 0.22, 1.92, '#ece0c8');
   box(2.34, 1.43, -1.32, 3.03, 0.12, 1.28, '#65798a');
@@ -327,26 +452,32 @@ export function makeBedroom() {
     '#566f70'
   );
   place(new T.CircleGeometry(0.114, 24), '#f4ce91', 2.87, 3.14, -2.669);
-  box(0, 3.95, -0.22, 9.34, 0.12, 5.38, '#dbd2bd');
-  for (const y of [0.76, 3.82]) box(0, y, -2.78, 9.2, 0.12, 0.12, trim);
-  for (const x of [-4.56, 4.56]) box(x, 0.76, -0.22, 0.12, 0.12, 5.32, trim);
-
   // Framed social marks on the wall over the writing desk.
-  box(-2.28, 1.41, -2.38, 2.9, 0.13, 0.8, wood);
-  for (const x of [-3.56, -1.0]) for (const z of [-2.67, -2.09]) box(x, 0.99, z, 0.09, 0.82, 0.09, brass);
+  desk.box(-2.28, 1.41, -2.38, 2.9, 0.13, 0.8, wood);
+  for (const x of [-3.56, -1.0])
+    for (const z of [-2.67, -2.09]) desk.box(x, 0.99, z, 0.09, 0.82, 0.09, brass);
   for (const [x, c] of [
     [-2.95, '#394555'],
     [-1.6, '#4d7282']
   ]) {
-    box(x, 2.64, -2.79, 1.15, 1.16, 0.11, brass);
-    box(x, 2.64, -2.715, 1.01, 1.02, 0.08, c);
+    desk.box(x, 2.64, -2.79, 1.15, 1.16, 0.11, brass);
+    desk.box(x, 2.64, -2.715, 1.01, 1.02, 0.08, c);
   }
   for (let i = 0; i < 3; i++)
-    box(-3.13, 1.54 + i * 0.075, -2.44, 0.55, 0.067, 0.37, ['#80949a', trim, wood][i], [0, i * 0.09, 0]);
+    desk.box(-3.13, 1.54 + i * 0.075, -2.44, 0.55, 0.067, 0.37, ['#80949a', trim, wood][i], [0, i * 0.09, 0]);
+  for (const [furniture, offset] of [
+    [bed, bedOffset],
+    [desk, deskOffset]
+  ]) {
+    for (const surface of furniture.surfaces) {
+      surface.geometry.translate(...offset);
+      room.surfaces.push(surface);
+    }
+  }
   return room;
 }
 
 export const socialMarks = [
-  { name: 'GitHub', x: -2.95, y: 2.64, z: -2.66 },
-  { name: 'LinkedIn', x: -1.6, y: 2.64, z: -2.66 }
+  { name: 'GitHub', x: -2.95 + deskOffset[0], y: 2.64, z: -2.66 + deskOffset[2] },
+  { name: 'LinkedIn', x: -1.6 + deskOffset[0], y: 2.64, z: -2.66 + deskOffset[2] }
 ];

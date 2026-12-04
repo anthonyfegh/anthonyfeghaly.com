@@ -60,10 +60,11 @@ starts in late afternoon and runs while the exterior is visible. Reduced motion
 holds the opening light. During assembly a still of that same landscape sits
 behind the letters, so the roadside scene emerges as the tile backgrounds fade.
 
-Camera stops store an eye position, look target and field of view. The entrance
-stop between the porch and Bedroom lets the camera pass through the hinged
-door. The Socials shortcut uses the same path. Large screens support pointer
-look and touch screens use the named views. `entrance.js` handles the menu,
+Each selection moves directly from the current camera pose to a fixed destination.
+The positions share a line through the front door, including the Socials shortcut.
+The wide Bedroom and its long display wall extend beyond the cottage. During
+the approach they are visible through the doorway. The stationary camera inside
+frames the existing objects at their original scale. `entrance.js` handles the menu,
 focus, motion preferences, catalog handoff and outgoing profile confirmation.
 The Bedroom and Socials fill the viewport and lock catalog scrolling. Visitors
 activate the plaques directly. Escape or browser Back returns to the landing menu.

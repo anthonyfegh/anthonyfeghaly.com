@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { beginAssembly } from './assembly.js';
-import { makeHouse, makeBedroom, frontHinge, socialMarks } from './model.js';
+import { makeHouse, makeBedroom, bedroom, bedroomLamp, frontHinge, socialMarks } from './model.js';
 
 import { seeded, staticMesh } from './geometry.js';
 import { countryside, lightCountry } from './countryside.js';
@@ -10,17 +10,20 @@ const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const ease = (t) => t * t * (3 - 2 * t);
 const mix = T.MathUtils.lerp;
 
-// All routes use these physical stops. The intermediate stop takes the camera
-// through the open door when travelling in either direction.
+// Keep every destination on one sightline through the real door. This also
+// keeps a new selection made mid-flight on a clear path through the opening.
+const roadside = [8.14, 1.79, 21.05];
+function eyeOnApproach(z, height) {
+  const x = mix(0.1, roadside[0], (z - frontHinge[2]) / (roadside[2] - frontHinge[2]));
+  return [x, height, z];
+}
+const socialCenter = socialMarks.reduce((sum, mark) => sum + mark.x, 0) / socialMarks.length;
 const stops = {
-  outside: { eye: [8.14, 1.79, 21.05], at: [0, 2.26, 0.1], fov: 40 },
-  gate: { eye: [1.5, 1.76, 8.3], at: [0, 1.81, 2.1], fov: 47 },
-  door: { eye: [0.24, 1.84, 5.85], at: [0, 1.65, 2.12], fov: 56 },
-  entrance: { eye: [0, 1.87, 3.15], at: [0, 1.87, -1.2], fov: 65 },
-  bedroom: { eye: [0.18, 2.34, 1.05], at: [0.4, 1.98, -2.57], fov: 72 },
-  socials: { eye: [-2.27, 2.64, -0.15], at: [-2.27, 2.64, -2.74], fov: 59 }
+  outside: { eye: roadside, at: [0, 2.26, 0.1], fov: 40 },
+  door: { eye: eyeOnApproach(5.85, 1.84), at: [0, 1.65, 2.12], fov: 56 },
+  bedroom: { eye: eyeOnApproach(-0.75, 2.31), at: [-0.5, 3.4, -15.4], fov: 63 },
+  socials: { eye: eyeOnApproach(-10.0, 2.44), at: [socialCenter, 2.55, socialMarks[0].z], fov: 29 }
 };
-const passages = ['outside', 'gate', 'door', 'entrance', 'bedroom', 'socials'];
 
 // Mineral flecks and overlapping coats of limewash. The material uses a second
 // UV channel so the original branded artwork can retain its own mapping.
@@ -158,6 +161,41 @@ function makeMark(name) {
   );
 }
 
+// Soft daylight from the high side windows falls across the floor. All
+// distances use room coordinates so the light stays put during travel.
+function roomMaterial(base) {
+  const material = base.clone();
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 roomPosition;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nroomPosition=position;'
+      );
+    shader.fragmentShader =
+      'varying vec3 roomPosition;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+      vec3 p=roomPosition;
+      float edge=min(${(bedroom.width / 2).toFixed(2)}-abs(p.x),p.z-(${(bedroom.front - bedroom.depth).toFixed(2)}));
+      float contact=smoothstep(-.05,1.1,edge+max(0.,p.y-.65)*1.12);
+      diffuseColor.rgb*=mix(.78,1.,contact);
+      float wash=sin(2.4*p.x+.8*sin(p.y*4.2)+p.z*.5)*sin(p.y*3.1+p.z*1.1);
+      diffuseColor.rgb*=1.+wash*.023;
+      if(p.y<.69){
+        float reach=clamp(1.-abs(p.x-5.0)/7.,0.,1.);
+        float u=mod(p.z-.47*p.x+20.,5.8)-2.9;
+        float shaft=(1.-smoothstep(.59,1.13,abs(u)))*reach;
+        float bar=.52+.48*smoothstep(.015,.13,abs(abs(u)-.28));
+        diffuseColor.rgb+=vec3(.32,.23,.13)*shaft*bar;
+      }
+    `
+      );
+  };
+  return material;
+}
+
 export function createWorld(host, socialLinks) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
@@ -179,15 +217,15 @@ export function createWorld(host, socialLinks) {
   sun.shadow.bias = -0.00015;
   const rim = new T.DirectionalLight('#a5c4dc', 0.72);
   rim.position.set(6, 7, -7);
-  const lamp = new T.PointLight('#ffd397', 11, 6, 2);
-  lamp.position.set(0.08, 2.18, -1.47);
+  const lamp = new T.PointLight('#ffd397', 5.5, 6, 2);
+  lamp.position.set(...bedroomLamp);
   scene.add(sky, sun, rim, lamp);
   const packets = surfacePackets();
   const exterior = new T.Group(),
     interior = new T.Group(),
     setting = countryside();
   const haze = new T.Fog('#d7c6b5', 29, 151);
-  interior.add(staticMesh(makeBedroom(), packets[3].material.clone()));
+  interior.add(staticMesh(makeBedroom(), roomMaterial(packets[3].material)));
   exterior.add(...packets);
   scene.add(exterior, interior, setting.group);
   socialMarks.forEach((mark) => {
@@ -223,16 +261,10 @@ export function createWorld(host, socialLinks) {
     width = 1,
     height = 1;
   let pose,
-    flight = null,
-    route = [],
-    hoverX = 0,
-    hoverY = 0,
-    lookX = 0,
-    lookY = 0;
+    flight = null;
   let visible = false,
     dirty = true,
-    frame = 0,
-    lastTime = 0;
+    frame = 0;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   function stop(key) {
     const data = stops[key],
@@ -248,13 +280,12 @@ export function createWorld(host, socialLinks) {
         fov = Math.max(43, T.MathUtils.radToDeg(2 * Math.atan(0.28 / aspect)));
         offsetY = 0.11;
       }
-    } else if (key === 'socials' && portrait) {
-      fov = 71;
-      eye.z = Math.min(1.92, at.z + 2.9 / (2 * Math.tan((fov * Math.PI) / 360) * aspect));
-    }
-    if (key === 'entrance') {
-      offsetX = 0;
-      offsetY = 0;
+    } else if (key === 'bedroom' || key === 'socials') {
+      offsetX = offsetY = 0;
+      // Both plaques fit even on a narrow phone. Only the lens changes, so
+      // resizing during travel can't send the camera to a different position.
+      const halfWidth = key === 'socials' ? 1.55 : 6.9;
+      fov = Math.max(fov, T.MathUtils.radToDeg(2 * Math.atan(halfWidth / (eye.distanceTo(at) * aspect))));
     }
     return { eye, at, fov, offsetX, offsetY };
   }
@@ -272,13 +303,7 @@ export function createWorld(host, socialLinks) {
     camera.fov = pose.fov;
     camera.setViewOffset(width, height, pose.offsetX * width, pose.offsetY * height, width, height);
     camera.position.copy(pose.eye);
-    const target = pose.at.clone();
-    if (progress === 1 && !flight && !calm.matches) {
-      const amplitude = view === 'outside' ? 0.65 : view === 'bedroom' ? 0.98 : 0.15;
-      target.x += lookX * amplitude;
-      target.y -= lookY * amplitude * 0.42;
-    }
-    camera.lookAt(target);
+    camera.lookAt(pose.at);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
@@ -289,78 +314,61 @@ export function createWorld(host, socialLinks) {
     door.position.copy(hinge).sub(hinge.clone().applyQuaternion(door.quaternion));
     renderer.shadowMap.needsUpdate = true;
   }
-  function startLeg(time) {
-    const key = route.shift();
-    if (!key) {
-      flight = null;
-      return;
-    }
-    const inside = ['entrance', 'bedroom', 'socials'].includes(key);
-    flight = {
-      from: pose,
-      key,
-      time,
-      duration: key === 'outside' || key === 'gate' ? 1050 : 710,
-      initialAngle: angle,
-      finalAngle: inside ? 1.38 : 0
-    };
-  }
   let countrySeconds = 0,
     lastOutdoorFrame = null,
     tick = 0,
     shadowTime = -10;
   let previousInside = null,
     plate = null;
+  const interiorLight = {
+    sky: new T.Color('#fff3df'),
+    bounce: new T.Color('#c7c5bd'),
+    sun: new T.Color('#fff0d8'),
+    fill: new T.Color('#b5c8d1'),
+    direction: vector([7, 13, 9]),
+    fillDirection: vector([-7, 5, -4])
+  };
   function lightAndLayers(time) {
     const inside = pose.eye.z < 2.12;
-    interior.visible = inside || (angle > 0.01 && pose.eye.z < 6);
+    interior.visible = inside || angle > 0.01;
     frameDoorway(pose.eye);
     exterior.visible = !inside;
     setting.group.visible = !inside && progress === 1;
-    scene.fog = inside ? null : haze;
+    scene.fog = haze;
     lamp.visible = interior.visible;
-    if (inside) {
-      if (previousInside !== true) {
-        sky.color.set('#fff0d9');
-        sky.groundColor.set('#948fa1');
-        sky.intensity = 1.72;
-        sun.color.set('#fff0d8');
-        sun.intensity = 2.45;
-        sun.position.set(-7, 15, 10);
-        rim.intensity = 0.72;
-        rim.color.set('#a5c4dc');
-        rim.position.set(6, 7, -7);
-        renderer.shadowMap.needsUpdate = true;
-      }
-      lastOutdoorFrame = null;
-    } else {
-      if (!calm.matches && lastOutdoorFrame !== null && progress === 1)
-        countrySeconds += Math.min(1, Math.max(0, time - lastOutdoorFrame) / 1000);
-      lastOutdoorFrame = time;
-      const seconds = calm.matches ? 0 : countrySeconds;
-      lightCountry(setting, scene, sky, sun, rim, seconds);
-      if (previousInside !== false || Math.abs(seconds - shadowTime) > 1) {
-        renderer.shadowMap.needsUpdate = true;
-        shadowTime = seconds;
-      }
+    if (!inside && !calm.matches && lastOutdoorFrame !== null && progress === 1)
+      countrySeconds += Math.min(1, Math.max(0, time - lastOutdoorFrame) / 1000);
+    lastOutdoorFrame = inside ? null : time;
+    const seconds = calm.matches ? 0 : countrySeconds;
+    lightCountry(setting, scene, sky, sun, rim, seconds);
+    const indoor = ease(clamp((2.85 - pose.eye.z) / 1.65));
+    if (indoor > 0) {
+      sky.color.lerp(interiorLight.sky, indoor);
+      sky.groundColor.lerp(interiorLight.bounce, indoor);
+      sky.intensity = mix(sky.intensity, 1.92, indoor);
+      sun.color.lerp(interiorLight.sun, indoor);
+      sun.position.lerp(interiorLight.direction, indoor);
+      sun.intensity = mix(sun.intensity, 1.95, indoor);
+      rim.color.lerp(interiorLight.fill, indoor);
+      rim.position.lerp(interiorLight.fillDirection, indoor);
+      rim.intensity = mix(rim.intensity, 0.85, indoor);
+    }
+    if (inside) scene.fog = null;
+    if (previousInside !== inside || Math.abs(seconds - shadowTime) > 1 || (indoor > 0 && indoor < 1)) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowTime = seconds;
     }
     previousInside = inside;
   }
   function draw(time) {
     frame = 0;
     if (!visible || document.hidden) return;
-    const dt = Math.min(80, time - lastTime);
-    lastTime = time;
     if (flight) {
-      const t = clamp((time - flight.time) / flight.duration),
-        k = ease(t);
-      pose = blend(flight.from, stop(flight.key), k);
+      const t = clamp((time - flight.time) / flight.duration);
+      pose = blend(flight.from, stop(view), ease(t));
       swing(mix(flight.initialAngle, flight.finalAngle, ease(clamp(t * 1.7))));
-      if (t === 1) startLeg(time);
+      if (t === 1) flight = null;
     }
-    const smoothing = 1 - Math.exp(-dt / 105);
-    lookX = mix(lookX, hoverX, smoothing);
-    lookY = mix(lookY, hoverY, smoothing);
     aim();
     lightAndLayers(time);
     renderer.render(scene, camera);
@@ -371,7 +379,7 @@ export function createWorld(host, socialLinks) {
     placeLinks();
     dirty = false;
     clearTimeout(tick);
-    if (flight || Math.abs(lookX - hoverX) + Math.abs(lookY - hoverY) > 0.003) requestDraw();
+    if (flight) requestDraw();
     else if (!previousInside && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, 200);
   }
   function requestDraw() {
@@ -425,29 +433,25 @@ export function createWorld(host, socialLinks) {
   function go(key, instant = false) {
     if (!(key in stops)) return;
     view = key;
-    hoverX = hoverY = lookX = lookY = 0;
+    const next = stop(key);
+    const finalAngle = key === 'bedroom' || key === 'socials' ? 1.48 : 0;
     if (instant || calm.matches) {
-      route = [];
       flight = null;
-      pose = stop(key);
-      swing(['bedroom', 'socials'].includes(key) ? 1.38 : 0);
+      pose = next;
+      swing(finalAngle);
     } else {
-      const nearest = passages.reduce(
-        (best, k) =>
-          pose.eye.distanceToSquared(stop(k).eye) < pose.eye.distanceToSquared(stop(best).eye) ? k : best,
-        'outside'
-      );
-      const i = passages.indexOf(nearest),
-        j = passages.indexOf(key),
-        step = Math.sign(j - i);
-      route = Array.from({ length: Math.abs(j - i) }, (_, n) => passages[i + (n + 1) * step]);
-      if (!route.length) route = [key];
-      startLeg(performance.now());
+      flight = {
+        from: pose,
+        time: performance.now(),
+        duration: clamp(690 + 34 * pose.eye.distanceTo(next.eye), 700, 1800),
+        initialAngle: angle,
+        finalAngle
+      };
     }
     requestDraw();
   }
   // The actual wall plaques are the focusable links. Match their hit areas to
-  // the camera, including pointer look and changes in the viewport dimensions.
+  // the camera throughout travel and changes in viewport dimensions.
   const projected = new T.Vector3();
   const linksByName = new Map(socialLinks.map((link) => [link.dataset.social, link]));
   function placeLinks() {
@@ -459,8 +463,8 @@ export function createWorld(host, socialLinks) {
         top = height,
         bottom = 0;
       if (!flight) {
-        for (const x of [-0.5, 0.5])
-          for (const y of [-0.5, 0.5]) {
+        for (const x of [-0.56, 0.56])
+          for (const y of [-0.56, 0.56]) {
             projected.set(mark.x + x, mark.y + y, mark.z).project(camera);
             if (Math.abs(projected.z) > 1) continue;
             const px = ((projected.x + 1) * width) / 2,
@@ -484,12 +488,6 @@ export function createWorld(host, socialLinks) {
       }
     }
   }
-  function look(x, y) {
-    if (calm.matches || progress < 1) return;
-    hoverX = x;
-    hoverY = y;
-    requestDraw();
-  }
   function setVisible(on) {
     visible = on;
     if (on) requestDraw();
@@ -505,5 +503,5 @@ export function createWorld(host, socialLinks) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && (dirty || flight)) requestDraw();
   });
-  return { assemble, setGlyphs, go, look, setVisible, resize };
+  return { assemble, setGlyphs, go, setVisible, resize };
 }
