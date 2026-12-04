@@ -19,6 +19,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/home.css">
+<link rel="stylesheet" href="/assets/palace/entrance.css">
+<script type="module" src="/assets/palace/entrance.js"></script>
 <script src="/assets/edges.js" defer></script>
 <script src="/assets/more.js" defer></script>
 <script src="/assets/titles.js" defer></script>
@@ -26,8 +28,39 @@
 </head>
 <body>
 <header>
-  <h1 id="name">Anthony Feghaly</h1>
-  <div class="strip"><p>I build things. Touch them.</p><nav aria-label="Elsewhere"><a href="/workbooks/">Workbooks</a><a href="https://oliviolabs.com">Olivio Labs</a><a href="https://github.com/anthonyfegh">GitHub</a></nav></div>
+  <div id="palace" data-view="outside">
+    <h1 class="palace-sr">Anthony Feghaly</h1>
+    <div class="palace-stage" aria-hidden="true"></div>
+    <div id="name" aria-hidden="true"></div>
+    <button class="sequence" type="button" hidden>Skip intro</button>
+    <div class="palace-controls" hidden>
+      <button class="return" type="button" hidden>← Back</button>
+      <nav class="palace-panel" data-panel="outside" aria-label="House menu">
+        <button data-go="door">Immersive mode</button>
+        <button data-go="socials">Socials</button>
+      </nav>
+      <nav class="palace-panel" data-panel="door" aria-label="Front door" hidden>
+        <button data-go="bedroom">Free roam</button>
+        <button disabled>Take the tour <small>Coming later</small></button>
+      </nav>
+      <nav class="palace-panel" data-panel="bedroom" aria-label="Bedroom" hidden>
+        <h2>Bedroom</h2>
+        <button data-go="socials">Socials</button>
+      </nav>
+      <nav class="palace-panel" data-panel="socials" aria-label="Social wall" hidden>
+        <h2>Socials</h2>
+        <a href="https://github.com/anthonyfegh" data-social="GitHub">GitHub</a>
+        <a href="https://www.linkedin.com/in/anthony-el-feghaly-897638295" data-social="LinkedIn">LinkedIn</a>
+      </nav>
+    </div>
+    <a class="to-catalog" href="#catalog"><span aria-hidden="true">↓</span> Scroll for catalog mode</a>
+    <noscript><p class="palace-static">Anthony Feghaly</p></noscript>
+    <dialog class="leave-palace" aria-labelledby="leave-title">
+      <h2 id="leave-title"></h2>
+      <form method="dialog"><button autofocus>Stay here</button><a class="visit-profile">Visit profile ↗</a></form>
+    </dialog>
+  </div>
+  <div class="strip" id="catalog" tabindex="-1"><p>I build things. Touch them.</p><nav aria-label="Elsewhere"><a href="/workbooks/">Workbooks</a><a href="https://oliviolabs.com">Olivio Labs</a><a href="https://github.com/anthonyfegh">GitHub</a></nav></div>
 </header>
 <main id="wall">
 

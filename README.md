@@ -40,3 +40,24 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 - `session-4/`: the build workbook (28 Oct 2026), downloads as WorkbookBuild.html (2.1 MB: seven published skills are embedded). No iPad copy: Codex and Claude Code need a laptop.
 
 - `revive/`: Revive Wrapped 2026 demos for Revive (23 Oct 2026): after the password, a chooser between the member Wrapped and the coach Wrapped. Both pages (and the chooser labels) are one AES-GCM encrypted bundle (PBKDF2-SHA256, 600k rounds); the plain pages never enter this repo. Not linked from anywhere; `noindex`.
+
+## The mental palace entrance
+
+Serve the checkout with `python3 -m http.server 8000` and open the root page.
+The catalog begins at `/#catalog`. Project share links open their tile directly.
+
+The entrance uses local Three.js r180 ES modules and needs no build or CDN.
+`assets/palace/model.js` describes the house, its furnishings and its social
+plaques in a single coordinate system. Fourteen groups of surfaces correspond
+to the fourteen letters. At the handoff, `world.js` projects the ink cells of
+the final SVG letters into the camera plane and morphs those vertices into the
+model. The settled house and its interior keep the same geometry.
+
+Camera stops store an eye position, look target and field of view. The entrance
+stop between the porch and Bedroom lets the camera pass through the hinged
+door. The Socials shortcut uses the same path. Large screens support pointer
+look and touch screens use the named views. `entrance.js` handles the menu,
+focus, motion preferences, catalog handoff and outgoing profile confirmation.
+The renderer sleeps offscreen and between movements. Still views provide the
+menu when WebGL is unavailable. The Bedroom is an initial view; its five
+destinations and the guided tour are future work.

@@ -1,0 +1,296 @@
+#palace {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 100vh;
+  height: 100svh;
+  min-height: 340px;
+  color: #fff1d7;
+  background: radial-gradient(ellipse at 68% 47%, #536377 0%, #343f58 36%, #1c2639 66%, #111a2b 100%);
+}
+#palace [hidden] {
+  display: none !important;
+}
+.palace-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.palace-stage,
+.palace-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.palace-stage {
+  pointer-events: none;
+}
+#palace.still .palace-stage {
+  background: url('./house.webp') center / cover no-repeat;
+}
+#name {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(2, 1fr) / repeat(7, 1fr);
+  pointer-events: none;
+  visibility: hidden;
+}
+#palace[data-phase='letters'] #name {
+  visibility: visible;
+}
+#name .letter {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  background: var(--b);
+  color: var(--f);
+}
+#name .letter > span {
+  font-size: min(118cqw, 84cqh);
+  line-height: 0.8;
+}
+#name .letter > svg {
+  width: min(73cqw, 57cqh);
+  height: auto;
+  display: block;
+}
+#name .ink {
+  --b: transparent;
+  --f: #fff1d7;
+}
+.sequence,
+.return,
+.to-catalog {
+  font:
+    500 0.84rem/1.2 Manrope,
+    system-ui;
+  letter-spacing: 0.025em;
+  color: inherit;
+}
+.sequence {
+  position: absolute;
+  right: max(5vw, 20px);
+  top: max(5svh, 18px);
+  padding: 12px 14px;
+  border-radius: 24px;
+  background: #172134c9;
+}
+.sequence:hover,
+.return:hover,
+.to-catalog:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.32em;
+}
+#palace:not([data-phase='ready']) .to-catalog {
+  background: #172134cc;
+  border-radius: 24px;
+}
+.palace-controls {
+  position: absolute;
+  left: clamp(28px, 6.6vw, 140px);
+  top: 50%;
+  transform: translateY(-46%);
+}
+.palace-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3em;
+}
+.palace-panel :is(button, a, h2),
+.palace-static {
+  position: relative;
+  color: inherit;
+  font:
+    400 clamp(38px, 4.6vw, 84px) / 1.08 ISerif,
+    Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  text-align: left;
+  padding: 0.06em 0;
+}
+.palace-panel :is(button, a) {
+  text-shadow: 0 2px 12px #17213477;
+  transition:
+    transform 0.23s,
+    color 0.23s;
+}
+.palace-panel :is(button, a):not(:disabled):is(:hover, :focus-visible) {
+  transform: translateX(0.13em);
+  color: #ffca88;
+}
+.palace-panel :is(button, a):not(:disabled)::after {
+  content: '';
+  display: block;
+  position: absolute;
+  bottom: 0.02em;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.23s;
+}
+.palace-panel :is(button, a):is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+.palace-panel button:disabled {
+  color: #d5cdbf;
+  cursor: default;
+}
+.palace-panel small,
+.palace-panel h2 {
+  display: block;
+  font:
+    500 0.85rem/1.5 Manrope,
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+.palace-panel h2 {
+  margin-bottom: 0.4rem;
+}
+.return {
+  display: block;
+  margin-bottom: 16px;
+  padding: 10px 0;
+}
+#palace:not([data-view='outside'])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #131c2bec, #131c2bb0 19%, transparent 52%),
+    linear-gradient(0deg, #131c2b9c, transparent 15%);
+}
+.palace-controls,
+.sequence,
+.to-catalog {
+  z-index: 2;
+}
+.to-catalog {
+  position: absolute;
+  bottom: max(20px, 4.7svh);
+  left: 50%;
+  transform: translateX(-50%);
+  text-decoration: none;
+  padding: 12px 16px;
+  white-space: nowrap;
+}
+.to-catalog span {
+  display: inline-block;
+  margin-right: 7px;
+}
+#palace :focus-visible {
+  outline: 2px solid #ffc783;
+  outline-offset: 3px;
+}
+.leave-palace {
+  position: fixed;
+  margin: auto;
+  padding: 32px;
+  border: 1px solid #b9a991;
+  background: #202d40;
+  color: #fff1d7;
+}
+.leave-palace::backdrop {
+  background: #0f1729b8;
+}
+.leave-palace h2 {
+  font:
+    400 2.4rem ISerif,
+    Georgia,
+    serif;
+}
+.leave-palace form {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  margin-top: 26px;
+}
+.leave-palace a {
+  color: inherit;
+  text-underline-offset: 0.22em;
+}
+.palace-static {
+  top: 40%;
+  text-align: center;
+}
+@media (max-aspect-ratio: 6/5) {
+  #palace {
+    background: radial-gradient(ellipse at 55% 36%, #536377, #323f55 43%, #162033 85%);
+  }
+  .palace-controls {
+    top: auto;
+    bottom: 14svh;
+    left: 8vw;
+    transform: none;
+  }
+  .palace-panel :is(button, a) {
+    font-size: clamp(36px, 6.6svh, 62px);
+  }
+  .to-catalog {
+    left: 8vw;
+    transform: none;
+    padding-left: 0;
+  }
+  #palace:not([data-view='outside'])::before {
+    background: linear-gradient(0deg, #131c2bfa 3%, #131c2be3 25%, transparent 62%);
+  }
+  .return {
+    margin-bottom: 3px;
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .palace-panel :is(button, a) {
+    font-size: 36px;
+  }
+  .to-catalog {
+    bottom: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #palace *,
+  #palace *::after {
+    transition: none;
+  }
+}
+#palace[data-phase='letters'] .palace-stage {
+  visibility: hidden;
+}
+#palace.still[data-view='door'] .palace-stage {
+  background-image: url('./door.webp');
+}
+#palace.still[data-view='bedroom'] .palace-stage {
+  background-image: url('./bedroom.webp');
+}
+#palace.still[data-view='socials'] .palace-stage {
+  background-image: url('./socials.webp');
+}
+@media (max-aspect-ratio: 6/5) {
+  #palace.still .palace-stage {
+    background-image: url('./house-portrait.webp');
+    background-size: cover;
+    background-position: center;
+  }
+  #palace.still[data-view='door'] .palace-stage {
+    background-image: url('./door-portrait.webp');
+  }
+  #palace.still[data-view='bedroom'] .palace-stage {
+    background-image: url('./bedroom-portrait.webp');
+  }
+  #palace.still[data-view='socials'] .palace-stage {
+    background-image: url('./socials-portrait.webp');
+  }
+}

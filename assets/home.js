@@ -12,21 +12,6 @@ function wander(t) {
   if (calm) { gx = mx; gy = my; } else { const k = idle ? .04 : .5; gx = mix(gx, X, k); gy = mix(gy, Y, k); }
 }
 
-/* ---------- the name ---------- */
-const PX = { A: '7C1211127C', N: '7F0408107F', T: '03017F0103', H: '7F0808087F', O: '3E4141413E', Y: '0304780403', F: '7F09090901', E: '7F49494941', G: '3E41415173', L: '7F40404040' };
-const pixels = (ch, col) => { let h = ''; for (let i = 0; i < 5; i++) { const v = parseInt(PX[ch].substr(i * 2, 2), 16); for (let r = 0; r < 7; r++) if (v >> r & 1) h += `<rect x="${i + .06}" y="${r + .06}" width=".88" height=".88" rx=".2"/>`; } return `<svg viewBox="0 0 5 7" fill="${col}" aria-hidden="true">${h}</svg>`; };
-const OLI = $('#olivio .oli').outerHTML.replace(' class="oli"', '');
-const BR = ['jammin', 'co', 'hedit', 'observatory', 'olivio', 'quiz', 'robot', 'forge', 'studio', 'harmonize', 'brain', 'founders', 'clones', 'femme'];
-const name = $('#name'), letters = [...'ANTHONYFEGHALY'];
-name.textContent = ''; name.setAttribute('aria-label', 'Anthony Feghaly');
-const paint = (a, b) => { const ch = a.dataset.c, k = BR[b]; a.className = 'b-' + k; a.dataset.b = b; a.href = '#' + k; a.setAttribute('aria-label', $('#' + k).dataset.name); a.innerHTML = k === 'robot' ? pixels(ch, '#EEFF00') : k === 'olivio' && ch === 'O' ? OLI : `<span aria-hidden="true">${k === 'co' ? ch.toLowerCase() : ch}</span>`; };
-letters.forEach((c, i) => {
-  const a = document.createElement('a'); a.dataset.c = c; paint(a, i); name.append(a);
-  a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') paint(a, (+a.dataset.b + 1 + Math.floor(Math.random() * 12)) % 14); });
-  a.addEventListener('click', e => { e.preventDefault(); open(BR[a.dataset.b]); });
-  if (!calm) for (let n = 0, last = 3 + i; n < last; n++) setTimeout(() => paint(a, n === last - 1 ? i : (i + n * 5 + 3) % 14), 90 * n + 200);
-});
-
 /* ---------- tiles ---------- */
 const wall = $('#wall'), TOY = {}, tiles = {};
 const size = () => { const n = innerWidth <= 900 ? 2 : 6; wall.style.setProperty('--u', wall.clientWidth / n + 'px'); };
