@@ -78,36 +78,68 @@ let world = null,
   skipped = false,
   animation = 0,
   active = 'outside';
-const historyOfViews = [];
+const roomMarks = root.querySelector('.room-marks');
+const catalogLink = root.querySelector('.to-catalog');
+const catalogContent = [document.querySelector('#catalog'), document.querySelector('#wall')];
+const isRoom = (key) => key === 'bedroom' || key === 'socials';
 const panels = [...root.querySelectorAll('[data-panel]')];
 function panel(key) {
   return panels.find((el) => el.dataset.panel === key);
 }
 function focusFirst(key) {
-  panel(key).querySelector('button:not(:disabled),a')?.focus({ preventScroll: true });
+  const target = isRoom(key) ? root : panel(key).querySelector('button:not(:disabled),a');
+  target?.focus({ preventScroll: true });
 }
-function go(key, returning = false) {
-  if (key === active) return;
-  finish();
-  if (!returning) historyOfViews.push(active);
+function showView(key, instant = false) {
   active = key;
+  const inside = isRoom(key);
+  document.documentElement.classList.toggle('in-palace-room', inside);
   root.dataset.view = key;
+  for (const el of catalogContent) el.inert = inside;
+  catalogLink.hidden = inside;
+  roomMarks.hidden = !inside;
+  root.setAttribute('aria-label', inside ? (key === 'bedroom' ? 'Bedroom' : 'Social wall') : 'Mental palace');
+  if (inside) root.setAttribute('aria-describedby', 'room-exit-hint');
+  else root.removeAttribute('aria-describedby');
   for (const item of panels) item.hidden = item.dataset.panel !== key;
-  back.hidden = !historyOfViews.length;
-  sequence.hidden = key !== 'outside' || !world || motion.matches;
-  world?.go(key);
+  back.hidden = key !== 'door';
+  finish();
+  world?.go(key, instant);
+  window.scrollTo({ top: 0, behavior: 'instant' });
   focusFirst(key);
 }
-function previous() {
-  const target = historyOfViews.pop();
-  if (target) go(target, true);
+function go(key) {
+  if (key === active) return;
+  if (isRoom(key)) {
+    // All the rooms in one visit share one history entry. Phone Back exits
+    // directly to the landing menu, even after moving between rooms.
+    const state = { ...history.state, palaceRoom: key };
+    if (isRoom(active)) history.replaceState(state, '');
+    else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      history.pushState(state, '');
+    }
+  }
+  showView(key);
 }
 root.querySelectorAll('[data-go]').forEach((button) => (button.onclick = () => go(button.dataset.go)));
-back.onclick = previous;
-root.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !leave.open && active !== 'outside') {
+back.onclick = () => go('outside');
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || leave.open || e.repeat) return;
+  if (isRoom(active)) {
     e.preventDefault();
-    previous();
+    showView('outside', true);
+    history.back();
+  } else if (active === 'door' && root.contains(e.target)) {
+    e.preventDefault();
+    go('outside');
+  }
+});
+window.addEventListener('popstate', (event) => {
+  const room = event.state?.palaceRoom;
+  if (isRoom(room) || isRoom(active)) {
+    if (leave.open) leave.close();
+    showView(isRoom(room) ? room : 'outside', true);
   }
 });
 function confirmProfile(link) {
@@ -116,29 +148,20 @@ function confirmProfile(link) {
   leave.showModal();
 }
 const socialLinks = [...root.querySelectorAll('[data-social]')];
-socialLinks.forEach(
-  (link) =>
-    (link.onclick = (e) => {
-      e.preventDefault();
-      confirmProfile(link);
-    })
-);
-root.addEventListener('click', (e) => {
-  if (e.target !== root && e.target !== stage) return;
-  const hit = world?.markAt(e);
-  if (!hit) return;
-  if (active === 'bedroom') go('socials');
-  else confirmProfile(socialLinks.find((link) => link.dataset.social === hit));
+socialLinks.forEach((link) => {
+  link.onclick = (event) => {
+    event.preventDefault();
+    if (active === 'bedroom') go('socials');
+    else confirmProfile(link);
+  };
 });
 root.addEventListener('pointermove', (e) => {
   if (!world || root.dataset.phase !== 'ready' || e.pointerType !== 'mouse') return;
   const box = root.getBoundingClientRect();
   world.look(((e.clientX - box.left) * 2) / box.width - 1, ((e.clientY - box.top) * 2) / box.height - 1);
-  root.style.cursor = e.target === root && world.markAt(e) ? 'pointer' : '';
 });
 root.addEventListener('pointerleave', () => {
   world?.look(0, 0);
-  root.style.cursor = '';
 });
 
 let take = 0;
@@ -148,7 +171,7 @@ function finish() {
   animation = 0;
   if (root.dataset.phase !== 'ready') world?.assemble(1);
   root.dataset.phase = 'ready';
-  controls.hidden = false;
+  controls.hidden = isRoom(active);
   sequence.textContent = 'Replay intro';
   sequence.hidden = active !== 'outside' || !world || motion.matches;
 }
@@ -225,6 +248,10 @@ function still() {
   world = null;
   stage.replaceChildren();
   root.classList.add('still');
+  for (const link of socialLinks) {
+    link.hidden = false;
+    link.removeAttribute('style');
+  }
   finish();
 }
 async function load() {
@@ -232,7 +259,7 @@ async function load() {
   loading = true;
   try {
     const { createWorld } = await import('./world.js');
-    world = createWorld(stage);
+    world = createWorld(stage, socialLinks);
     stage.querySelector('canvas').addEventListener(
       'webglcontextlost',
       (e) => {
@@ -292,7 +319,10 @@ new ResizeObserver(() => {
   oldHeight = root.clientHeight;
 }).observe(root);
 // Keyboard and catalog navigation are available even during a slow first load.
-if (location.pathname.startsWith('/play/') || location.hash || motion.matches) {
+if (isRoom(history.state?.palaceRoom)) {
+  skipped = true;
+  showView(history.state.palaceRoom, true);
+} else if (location.pathname.startsWith('/play/') || location.hash || motion.matches) {
   skipped = true;
   finish();
 } else {

@@ -59,6 +59,8 @@ stop between the porch and Bedroom lets the camera pass through the hinged
 door. The Socials shortcut uses the same path. Large screens support pointer
 look and touch screens use the named views. `entrance.js` handles the menu,
 focus, motion preferences, catalog handoff and outgoing profile confirmation.
+The Bedroom and Socials fill the viewport and lock catalog scrolling. Visitors
+activate the plaques directly. Escape or browser Back returns to the landing menu.
 The renderer sleeps offscreen and between movements. Still views provide the
 menu when WebGL is unavailable. The Bedroom is an initial view; its five
 destinations and the guided tour are future work.

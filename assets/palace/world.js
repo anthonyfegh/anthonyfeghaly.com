@@ -110,7 +110,7 @@ function makeMark(name) {
   );
 }
 
-export function createWorld(host) {
+export function createWorld(host, socialLinks) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
@@ -247,6 +247,7 @@ export function createWorld(host) {
     lookY = mix(lookY, hoverY, smoothing);
     aim();
     renderer.render(scene, camera);
+    placeLinks();
     dirty = false;
     if (flight || Math.abs(lookX - hoverX) + Math.abs(lookY - hoverY) > 0.003) requestDraw();
   }
@@ -306,18 +307,43 @@ export function createWorld(host) {
     }
     requestDraw();
   }
-  function markAt(event) {
-    if (flight || !['bedroom', 'socials'].includes(view)) return;
-    const rect = host.getBoundingClientRect(),
-      ray = new T.Raycaster();
-    ray.setFromCamera(
-      new T.Vector2(
-        ((event.clientX - rect.left) * 2) / width - 1,
-        1 - ((event.clientY - rect.top) * 2) / height
-      ),
-      camera
-    );
-    return ray.intersectObjects(plaques)[0]?.object.name;
+  // The actual wall plaques are the focusable links. Match their hit areas to
+  // the camera, including pointer look and changes in the viewport dimensions.
+  const projected = new T.Vector3();
+  const linksByName = new Map(socialLinks.map((link) => [link.dataset.social, link]));
+  function placeLinks() {
+    if (view !== 'bedroom' && view !== 'socials') return;
+    for (const mark of socialMarks) {
+      const link = linksByName.get(mark.name);
+      let left = width,
+        right = 0,
+        top = height,
+        bottom = 0;
+      if (!flight) {
+        for (const x of [-0.5, 0.5])
+          for (const y of [-0.5, 0.5]) {
+            projected.set(mark.x + x, mark.y + y, mark.z).project(camera);
+            if (Math.abs(projected.z) > 1) continue;
+            const px = ((projected.x + 1) * width) / 2,
+              py = ((1 - projected.y) * height) / 2;
+            left = Math.min(left, px);
+            right = Math.max(right, px);
+            top = Math.min(top, py);
+            bottom = Math.max(bottom, py);
+          }
+      }
+      left = Math.max(0, left);
+      right = Math.min(width, right);
+      top = Math.max(0, top);
+      bottom = Math.min(height, bottom);
+      link.hidden = right <= left || bottom <= top;
+      if (!link.hidden) {
+        link.style.left = left + 'px';
+        link.style.top = top + 'px';
+        link.style.width = right - left + 'px';
+        link.style.height = bottom - top + 'px';
+      }
+    }
   }
   function look(x, y) {
     if (calm.matches || progress < 1) return;
@@ -338,5 +364,5 @@ export function createWorld(host) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && (dirty || flight)) requestDraw();
   });
-  return { assemble, setGlyphs, go, look, markAt, setVisible, resize };
+  return { assemble, setGlyphs, go, look, setVisible, resize };
 }

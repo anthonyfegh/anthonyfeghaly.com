@@ -169,7 +169,7 @@
   margin-bottom: 16px;
   padding: 10px 0;
 }
-#palace:not([data-view='outside'])::before {
+#palace[data-view='door']::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -250,7 +250,7 @@
     transform: none;
     padding-left: 0;
   }
-  #palace:not([data-view='outside'])::before {
+  #palace[data-view='door']::before {
     background: linear-gradient(0deg, #131c2bfa 3%, #131c2be3 25%, transparent 62%);
   }
   .return {
@@ -297,5 +297,93 @@
   }
   #palace.still[data-view='socials'] .palace-stage {
     background-image: url('./socials-portrait.webp');
+  }
+}
+
+/* The interior occupies the browser viewport. The catalog keeps its layout
+   for the return trip, but is clipped and inert for the whole room visit. */
+html.in-palace-room,
+.in-palace-room body {
+  overflow: hidden;
+  overscroll-behavior-y: none;
+}
+.in-palace-room body {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+}
+.in-palace-room #palace {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: clip;
+  touch-action: pan-x pinch-zoom;
+  outline: none;
+}
+.room-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.room-marks a {
+  position: absolute;
+  pointer-events: auto;
+}
+#palace .room-marks a:focus-visible {
+  outline: 2px solid #fff1d7;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px #172134;
+}
+
+/* The still images were photographed at 1440 × 900 and 420 × 880. Keep
+   their invisible links registered to the same center/cover crop. */
+#palace.still .room-marks {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: max(100vw, 160dvh);
+  aspect-ratio: 1440/900;
+}
+.still[data-view='bedroom'] [data-social='GitHub'] {
+  left: 16.63%;
+  top: 26.83%;
+  width: 14.3%;
+  height: 20.3%;
+}
+.still[data-view='bedroom'] [data-social='LinkedIn'] {
+  left: 34.49%;
+  top: 27.22%;
+  width: 13.2%;
+  height: 19.83%;
+}
+.still[data-view='socials'] [data-social] {
+  top: 32.4%;
+  width: 22.01%;
+  height: 35.21%;
+}
+.still[data-view='socials'] [data-social='GitHub'] {
+  left: 39.53%;
+}
+.still[data-view='socials'] [data-social='LinkedIn'] {
+  left: 69.24%;
+}
+@media (max-aspect-ratio: 6/5) {
+  #palace.still .room-marks {
+    width: max(100vw, 47.7273dvh);
+    aspect-ratio: 420/880;
+  }
+  .still[data-view='bedroom'] [data-social] {
+    display: none;
+  }
+  .still[data-view='socials'] [data-social] {
+    top: 29.11%;
+    width: 35.14%;
+    height: 16.77%;
+  }
+  .still[data-view='socials'] [data-social='GitHub'] {
+    left: 8.53%;
+  }
+  .still[data-view='socials'] [data-social='LinkedIn'] {
+    left: 55.97%;
   }
 }

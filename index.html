@@ -20,7 +20,7 @@
 </head>
 <body>
 <header>
-  <div id="palace" data-view="outside">
+  <div id="palace" data-view="outside" role="region" aria-label="Mental palace" tabindex="-1">
     <h1 class="palace-sr">Anthony Feghaly</h1>
     <div class="palace-stage" aria-hidden="true"></div>
     <div id="name" aria-hidden="true"></div>
@@ -35,15 +35,11 @@
         <button data-go="bedroom">Free roam</button>
         <button disabled>Take the tour <small>Coming later</small></button>
       </nav>
-      <nav class="palace-panel" data-panel="bedroom" aria-label="Bedroom" hidden>
-        <h2>Bedroom</h2>
-        <button data-go="socials">Socials</button>
-      </nav>
-      <nav class="palace-panel" data-panel="socials" aria-label="Social wall" hidden>
-        <h2>Socials</h2>
-        <a href="https://github.com/anthonyfegh" data-social="GitHub">GitHub</a>
-        <a href="https://www.linkedin.com/in/anthony-el-feghaly-897638295" data-social="LinkedIn">LinkedIn</a>
-      </nav>
+    </div>
+    <div class="room-marks" hidden>
+      <span class="palace-sr" id="room-exit-hint">Press Escape or use your browser’s Back button to return to the landing menu.</span>
+      <a href="https://github.com/anthonyfegh" data-social="GitHub" aria-label="GitHub"></a>
+      <a href="https://www.linkedin.com/in/anthony-el-feghaly-897638295" data-social="LinkedIn" aria-label="LinkedIn"></a>
     </div>
     <a class="to-catalog" href="#catalog"><span aria-hidden="true">↓</span> Scroll for catalog mode</a>
     <noscript><p class="palace-static">Anthony Feghaly</p></noscript>
