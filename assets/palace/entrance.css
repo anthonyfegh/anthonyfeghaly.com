@@ -29,6 +29,7 @@
 }
 .palace-stage {
   pointer-events: none;
+  z-index: 1;
 }
 #palace.still .palace-stage {
   background: url('./house.webp') center / cover no-repeat;
@@ -41,7 +42,7 @@
   pointer-events: none;
   visibility: hidden;
 }
-#palace[data-phase='letters'] #name {
+#palace:is([data-phase='letters'], [data-phase='building']) #name {
   visibility: visible;
 }
 #name .letter {
@@ -62,9 +63,13 @@
   height: auto;
   display: block;
 }
-#name .ink {
-  --b: transparent;
-  --f: #fff1d7;
+#palace[data-phase='building'] .letter > *,
+#palace[data-phase='building'] .letter::after {
+  visibility: hidden;
+}
+/* Interior menu shading sits in front of the rendered scene. */
+#palace:not([data-view='outside']) .palace-stage {
+  z-index: 0;
 }
 .sequence,
 .return,

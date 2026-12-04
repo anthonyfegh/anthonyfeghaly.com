@@ -49,9 +49,10 @@ The catalog begins at `/#catalog`. Project share links open their tile directly.
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
 `assets/palace/model.js` describes the house, its furnishings and its social
 plaques in a single coordinate system. Fourteen groups of surfaces correspond
-to the fourteen letters. At the handoff, `world.js` projects the ink cells of
-the final SVG letters into the camera plane and morphs those vertices into the
-model. The settled house and its interior keep the same geometry.
+to the fourteen letters. At the handoff, `letter-art.js` captures the final styled letters
+using their measured text baselines, gradients, SVGs and accents. `assembly.js`
+maps that artwork onto the house meshes. Each letter lifts from its tile, folds
+into its part of the model, and takes on the architectural material as it lands.
 
 Camera stops store an eye position, look target and field of view. The entrance
 stop between the porch and Bedroom lets the camera pass through the hinged

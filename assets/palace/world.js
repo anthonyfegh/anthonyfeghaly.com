@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import { beginAssembly } from './assembly.js';
 import { makeHouse, socialMarks } from './model.js';
 
 const vector = (values) => new T.Vector3(...values);
@@ -26,6 +27,23 @@ function surfacePackets() {
   });
   return makeHouse().map((surfaces) => {
     const faces = [];
+    function addFace(a, b, c, paint) {
+      // Keep a broad roof or terrace from stretching an entire serif into
+      // one long sliver. Splitting along the same plane preserves the house.
+      const ab = a.distanceToSquared(b),
+        bc = b.distanceToSquared(c),
+        ca = c.distanceToSquared(a);
+      const longest = Math.max(ab, bc, ca);
+      if (longest <= 2.25) {
+        faces.push({ points: [a, b, c], paint });
+        return;
+      }
+      if (longest === bc) [a, b, c] = [b, c, a];
+      else if (longest === ca) [a, b, c] = [c, a, b];
+      const mid = a.clone().lerp(b, 0.5);
+      addFace(a, mid, c, paint);
+      addFace(mid, b, c, paint);
+    }
     for (const { geometry, color } of surfaces) {
       const p = geometry.attributes.position,
         index = geometry.index,
@@ -35,12 +53,12 @@ function surfacePackets() {
         const points = [0, 1, 2].map((n) =>
           new T.Vector3().fromBufferAttribute(p, index ? index.getX(i + n) : i + n)
         );
-        faces.push({ points, paint });
+        addFace(...points, paint);
       }
       geometry.dispose();
     }
-    // Even the smallest packet must have enough triangles to cover every ink cell.
-    while (faces.length < 100) {
+    // A pair of destination triangles starts as one patch of flat letter artwork.
+    if (faces.length % 2) {
       const {
           points: [a, b, c],
           paint
@@ -48,7 +66,6 @@ function surfacePackets() {
         mid = a.clone().lerp(b, 0.5);
       faces.push({ points: [a, mid, c], paint }, { points: [mid, b, c], paint });
     }
-    faces.sort((a, b) => a.points[0].y - b.points[0].y || a.points[0].x - b.points[0].x);
     const positions = [],
       colors = [];
     for (const { points, paint } of faces)
@@ -246,62 +263,23 @@ export function createWorld(host) {
     requestDraw();
   }
   resize();
-  // Materialize the exact final SVG ink cells in the camera plane. These
-  // triangles have both glyph coordinates and architectural coordinates.
-  // Three caches morph buffers on first draw, so set these before that draw.
-  function setGlyphs(glyphs) {
-    const hostRect = host.getBoundingClientRect();
-    const clipZ = vector([0, 0, -18]).applyMatrix4(camera.matrixWorld).project(camera).z;
-    function worldPoint(x, y) {
-      return new T.Vector3(
-        ((x - hostRect.left) * 2) / width - 1,
-        1 - ((y - hostRect.top) * 2) / height,
-        clipZ
-      ).unproject(camera);
-    }
-    packets.forEach((mesh, i) => {
-      const cells = [...glyphs[i].querySelectorAll('rect')].map((rect) => {
-        const { left, right, top, bottom } = rect.getBoundingClientRect();
-        return [
-          worldPoint(left, top),
-          worldPoint(left, bottom),
-          worldPoint(right, bottom),
-          worldPoint(right, top)
-        ];
-      });
-      const geom = mesh.geometry,
-        triangles = geom.attributes.position.count / 3;
-      const positions = [],
-        colors = [],
-        ink = new T.Color('#fff1d7');
-      for (let j = 0; j < triangles; j++) {
-        const cell = Math.floor((j * cells.length) / triangles);
-        const first = Math.ceil((cell * triangles) / cells.length),
-          corners = (j - first) % 2 ? [0, 2, 3] : [0, 1, 2];
-        for (const n of corners) {
-          const v = cells[cell][n];
-          positions.push(v.x, v.y, v.z);
-          colors.push(ink.r, ink.g, ink.b);
-        }
-      }
-      // A replay or a resize builds a fresh GPU morph texture from this geometry.
-      geom.dispose();
-      geom.morphAttributes.position = [new T.Float32BufferAttribute(positions, 3)];
-      geom.morphAttributes.color = [new T.Float32BufferAttribute(colors, 3)];
-      mesh.updateMorphTargets();
-      mesh.frustumCulled = false;
-    });
+  let assembly = null;
+  function setGlyphs(artworks) {
+    assembly?.dispose();
+    aim();
+    assembly = beginAssembly(packets, artworks, camera, host);
+    assemble(0);
+    // Paint the fully textured opening frame before the DOM foreground is hidden.
+    renderer.render(scene, camera);
   }
   function assemble(t) {
     progress = clamp(t);
-    packets.forEach((mesh, i) => {
-      const phase = ease(clamp((progress - i * 0.011) / 0.857));
-      if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = 1 - phase;
-      mesh.position.y = Math.sin(Math.PI * phase) * (0.65 + 0.12 * (i % 4));
-    });
+    if (progress === 1 && assembly) {
+      assembly.dispose();
+      assembly = null;
+    } else assembly?.move(progress);
     plaques.forEach((m) => (m.visible = progress === 1));
-    sun.castShadow = progress === 1;
-    if (progress === 1) renderer.shadowMap.needsUpdate = true;
+    if (progress === 1 || progress === 0) renderer.shadowMap.needsUpdate = true;
     requestDraw();
   }
   function go(key, instant = false) {

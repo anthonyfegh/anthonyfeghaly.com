@@ -1,3 +1,5 @@
+import { letterArtwork } from './letter-art.js';
+
 const root = document.querySelector('#palace'),
   stage = root.querySelector('.palace-stage');
 const namePlate = root.querySelector('#name'),
@@ -53,14 +55,14 @@ const tiles = letters.map((ch) => {
   namePlate.append(tile);
   return tile;
 });
-function paint(tick, resolve = false) {
+function paint(tick) {
   tiles.forEach((tile, i) => {
-    const brand = resolve ? 'ink' : brands[(i + Math.max(0, 12 + i - tick) * 5) % brands.length];
+    const brand = brands[(i + Math.max(0, 12 + i - tick) * 5) % brands.length];
     if (tile.dataset.brand === brand) return;
     const ch = letters[i];
     tile.dataset.brand = brand;
-    tile.className = 'letter ' + (resolve ? 'ink' : 'b-' + brand);
-    if (resolve || brand === 'robot') tile.innerHTML = glyph(ch, resolve ? '#fff1d7' : '#eeff00');
+    tile.className = 'letter b-' + brand;
+    if (brand === 'robot') tile.innerHTML = glyph(ch, '#eeff00');
     else if (brand === 'olivio' && ch === 'O') tile.innerHTML = olive;
     else {
       const span = document.createElement('span');
@@ -139,7 +141,9 @@ root.addEventListener('pointerleave', () => {
   root.style.cursor = '';
 });
 
+let take = 0;
 function finish() {
+  take++;
   cancelAnimationFrame(animation);
   animation = 0;
   if (root.dataset.phase !== 'ready') world?.assemble(1);
@@ -163,37 +167,48 @@ function intro() {
   sequence.hidden = false;
   sequence.textContent = 'Skip intro';
   paint(0);
-  let tick = -1,
-    handedOff = false,
-    start = performance.now();
-  function animate(now) {
-    const t = now - start;
-    if (t < 1400) {
-      const next = Math.floor(t / 95);
-      if (next !== tick) {
-        tick = next;
-        paint(Math.floor(t / 55));
-      }
-    } else if (!handedOff) {
-      paint(0, true);
-      if (t >= 1750) {
-        world.setGlyphs(tiles);
-        world.assemble(0);
-        world.setVisible(seen);
-        root.dataset.phase = 'building';
-        handedOff = true;
-      }
-    } else {
-      const k = Math.min(1, (t - 1750) / 2100);
-      world.assemble(k);
-      if (k === 1) {
-        finish();
-        return;
-      }
+  const currentTake = ++take;
+  const start = performance.now();
+  let tick = -1;
+  function build(startTime) {
+    function animate(now) {
+      const t = Math.min(1, (now - startTime) / 3000);
+      world.assemble(t);
+      if (t === 1) finish();
+      else animation = requestAnimationFrame(animate);
     }
     animation = requestAnimationFrame(animate);
   }
-  animation = requestAnimationFrame(animate);
+  async function handoff() {
+    // Freeze the last branded frame while the browser finishes loading its fonts.
+    paint(25);
+    namePlate.getBoundingClientRect();
+    await document.fonts.ready;
+    if (take !== currentTake) return;
+    const artwork = await Promise.all(tiles.map(letterArtwork));
+    if (take !== currentTake) return;
+    world.setGlyphs(artwork);
+    root.dataset.phase = 'building';
+    world.setVisible(seen);
+    build(performance.now());
+  }
+  function shuffle(now) {
+    const next = Math.min(25, Math.floor((now - start) / 55));
+    if (next !== tick) {
+      tick = next;
+      paint(tick);
+    }
+    if (now - start < 1550) animation = requestAnimationFrame(shuffle);
+    else
+      handoff().catch((error) => {
+        console.warn('Could not prepare the letter artwork.', error);
+        if (take === currentTake) {
+          finish();
+          world?.setVisible(seen);
+        }
+      });
+  }
+  animation = requestAnimationFrame(shuffle);
 }
 sequence.onclick = () => {
   if (root.dataset.phase === 'ready') {
