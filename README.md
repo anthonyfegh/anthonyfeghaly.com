@@ -2,7 +2,7 @@
 
 `index.html` is the front page: the name (fourteen letters, each in one project's brand) and a wall of small live toys,
 one per project (42), in eight categories: Products, AI, Teaching, Design, Sound and Hardware first, then Just for fun
-and Games, because Anthony wants the serious work seen before anything that looks like a game. Plain HTML, CSS and JavaScript, no build step except `play/` (below): `assets/home.css`, `assets/home.js`, `assets/more.js`,
+and Games, because Anthony wants the serious work seen before anything that looks like a game. Plain HTML, CSS and JavaScript, no build step except `play/` (below): `assets/home.css`, `assets/home.js`, `assets/more.js`, `assets/titles.js`,
 fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a minute after a push.
 
 - **Add a project:** one `<article>` in `index.html` (`id`, `data-name`, a size class `s11` to `s32` = columns by rows, and an
@@ -11,6 +11,9 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
   function: `T.<id>` in `more.js` (the first 23 are `TOY.<id>` in `home.js`, which also runs the page). Each category is its own
   grid, 6 columns on a laptop and 2 on a phone: keep the sizes in it adding up to full rows on both (`m21` and `m22` change a
   tile's size on phones only).
+- **Category titles:** `assets/titles.js` draws one moving title per category, over the real `<h2>` text: blocks you can look
+  around (Products), a word that forms out of noise (AI), a red pen (Teaching), live outlines (Design), a waveform (Sound), a
+  split-flap board (Hardware), hopping letters (Just for fun), a ball and bat (Games). With reduced motion they hold still.
 - **Borders:** `assets/edges.js` draws one border per project, made of something from that project. It shows on hover, on
   keyboard focus, and on phones around the tile nearest the middle of the screen. A new project needs one there too.
 - **Clicks:** on the wall a click opens the project, a drag or a long hold plays with the toy, and buttons with the class

@@ -14,7 +14,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 :focus-visible{outline:3px solid currentColor;outline-offset:-5px}
 
 /* the name: fourteen letters, fourteen projects */
-header{height:89vh;height:89svh;display:flex;flex-direction:column}
+header{height:85vh;height:85svh;display:flex;flex-direction:column}
 #name{flex:1;min-height:0;display:grid;grid-template:1fr 1fr/repeat(7,1fr);font-weight:inherit}
 #name a{container-type:size;display:grid;place-items:center;overflow:hidden;position:relative;text-decoration:none;color:var(--f);background:var(--b);outline-offset:-6px}
 #name span{font-size:min(118cqw,88cqh);line-height:.8;display:block}
@@ -40,7 +40,8 @@ header{height:89vh;height:89svh;display:flex;flex-direction:column}
 
 /* the wall */
 main{--n:6}
-.cat{font:700 clamp(2.5rem,4.7vw,5rem)/1 Inter,system-ui;letter-spacing:-.05em;padding:clamp(44px,6vw,104px) clamp(14px,2vw,28px) clamp(14px,1.5vw,24px);scroll-margin-top:-20px}section:first-child .cat{padding-top:clamp(18px,1.5vw,24px)}
+.cat{position:relative;overflow:hidden;font:800 clamp(60px,12.4vw,230px)/1 Inter,system-ui;letter-spacing:-.024em;white-space:nowrap;padding:.3em clamp(14px,2vw,28px) .37em;cursor:default}section:first-child .cat{padding-top:.2em}
+.cat canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.cat.live{color:transparent}@media(max-width:900px){.cat{font-size:19.4vw}#fun{font-size:17vw}}
 .wall{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:var(--u,16.66vw);grid-auto-flow:dense}
 article{position:relative}
 .s21,.s22{grid-column:span 2}.s31,.s32{grid-column:span 3}.s12,.s22,.s32{grid-row:span 2}

@@ -205,6 +205,10 @@ ids.forEach((id, i) => {
 const io = new IntersectionObserver(es => es.forEach(e => { const k = tiles[e.target.id], was = k.see; k.see = e.isIntersecting; if (was && !k.see && k.toy.sleep && cur !== e.target.id) k.toy.sleep(); if (!was && k.see && k.toy.wake) k.toy.wake(); }), { rootMargin: '60px' });
 Object.values(tiles).forEach(k => io.observe(k.a));
 
+/* ---------- category titles: titles.js has one per category ---------- */
+const heads = $$('.cat', wall).map(TITLES({ board, mix, clamp, TAU, calm })), io2 = new IntersectionObserver(es => es.forEach(e => { const k = heads.find(q => q.el === e.target); k.see = e.isIntersecting; if (!k.see) k.on = false; }));
+heads.forEach(k => io2.observe(k.el));
+
 /* ---------- every project has its own address: /play/<id>/ (tools/play.py writes those pages) ---------- */
 const HOME = 'https://anthonyfeghaly.com', ONSITE = /^https?:$/.test(location.protocol) && /^\/(index\.html|play\/[\w-]+\/?(index\.html)?)?$/.test(location.pathname);
 const addr = id => ONSITE ? (id ? `/play/${id}/` : '/') : id ? '#' + id : location.pathname + location.search;
@@ -237,6 +241,7 @@ let swap = 0;
 function frame(t) {
   wander(t); let near = 1e9, best = null;
   for (const id in tiles) { const k = tiles[id]; if (cur ? cur !== id : !k.see) continue; const r = k.toy.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top }; p.in = p.x >= 0 && p.y >= 0 && p.x <= r.width && p.y <= r.height; if (r.width) k.draw(t, p); if (cur !== id) border(k, t, p); if (noHover.matches && !cur) { const d = Math.abs((r.top + r.bottom) / 2 - innerHeight * .46) + Math.abs((r.left + r.right) / 2 - innerWidth / 2) * .2; if (d < near) { near = d; best = id; } } }
+  if (!cur) heads.forEach(k => { if (!k.see) return; const r = k.el.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top, you: t - lastMove < 3500 }; p.in = p.y >= 0 && p.y <= r.height; k.draw(t, p); });
   if (noHover.matches && !cur && best !== hot && performance.now() - swap > 500) { hot = best; swap = performance.now(); }
   requestAnimationFrame(frame);
 }
