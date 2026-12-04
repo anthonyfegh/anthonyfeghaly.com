@@ -247,6 +247,7 @@ function still() {
   world?.setVisible(false);
   world = null;
   stage.replaceChildren();
+  root.querySelector('.palace-landscape-plate')?.remove();
   root.classList.add('still');
   for (const link of socialLinks) {
     link.hidden = false;

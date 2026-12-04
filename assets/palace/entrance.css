@@ -6,7 +6,7 @@
   height: 100svh;
   min-height: 340px;
   color: #fff1d7;
-  background: radial-gradient(ellipse at 68% 47%, #536377 0%, #343f58 36%, #1c2639 66%, #111a2b 100%);
+  background: linear-gradient(#94acb3, #e0c4aa 48%, #9a9980 52%, #8c806a);
 }
 #palace [hidden] {
   display: none !important;
@@ -19,6 +19,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.palace-landscape-plate,
 .palace-stage,
 .palace-stage canvas {
   position: absolute;
@@ -169,11 +170,20 @@
   margin-bottom: 16px;
   padding: 10px 0;
 }
+#palace[data-view='outside'][data-phase='ready']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, #24241fc9, #29282052 27%, transparent 50%),
+    linear-gradient(0deg, #322b207d, transparent 12%);
+}
 #palace[data-view='door']::before {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   pointer-events: none;
   background:
     linear-gradient(90deg, #131c2bec, #131c2bb0 19%, transparent 52%),
@@ -182,7 +192,7 @@
 .palace-controls,
 .sequence,
 .to-catalog {
-  z-index: 2;
+  z-index: 3;
 }
 .to-catalog {
   position: absolute;
@@ -233,8 +243,8 @@
   text-align: center;
 }
 @media (max-aspect-ratio: 6/5) {
-  #palace {
-    background: radial-gradient(ellipse at 55% 36%, #536377, #323f55 43%, #162033 85%);
+  #palace[data-view='outside'][data-phase='ready']::before {
+    background: linear-gradient(0deg,#29261ccc,transparent 45%);
   }
   .palace-controls {
     top: auto;

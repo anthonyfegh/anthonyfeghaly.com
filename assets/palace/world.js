@@ -1,6 +1,9 @@
 import * as T from './vendor/three.module.min.js';
 import { beginAssembly } from './assembly.js';
-import { makeHouse, socialMarks } from './model.js';
+import { makeHouse, makeBedroom, frontHinge, socialMarks } from './model.js';
+
+import { seeded, staticMesh } from './geometry.js';
+import { countryside, lightCountry } from './countryside.js';
 
 const vector = (values) => new T.Vector3(...values);
 const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
@@ -10,13 +13,42 @@ const mix = T.MathUtils.lerp;
 // All routes use these physical stops. The intermediate stop takes the camera
 // through the open door when travelling in either direction.
 const stops = {
-  outside: { eye: [15, 12, 23], at: [0, 3.0, 0], fov: 36 },
-  door: { eye: [0.35, 2.38, 7.35], at: [0, 2.14, 2.12], fov: 57 },
-  entrance: { eye: [0, 2.16, 3.3], at: [0, 2.04, -1.2], fov: 65 },
+  outside: { eye: [8.14, 1.79, 21.05], at: [0, 2.26, 0.1], fov: 40 },
+  gate: { eye: [1.5, 1.76, 8.3], at: [0, 1.81, 2.1], fov: 47 },
+  door: { eye: [0.24, 1.84, 5.85], at: [0, 1.65, 2.12], fov: 56 },
+  entrance: { eye: [0, 1.87, 3.15], at: [0, 1.87, -1.2], fov: 65 },
   bedroom: { eye: [0.18, 2.34, 1.05], at: [0.4, 1.98, -2.57], fov: 72 },
   socials: { eye: [-2.27, 2.64, -0.15], at: [-2.27, 2.64, -2.74], fov: 59 }
 };
-const passages = ['outside', 'door', 'entrance', 'bedroom', 'socials'];
+const passages = ['outside', 'gate', 'door', 'entrance', 'bedroom', 'socials'];
+
+// Mineral flecks and overlapping coats of limewash. The material uses a second
+// UV channel so the original branded artwork can retain its own mapping.
+function limewash() {
+  const random = seeded(962),
+    paper = document.createElement('canvas');
+  paper.width = paper.height = 192;
+  const ctx = paper.getContext('2d'),
+    im = ctx.createImageData(192, 192);
+  for (let y = 0; y < 192; y++)
+    for (let x = 0; x < 192; x++) {
+      const u = (x * Math.PI) / 96,
+        v = (y * Math.PI) / 96;
+      const wash = 246 + 2.6 * Math.sin(u + 2 * Math.sin(v)) + 2.7 * Math.cos(2 * v + Math.sin(3 * u));
+      const grain = wash + (random() - 0.5) * 8 - (random() < 0.017 ? 11 : 0);
+      const i = 4 * (x + y * 192);
+      im.data[i] = grain;
+      im.data[i + 1] = grain;
+      im.data[i + 2] = grain;
+      im.data[i + 3] = 255;
+    }
+  ctx.putImageData(im, 0, 0);
+  const texture = new T.CanvasTexture(paper);
+  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.channel = 1;
+  return texture;
+}
 
 function surfacePackets() {
   const material = new T.MeshStandardMaterial({
@@ -25,7 +57,9 @@ function surfacePackets() {
     side: T.DoubleSide,
     flatShading: true
   });
-  return makeHouse().map((surfaces) => {
+  const plaster = material.clone();
+  plaster.map = limewash();
+  return makeHouse().map((surfaces, part) => {
     const faces = [];
     function addFace(a, b, c, paint) {
       // Keep a broad roof or terrace from stretching an entire serif into
@@ -77,7 +111,21 @@ function surfacePackets() {
     geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
-    const mesh = new T.Mesh(geometry, material);
+    const weathered = [0, 1, 2, 5, 12].includes(part);
+    if (weathered) {
+      const uv = [];
+      for (const {
+        points: [a, b, c]
+      } of faces) {
+        const normal = T.Triangle.getNormal(a, b, c, new T.Vector3());
+        for (const v of [a, b, c]) {
+          if (Math.abs(normal.y) > 0.68) uv.push(v.x * 0.83, v.z * 0.83);
+          else uv.push((Math.abs(normal.x) > 0.68 ? v.z : v.x) * 0.83, v.y * 0.83);
+        }
+      }
+      geometry.setAttribute('uv1', new T.Float32BufferAttribute(uv, 2));
+    }
+    const mesh = new T.Mesh(geometry, weathered ? plaster : material);
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   });
@@ -113,18 +161,19 @@ function makeMark(name) {
 export function createWorld(host, socialLinks) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
+  renderer.localClippingEnabled = true;
   renderer.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   host.append(renderer.domElement);
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(36, 1, 0.05, 160);
+    camera = new T.PerspectiveCamera(36, 1, 0.045, 260);
   const sky = new T.HemisphereLight('#fff0d9', '#948fa1', 1.72);
   const sun = new T.DirectionalLight('#fff0d8', 2.45);
   sun.position.set(-7, 15, 10);
   sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 42 });
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.5, far: 51 });
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.normalBias = 0.027;
   sun.shadow.bias = -0.00015;
@@ -134,16 +183,40 @@ export function createWorld(host, socialLinks) {
   lamp.position.set(0.08, 2.18, -1.47);
   scene.add(sky, sun, rim, lamp);
   const packets = surfacePackets();
-  scene.add(...packets);
-  const plaques = socialMarks.map((mark) => {
+  const exterior = new T.Group(),
+    interior = new T.Group(),
+    setting = countryside();
+  const haze = new T.Fog('#d7c6b5', 29, 151);
+  interior.add(staticMesh(makeBedroom(), packets[3].material.clone()));
+  exterior.add(...packets);
+  scene.add(exterior, interior, setting.group);
+  socialMarks.forEach((mark) => {
     const mesh = makeMark(mark.name);
     mesh.position.set(mark.x, mark.y, mark.z);
     mesh.name = mark.name;
-    scene.add(mesh);
-    return mesh;
+    interior.add(mesh);
   });
+  // While approaching the open door, only the part of the larger room
+  // actually seen through the opening belongs in the exterior view.
+  const opening = [
+    [-0.54, 0.41, 2.42],
+    [0.54, 0.41, 2.42],
+    [0.54, 2.55, 2.42],
+    [-0.54, 2.55, 2.42]
+  ].map(vector);
+  const aperture = opening.map(() => new T.Plane()),
+    center = vector([0, 1.48, 2.42]);
+  function frameDoorway(eye) {
+    const framed = interior.visible && eye.z > 2.43;
+    if (framed)
+      for (let i = 0; i < 4; i++) {
+        const plane = aperture[i].setFromCoplanarPoints(eye, opening[i], opening[(i + 1) % 4]);
+        if (plane.distanceToPoint(center) < 0) plane.negate();
+      }
+    for (const mesh of interior.children) mesh.material.clippingPlanes = framed ? aperture : null;
+  }
   const door = packets[7],
-    hinge = vector([-0.81, 0, 2.1]);
+    hinge = vector(frontHinge);
   let progress = 1,
     angle = 0,
     view = 'outside',
@@ -171,8 +244,10 @@ export function createWorld(host, socialLinks) {
       offsetY = portrait ? 0.125 : 0,
       fov = data.fov;
     if (key === 'outside') {
-      const distance = eye.distanceTo(at) * Math.max(1, (portrait ? 1.13 : 1.54) / aspect);
-      eye.sub(at).normalize().multiplyScalar(distance).add(at);
+      if (portrait) {
+        fov = Math.max(43, T.MathUtils.radToDeg(2 * Math.atan(0.28 / aspect)));
+        offsetY = 0.11;
+      }
     } else if (key === 'socials' && portrait) {
       fov = 71;
       eye.z = Math.min(1.92, at.z + 2.9 / (2 * Math.tan((fov * Math.PI) / 360) * aspect));
@@ -225,10 +300,51 @@ export function createWorld(host, socialLinks) {
       from: pose,
       key,
       time,
-      duration: key === 'outside' || key === 'door' ? 1050 : 730,
+      duration: key === 'outside' || key === 'gate' ? 1050 : 710,
       initialAngle: angle,
       finalAngle: inside ? 1.38 : 0
     };
+  }
+  let countrySeconds = 0,
+    lastOutdoorFrame = null,
+    tick = 0,
+    shadowTime = -10;
+  let previousInside = null,
+    plate = null;
+  function lightAndLayers(time) {
+    const inside = pose.eye.z < 2.12;
+    interior.visible = inside || (angle > 0.01 && pose.eye.z < 6);
+    frameDoorway(pose.eye);
+    exterior.visible = !inside;
+    setting.group.visible = !inside && progress === 1;
+    scene.fog = inside ? null : haze;
+    lamp.visible = interior.visible;
+    if (inside) {
+      if (previousInside !== true) {
+        sky.color.set('#fff0d9');
+        sky.groundColor.set('#948fa1');
+        sky.intensity = 1.72;
+        sun.color.set('#fff0d8');
+        sun.intensity = 2.45;
+        sun.position.set(-7, 15, 10);
+        rim.intensity = 0.72;
+        rim.color.set('#a5c4dc');
+        rim.position.set(6, 7, -7);
+        renderer.shadowMap.needsUpdate = true;
+      }
+      lastOutdoorFrame = null;
+    } else {
+      if (!calm.matches && lastOutdoorFrame !== null && progress === 1)
+        countrySeconds += Math.min(1, Math.max(0, time - lastOutdoorFrame) / 1000);
+      lastOutdoorFrame = time;
+      const seconds = calm.matches ? 0 : countrySeconds;
+      lightCountry(setting, scene, sky, sun, rim, seconds);
+      if (previousInside !== false || Math.abs(seconds - shadowTime) > 1) {
+        renderer.shadowMap.needsUpdate = true;
+        shadowTime = seconds;
+      }
+    }
+    previousInside = inside;
   }
   function draw(time) {
     frame = 0;
@@ -246,10 +362,17 @@ export function createWorld(host, socialLinks) {
     lookX = mix(lookX, hoverX, smoothing);
     lookY = mix(lookY, hoverY, smoothing);
     aim();
+    lightAndLayers(time);
     renderer.render(scene, camera);
+    if (progress === 1 && plate) {
+      plate.remove();
+      plate = null;
+    }
     placeLinks();
     dirty = false;
+    clearTimeout(tick);
     if (flight || Math.abs(lookX - hoverX) + Math.abs(lookY - hoverY) > 0.003) requestDraw();
+    else if (!previousInside && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, 200);
   }
   function requestDraw() {
     dirty = true;
@@ -268,6 +391,22 @@ export function createWorld(host, socialLinks) {
   function setGlyphs(artworks) {
     assembly?.dispose();
     aim();
+    // A still of the real landscape sits behind the fading tile backings while
+    // the glyphs travel. Foreground terrain cannot clip the flat starting ink.
+    lightAndLayers(performance.now());
+    exterior.visible = interior.visible = false;
+    setting.group.visible = true;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    plate?.remove();
+    plate = document.createElement('canvas');
+    plate.className = 'palace-landscape-plate';
+    plate.width = renderer.domElement.width;
+    plate.height = renderer.domElement.height;
+    plate.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    host.parentElement.prepend(plate);
+    setting.group.visible = false;
+    exterior.visible = true;
     assembly = beginAssembly(packets, artworks, camera, host);
     assemble(0);
     // Paint the fully textured opening frame before the DOM foreground is hidden.
@@ -279,7 +418,7 @@ export function createWorld(host, socialLinks) {
       assembly.dispose();
       assembly = null;
     } else assembly?.move(progress);
-    plaques.forEach((m) => (m.visible = progress === 1));
+    if (progress < 1) setting.group.visible = interior.visible = false;
     if (progress === 1 || progress === 0) renderer.shadowMap.needsUpdate = true;
     requestDraw();
   }
@@ -354,7 +493,9 @@ export function createWorld(host, socialLinks) {
   function setVisible(on) {
     visible = on;
     if (on) requestDraw();
-    else if (frame) {
+    else {
+      clearTimeout(tick);
+      lastOutdoorFrame = null;
       cancelAnimationFrame(frame);
       frame = 0;
     }
