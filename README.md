@@ -44,11 +44,10 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 ## The mental palace entrance
 
 Serve the checkout with `python3 -m http.server 8000` and open the root page.
-The catalog begins at `/#catalog`. Project share links open their tile directly.
+The full-screen chooser has two destinations. Immersive opens the patio and Catalog opens the existing wall at `/#catalog`. Project share links open their tile directly.
 
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
-`assets/palace/model.js` describes the house, its furnishings and its social
-plaques in a single coordinate system. Fourteen groups of surfaces correspond
+`assets/palace/model.js` describes the house and its furnishings in a single coordinate system. Fourteen groups of surfaces correspond
 to the fourteen letters. At the handoff, `letter-art.js` captures the final styled letters
 using their measured text baselines, gradients, SVGs and accents. `assembly.js`
 maps that artwork onto the house meshes. Each letter lifts from its tile, folds
@@ -61,13 +60,13 @@ holds the opening light. During assembly a still of that same landscape sits
 behind the letters, so the roadside scene emerges as the tile backgrounds fade.
 
 Each selection moves directly from the current camera pose to a fixed destination.
-The positions share a line through the front door, including the Socials shortcut.
-The wide Bedroom and its long display wall extend beyond the cottage. During
-the approach they are visible through the doorway. The stationary camera inside
-frames the existing objects at their original scale. `entrance.js` handles the menu,
-focus, motion preferences, catalog handoff and outgoing profile confirmation.
-The Bedroom and Socials fill the viewport and lock catalog scrolling. Visitors
-activate the plaques directly. Escape or browser Back returns to the landing menu.
-The renderer sleeps offscreen and in stationary interiors. Still views provide the
-menu when WebGL is unavailable. The Bedroom is an initial view; its five
-destinations and the guided tour are future work.
+The roadside and patio positions share a line through the front door. On the patio,
+the mailbox opens two addressed postcards. Each profile asks for confirmation
+before leaving. The door opens directly into the Bedroom. The paving, mailbox
+and object bounds live in `assets/palace/patio.js`. The two object buttons are
+projected onto their models and can also be activated by touch or keyboard.
+
+The wider Bedroom is visible through the doorway during travel. Escape or browser
+Back returns to the chooser from the patio or Bedroom. The renderer sleeps while
+the catalog is open, offscreen and in stationary interiors. Still photographs
+provide the same controls when WebGL is unavailable.

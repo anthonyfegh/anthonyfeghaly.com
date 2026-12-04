@@ -1,3 +1,4 @@
+import { buildPatio, patioEdge } from './patio.js';
 import * as T from './vendor/three.module.min.js';
 import { solids, seeded, staticMesh } from './geometry.js';
 import { windows } from './model.js';
@@ -228,9 +229,9 @@ export function countryside() {
   const path = makeRoad(
     group,
     [
-      [-2, 7.5],
-      [-1.05, 6.18],
-      [-0.34, 4.7],
+      [3.55, 10.2],
+      [2.52, 7.95],
+      [1.32, 5.18],
       [0.03, 3.06]
     ],
     0.58,
@@ -278,9 +279,9 @@ export function countryside() {
       }
     }
   }
-  stoneWall(1.48, 5.5, 6.12, 6.55, 3);
-  stoneWall(-5.65, 4.38, -1.62, 5.48, 2);
-  stoneWall(6.12, 6.55, 8.74, -2.62, 3);
+  stoneWall(3.55, patioEdge(3.55), 5.1, patioEdge(5.1), 2);
+  stoneWall(-3.4, patioEdge(-3.4), 0.66, patioEdge(0.66), 2);
+  stoneWall(5.13, patioEdge(5.13), 5.13, 1.1, 2);
   stoneWall(-13, -6, -6.8, -11, 3);
   stoneWall(-3.2, -11, 13, -13.7, 3);
   stoneWall(12, -18.3, 23, -23, 4);
@@ -411,7 +412,7 @@ export function countryside() {
   for (let i = 0; i < 2650; i++) {
     const x = -19 + random() * 40,
       z = -12 + random() * 38;
-    if (nearRoad(x, z) || (Math.abs(x) < 4.4 && z < 4.1 && z > -3)) continue;
+    if (nearRoad(x, z) || (x > -3.5 && x < 5.2 && z < patioEdge(x) + 0.1 && z > -3)) continue;
     const y = elevation(x, z),
       h = 0.08 + random() * 0.24;
     for (let j = 0; j < 4; j++) {
@@ -484,7 +485,8 @@ export function countryside() {
   bulb.position.set(-0.88, 2.35, 2.663);
   lamps.add(bulb);
   group.add(lamps);
-  return { group, sky, lamps, glow, ridgeMaterial };
+  const letter = buildPatio(group, mat);
+  return { group, sky, lamps, glow, ridgeMaterial, letter };
 }
 
 const daylight = new T.Color('#fff1d7'),

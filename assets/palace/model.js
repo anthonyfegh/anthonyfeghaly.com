@@ -452,17 +452,10 @@ export function makeBedroom() {
     '#566f70'
   );
   place(new T.CircleGeometry(0.114, 24), '#f4ce91', 2.87, 3.14, -2.669);
-  // Framed social marks on the wall over the writing desk.
+  // Writing desk and stacked books.
   desk.box(-2.28, 1.41, -2.38, 2.9, 0.13, 0.8, wood);
   for (const x of [-3.56, -1.0])
     for (const z of [-2.67, -2.09]) desk.box(x, 0.99, z, 0.09, 0.82, 0.09, brass);
-  for (const [x, c] of [
-    [-2.95, '#394555'],
-    [-1.6, '#4d7282']
-  ]) {
-    desk.box(x, 2.64, -2.79, 1.15, 1.16, 0.11, brass);
-    desk.box(x, 2.64, -2.715, 1.01, 1.02, 0.08, c);
-  }
   for (let i = 0; i < 3; i++)
     desk.box(-3.13, 1.54 + i * 0.075, -2.44, 0.55, 0.067, 0.37, ['#80949a', trim, wood][i], [0, i * 0.09, 0]);
   for (const [furniture, offset] of [
@@ -476,8 +469,3 @@ export function makeBedroom() {
   }
   return room;
 }
-
-export const socialMarks = [
-  { name: 'GitHub', x: -2.95 + deskOffset[0], y: 2.64, z: -2.66 + deskOffset[2] },
-  { name: 'LinkedIn', x: -1.6 + deskOffset[0], y: 2.64, z: -2.66 + deskOffset[2] }
-];

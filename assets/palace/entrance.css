@@ -72,32 +72,17 @@
 #palace:not([data-view='outside']) .palace-stage {
   z-index: 0;
 }
-.sequence,
-.return,
-.to-catalog {
-  font:
-    500 0.84rem/1.2 Manrope,
-    system-ui;
-  letter-spacing: 0.025em;
-  color: inherit;
-}
 .sequence {
   position: absolute;
   right: max(5vw, 20px);
   top: max(5svh, 18px);
   padding: 12px 14px;
   border-radius: 24px;
+  color: inherit;
   background: #172134c9;
-}
-.sequence:hover,
-.return:hover,
-.to-catalog:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.32em;
-}
-#palace:not([data-phase='ready']) .to-catalog {
-  background: #172134cc;
-  border-radius: 24px;
+  font:
+    500 0.84rem/1.2 Manrope,
+    system-ui;
 }
 .palace-controls {
   position: absolute;
@@ -150,25 +135,14 @@
 .palace-panel :is(button, a):is(:hover, :focus-visible)::after {
   transform: scaleX(1);
 }
-.palace-panel button:disabled {
-  color: #d5cdbf;
-  cursor: default;
-}
-.palace-panel small,
 .palace-panel h2 {
-  display: block;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid #fff1d788;
   font:
-    500 0.85rem/1.5 Manrope,
+    550 clamp(0.97rem, 1.35vw, 1.3rem) / 1.35 Manrope,
     sans-serif;
-  letter-spacing: 0.02em;
-}
-.palace-panel h2 {
-  margin-bottom: 0.4rem;
-}
-.return {
-  display: block;
-  margin-bottom: 16px;
-  padding: 10px 0;
+  letter-spacing: 0.015em;
 }
 #palace[data-view='outside'][data-phase='ready']::before {
   content: '';
@@ -176,36 +150,13 @@
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(90deg, #24241fc9, #29282052 27%, transparent 50%),
+  background:
+    linear-gradient(90deg, #24241fc9, #29282052 27%, transparent 50%),
     linear-gradient(0deg, #322b207d, transparent 12%);
 }
-#palace[data-view='door']::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, #131c2bec, #131c2bb0 19%, transparent 52%),
-    linear-gradient(0deg, #131c2b9c, transparent 15%);
-}
 .palace-controls,
-.sequence,
-.to-catalog {
+.sequence {
   z-index: 3;
-}
-.to-catalog {
-  position: absolute;
-  bottom: max(20px, 4.7svh);
-  left: 50%;
-  transform: translateX(-50%);
-  text-decoration: none;
-  padding: 12px 16px;
-  white-space: nowrap;
-}
-.to-catalog span {
-  display: inline-block;
-  margin-right: 7px;
 }
 #palace :focus-visible {
   outline: 2px solid #ffc783;
@@ -244,7 +195,7 @@
 }
 @media (max-aspect-ratio: 6/5) {
   #palace[data-view='outside'][data-phase='ready']::before {
-    background: linear-gradient(0deg,#29261ccc,transparent 45%);
+    background: linear-gradient(0deg, #29261ccc, transparent 45%);
   }
   .palace-controls {
     top: auto;
@@ -255,24 +206,10 @@
   .palace-panel :is(button, a) {
     font-size: clamp(36px, 6.6svh, 62px);
   }
-  .to-catalog {
-    left: 8vw;
-    transform: none;
-    padding-left: 0;
-  }
-  #palace[data-view='door']::before {
-    background: linear-gradient(0deg, #131c2bfa 3%, #131c2be3 25%, transparent 62%);
-  }
-  .return {
-    margin-bottom: 3px;
-  }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .palace-panel :is(button, a) {
     font-size: 36px;
-  }
-  .to-catalog {
-    bottom: 7px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -284,14 +221,11 @@
 #palace[data-phase='letters'] .palace-stage {
   visibility: hidden;
 }
-#palace.still[data-view='door'] .palace-stage {
-  background-image: url('./door.webp');
+#palace.still[data-view='patio'] .palace-stage {
+  background-image: url('./patio.webp');
 }
 #palace.still[data-view='bedroom'] .palace-stage {
   background-image: url('./bedroom.webp');
-}
-#palace.still[data-view='socials'] .palace-stage {
-  background-image: url('./socials.webp');
 }
 @media (max-aspect-ratio: 6/5) {
   #palace.still .palace-stage {
@@ -299,36 +233,35 @@
     background-size: cover;
     background-position: center;
   }
-  #palace.still[data-view='door'] .palace-stage {
-    background-image: url('./door-portrait.webp');
+  #palace.still[data-view='patio'] .palace-stage {
+    background-image: url('./patio-portrait.webp');
   }
   #palace.still[data-view='bedroom'] .palace-stage {
     background-image: url('./bedroom-portrait.webp');
   }
-  #palace.still[data-view='socials'] .palace-stage {
-    background-image: url('./socials-portrait.webp');
-  }
 }
 
-/* The interior occupies the browser viewport. The catalog keeps its layout
-   for the return trip, but is clipped and inert for the whole room visit. */
-html.in-palace-room,
-.in-palace-room body {
+/* Only the selected experience participates in layout or keyboard navigation. */
+html[data-experience='palace'],
+html[data-experience='palace'] body {
   overflow: hidden;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
 }
-.in-palace-room body {
+html[data-experience='palace'] body {
   position: fixed;
   inset: 0;
-  overflow: clip;
 }
-.in-palace-room #palace {
-  height: 100vh;
+html[data-experience='palace'] :is(#catalog, #wall),
+html[data-experience='catalog'] #palace,
+html:not([data-experience]) #palace {
+  display: none;
+}
+html[data-experience='palace'] #palace {
   height: 100dvh;
   min-height: 0;
   overflow: clip;
-  touch-action: pan-x pinch-zoom;
-  outline: none;
+  touch-action: pinch-zoom;
+  outline: 0;
 }
 .room-marks {
   position: absolute;
@@ -336,71 +269,249 @@ html.in-palace-room,
   z-index: 1;
   pointer-events: none;
 }
-.room-marks a {
+.room-marks button {
   position: absolute;
   pointer-events: auto;
+  background: transparent;
+  color: #fff9eb;
+  border-radius: 5px;
+  cursor: pointer;
 }
-#palace .room-marks a:focus-visible {
-  outline: 2px solid #fff1d7;
-  outline-offset: -2px;
-  box-shadow: inset 0 0 0 4px #172134;
+.room-marks button span {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 70%);
+  padding: 5px 9px;
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+  background: #293930ec;
+  color: #fff8df;
+  font:
+    500 0.78rem/1.25 Manrope,
+    system-ui;
+  opacity: 0;
 }
-
-/* The still images were photographed at 1440 × 900 and 420 × 880. Keep
-   their invisible links registered to the same center/cover crop. */
+.room-marks button:is(:hover, :focus-visible) span {
+  opacity: 1;
+}
+@media (hover: none) {
+  .room-marks button span {
+    opacity: 1;
+  }
+}
+.mailbag {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: #fff4dc;
+  width: min(580px, 86vw);
+}
+.mailbag::backdrop {
+  background: #1d271fd6;
+  backdrop-filter: blur(3px);
+}
+.mail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.75rem;
+}
+.mail-heading h2 {
+  font:
+    400 clamp(36px, 6vw, 58px) / 1 ISerif,
+    Georgia,
+    serif;
+}
+.close-mail {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #eee6d4a0;
+  border-radius: 50%;
+  color: inherit;
+  font:
+    300 28px/1 Manrope,
+    system-ui;
+}
+.letters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.letters a {
+  --ink: #78443e;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 165px;
+  border-radius: 2px;
+  padding: 23px 20px;
+  color: #30372f;
+  text-decoration: none;
+  background:
+    repeating-linear-gradient(
+        130deg,
+        var(--ink) 0 7px,
+        transparent 7px 15px,
+        #657b71 15px 22px,
+        transparent 22px 30px
+      )
+      0 0/100% 4px no-repeat,
+    #f1e7cf;
+  box-shadow: 2px 6px 13px #12201852;
+  transform: rotate(-3deg);
+}
+.letters a:nth-child(2) {
+  --ink: #506e73;
+  transform: rotate(3deg);
+  background-color: #e5e3d3;
+}
+.stamp {
+  position: absolute;
+  right: 13px;
+  top: 17px;
+  border: 2px dotted #e5ddc8;
+  outline: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fff3d4;
+  width: 32px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  font:
+    bold 17px/1 Georgia,
+    serif;
+}
+.letters a::after {
+  content: '';
+  position: absolute;
+  right: 31px;
+  top: 34px;
+  width: 33px;
+  height: 33px;
+  border: 2px double #73796e8a;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.letters strong {
+  font:
+    400 clamp(31px, 5vw, 46px) / 1.2 ISerif,
+    Georgia,
+    serif;
+}
+.letters small {
+  font:
+    500 0.76rem/1.4 Manrope,
+    system-ui;
+}
+.letters a:is(:hover, :focus-visible) {
+  transform: translateY(-5px) rotate(0deg);
+}
+#palace .letters a:focus-visible {
+  outline: 3px solid #e6b660;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letters a {
+    transition: transform 0.19s;
+  }
+  .mailbag[open] .letters {
+    animation: lift-mail 0.27s ease-out both;
+  }
+  @keyframes lift-mail {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (max-width: 480px) {
+  .mailbag {
+    width: min(310px, 80vw);
+  }
+  .mail-heading {
+    margin-bottom: 1rem;
+  }
+  .letters {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .letters a {
+    width: 100%;
+    min-height: 110px;
+    padding: 16px 21px;
+  }
+}
+@media (max-height: 440px) {
+  .mail-heading {
+    margin-bottom: 8px;
+  }
+  .letters {
+    flex-direction: row;
+  }
+  .letters a {
+    min-height: 115px;
+  }
+}
+.leave-palace {
+  border-radius: 3px;
+  background: #304137;
+}
+/* Hit areas use the same cover crop as the two still photographs. */
 #palace.still .room-marks {
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
   width: max(100vw, 160dvh);
   aspect-ratio: 1440/900;
 }
-.still[data-view='bedroom'] [data-social] {
-  top: 51.3%;
-  width: 3.85%;
-  height: 6%;
-}
-.still[data-view='bedroom'] [data-social='GitHub'] {
-  left: 30.54%;
-}
-.still[data-view='bedroom'] [data-social='LinkedIn'] {
-  left: 35.12%;
-}
-.still[data-view='socials'] [data-social] {
-  top: 29.96%;
-  width: 21.65%;
-  height: 34.58%;
-}
-.still[data-view='socials'] [data-social='GitHub'] {
-  left: 26.12%;
-}
-.still[data-view='socials'] [data-social='LinkedIn'] {
-  left: 52.21%;
-}
 @media (max-aspect-ratio: 6/5) {
   #palace.still .room-marks {
     width: max(100vw, 47.7273dvh);
     aspect-ratio: 420/880;
   }
-  .still[data-view='bedroom'] [data-social] {
-    top: 50.81%;
-    width: 8.06%;
-    height: 3.73%;
+}
+
+.still [data-object='mailbox'] {
+  left: 32.6%;
+  top: 45.02%;
+  width: 13.58%;
+  height: 51.89%;
+}
+.still [data-object='door'] {
+  left: 51.27%;
+  top: 32.92%;
+  width: 9.05%;
+  height: 31.91%;
+}
+@media (max-aspect-ratio: 6/5) {
+  .still [data-object='mailbox'] {
+    left: 13.8%;
+    top: 46.91%;
+    width: 28.24%;
+    height: 32.2%;
   }
-  .still[data-view='bedroom'] [data-social='GitHub'] {
-    left: 9.34%;
-  }
-  .still[data-view='bedroom'] [data-social='LinkedIn'] {
-    left: 18.9%;
-  }
-  .still[data-view='socials'] [data-social] {
-    top: 40%;
-    width: 36.2%;
-    height: 17.24%;
-  }
-  .still[data-view='socials'] [data-social='GitHub'] {
-    left: 10.08%;
-  }
-  .still[data-view='socials'] [data-social='LinkedIn'] {
-    left: 53.7%;
+  .still [data-object='door'] {
+    left: 52.64%;
+    top: 39.4%;
+    width: 18.83%;
+    height: 19.8%;
   }
 }
+
+/* The native catalog link also works before JavaScript is available. */
+html:not([data-experience], .direct):not(:has(:target)) #palace {
+  display:block;
+  background:linear-gradient(90deg,#2630279c,transparent 58%), url('./house.webp') center / cover;
+}
+html:not([data-experience], .direct):not(:has(:target)) :is(#catalog,#wall) {display:none;}
+noscript .palace-panel small {display:block;font:500 .85rem/1.3 Manrope,system-ui;}

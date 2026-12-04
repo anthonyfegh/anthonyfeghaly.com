@@ -4,8 +4,7 @@ const root = document.querySelector('#palace'),
   stage = root.querySelector('.palace-stage');
 const namePlate = root.querySelector('#name'),
   controls = root.querySelector('.palace-controls');
-const sequence = root.querySelector('.sequence'),
-  back = root.querySelector('.return');
+const sequence = root.querySelector('.sequence');
 const leave = root.querySelector('.leave-palace'),
   profile = leave.querySelector('.visit-profile');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -79,69 +78,74 @@ let world = null,
   animation = 0,
   active = 'outside';
 const roomMarks = root.querySelector('.room-marks');
-const catalogLink = root.querySelector('.to-catalog');
-const catalogContent = [document.querySelector('#catalog'), document.querySelector('#wall')];
-const isRoom = (key) => key === 'bedroom' || key === 'socials';
-const panels = [...root.querySelectorAll('[data-panel]')];
-function panel(key) {
-  return panels.find((el) => el.dataset.panel === key);
-}
+const catalog = document.querySelector('#catalog');
+const mailbag = root.querySelector('.mailbag');
+const targets = [...roomMarks.querySelectorAll('[data-object]')];
+const mailbox = targets.find((button) => button.dataset.object === 'mailbox');
+const isRoom = (key) => key === 'patio' || key === 'bedroom';
+const isCatalog = () => document.documentElement.dataset.experience === 'catalog';
 function focusFirst(key) {
-  const target = isRoom(key) ? root : panel(key).querySelector('button:not(:disabled),a');
-  target?.focus({ preventScroll: true });
+  (key === 'outside' ? controls.querySelector('button') : root).focus({ preventScroll: true });
+}
+function closeDialogs() {
+  if (leave.open) leave.close();
+  if (mailbag.open) mailbag.close();
 }
 function showView(key, instant = false) {
+  closeDialogs();
   active = key;
-  const inside = isRoom(key);
-  document.documentElement.classList.toggle('in-palace-room', inside);
   root.dataset.view = key;
-  for (const el of catalogContent) el.inert = inside;
-  catalogLink.hidden = inside;
-  roomMarks.hidden = !inside;
-  root.setAttribute('aria-label', inside ? (key === 'bedroom' ? 'Bedroom' : 'Social wall') : 'Mental palace');
-  if (inside) root.setAttribute('aria-describedby', 'room-exit-hint');
+  roomMarks.hidden = key !== 'patio';
+  root.setAttribute('aria-label', { outside: 'Mental palace', patio: 'Patio', bedroom: 'Bedroom' }[key]);
+  if (isRoom(key)) root.setAttribute('aria-describedby', 'room-exit-hint');
   else root.removeAttribute('aria-describedby');
-  for (const item of panels) item.hidden = item.dataset.panel !== key;
-  back.hidden = key !== 'door';
   finish();
   world?.go(key, instant);
-  window.scrollTo({ top: 0, behavior: 'instant' });
-  focusFirst(key);
+  if (!isCatalog()) focusFirst(key);
 }
 function go(key) {
   if (key === active) return;
-  if (isRoom(key)) {
-    // All the rooms in one visit share one history entry. Phone Back exits
-    // directly to the landing menu, even after moving between rooms.
-    const state = { ...history.state, palaceRoom: key };
-    if (isRoom(active)) history.replaceState(state, '');
-    else {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      history.pushState(state, '');
-    }
-  }
+  // A visit occupies one history entry, so Back can exit from any room.
+  const state = { ...history.state, palaceRoom: key };
+  if (isRoom(active)) history.replaceState(state, '');
+  else history.pushState(state, '');
   showView(key);
 }
-root.querySelectorAll('[data-go]').forEach((button) => (button.onclick = () => go(button.dataset.go)));
-back.onclick = () => go('outside');
+controls.querySelector('[data-go]').onclick = () => go('patio');
+roomMarks.querySelector('[data-object=door]').onclick = () => go('bedroom');
+mailbox.onclick = () => {
+  mailbag.showModal();
+  mailbag.querySelector('[data-social]').focus();
+  world?.setMailOpen(true);
+};
+mailbag.querySelector('.close-mail').onclick = () => mailbag.close();
+mailbag.addEventListener('close', () => world?.setMailOpen(false));
 window.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || leave.open || e.repeat) return;
-  if (isRoom(active)) {
+  if (e.key === 'Escape' && !e.repeat && !leave.open && !mailbag.open && !isCatalog() && isRoom(active)) {
     e.preventDefault();
-    showView('outside', true);
     history.back();
-  } else if (active === 'door' && root.contains(e.target)) {
-    e.preventDefault();
-    go('outside');
   }
 });
-window.addEventListener('popstate', (event) => {
-  const room = event.state?.palaceRoom;
-  if (isRoom(room) || isRoom(active)) {
-    if (leave.open) leave.close();
-    showView(isRoom(room) ? room : 'outside', true);
+function syncLocation() {
+  const wantsCatalog = Boolean(location.hash || location.pathname.startsWith('/play/'));
+  const changed = isCatalog() !== wantsCatalog;
+  document.documentElement.dataset.experience = wantsCatalog ? 'catalog' : 'palace';
+  if (wantsCatalog) {
+    closeDialogs();
+    skipped = true;
+    finish();
+    world?.setVisible(false);
+    if (changed && location.hash === '#catalog') catalog.focus({ preventScroll: true });
+  } else {
+    // Older builds stored the social close-up as a room. It now lives on the patio.
+    const saved = history.state?.palaceRoom;
+    const dest = isRoom(saved) ? saved : saved === 'socials' ? 'patio' : 'outside';
+    if (changed || dest !== active) showView(dest, true);
+    if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
   }
-});
+}
+window.addEventListener('popstate', syncLocation);
+window.addEventListener('hashchange', syncLocation);
 function confirmProfile(link) {
   leave.querySelector('h2').textContent = 'Leave for ' + link.dataset.social + '?';
   profile.href = link.href;
@@ -151,8 +155,7 @@ const socialLinks = [...root.querySelectorAll('[data-social]')];
 socialLinks.forEach((link) => {
   link.onclick = (event) => {
     event.preventDefault();
-    if (active === 'bedroom') go('socials');
-    else confirmProfile(link);
+    confirmProfile(link);
   };
 });
 let take = 0;
@@ -163,8 +166,7 @@ function finish() {
   if (root.dataset.phase !== 'ready') world?.assemble(1);
   root.dataset.phase = 'ready';
   controls.hidden = isRoom(active);
-  sequence.textContent = 'Replay intro';
-  sequence.hidden = active !== 'outside' || !world || motion.matches;
+  sequence.hidden = true;
 }
 function intro() {
   if (!world || motion.matches) {
@@ -225,14 +227,10 @@ function intro() {
   animation = requestAnimationFrame(shuffle);
 }
 sequence.onclick = () => {
-  if (root.dataset.phase === 'ready') {
-    intro();
-  } else {
-    skipped = true;
-    world?.setVisible(seen);
-    finish();
-    focusFirst(active);
-  }
+  skipped = true;
+  world?.setVisible(seen);
+  finish();
+  focusFirst(active);
 };
 function still() {
   world?.setVisible(false);
@@ -240,7 +238,7 @@ function still() {
   stage.replaceChildren();
   root.querySelector('.palace-landscape-plate')?.remove();
   root.classList.add('still');
-  for (const link of socialLinks) {
+  for (const link of targets) {
     link.hidden = false;
     link.removeAttribute('style');
   }
@@ -251,7 +249,7 @@ async function load() {
   loading = true;
   try {
     const { createWorld } = await import('./world.js');
-    world = createWorld(stage, socialLinks);
+    world = createWorld(stage, targets);
     stage.querySelector('canvas').addEventListener(
       'webglcontextlost',
       (e) => {
@@ -274,7 +272,7 @@ async function load() {
   }
 }
 function visibility() {
-  const on = seen && !document.body.classList.contains('lock') && !document.hidden;
+  const on = !isCatalog() && seen && !document.body.classList.contains('lock') && !document.hidden;
   if (!on && animation) {
     skipped = true;
     finish();
@@ -311,11 +309,9 @@ new ResizeObserver(() => {
   oldHeight = root.clientHeight;
 }).observe(root);
 // Keyboard and catalog navigation are available even during a slow first load.
-if (isRoom(history.state?.palaceRoom)) {
+if (isCatalog() || history.state?.palaceRoom || motion.matches) {
   skipped = true;
-  showView(history.state.palaceRoom, true);
-} else if (location.pathname.startsWith('/play/') || location.hash || motion.matches) {
-  skipped = true;
+  syncLocation();
   finish();
 } else {
   root.dataset.phase = 'letters';

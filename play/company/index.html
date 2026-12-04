@@ -18,6 +18,9 @@
 <meta property="og:image:alt" content="The Living Company">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script>
+  document.documentElement.dataset.experience = location.hash || location.pathname.startsWith('/play/') ? 'catalog' : 'palace';
+</script>
 <link rel="stylesheet" href="/assets/home.css">
 <link rel="stylesheet" href="/assets/palace/entrance.css">
 <script type="module" src="/assets/palace/entrance.js"></script>
@@ -34,23 +37,31 @@
     <div id="name" aria-hidden="true"></div>
     <button class="sequence" type="button" hidden>Skip intro</button>
     <div class="palace-controls" hidden>
-      <button class="return" type="button" hidden>← Back</button>
-      <nav class="palace-panel" data-panel="outside" aria-label="House menu">
-        <button data-go="door">Immersive mode</button>
-        <button data-go="socials">Socials</button>
-      </nav>
-      <nav class="palace-panel" data-panel="door" aria-label="Front door" hidden>
-        <button data-go="bedroom">Free roam</button>
-        <button disabled>Take the tour <small>Coming later</small></button>
+      <nav class="palace-panel" aria-labelledby="experience-title">
+        <h2 id="experience-title">Choose your experience</h2>
+        <button type="button" data-go="patio">Immersive</button>
+        <a href="#catalog">Catalog</a>
       </nav>
     </div>
+    <span class="palace-sr" id="room-exit-hint">Press Escape or use your browser’s Back button to return to the experience chooser.</span>
     <div class="room-marks" hidden>
-      <span class="palace-sr" id="room-exit-hint">Press Escape or use your browser’s Back button to return to the landing menu.</span>
-      <a href="https://github.com/anthonyfegh" data-social="GitHub" aria-label="GitHub"></a>
-      <a href="https://www.linkedin.com/in/anthony-el-feghaly-897638295" data-social="LinkedIn" aria-label="LinkedIn"></a>
+      <button type="button" data-object="mailbox" aria-label="Open mailbox" aria-haspopup="dialog"><span>Mailbox</span></button>
+      <button type="button" data-object="door" aria-label="Enter house"><span>Enter house</span></button>
     </div>
-    <a class="to-catalog" href="#catalog"><span aria-hidden="true">↓</span> Scroll for catalog mode</a>
-    <noscript><p class="palace-static">Anthony Feghaly</p></noscript>
+    <dialog class="mailbag" aria-labelledby="mail-title">
+      <div class="mail-heading"><h2 id="mail-title">Mailbox</h2><button class="close-mail" type="button" aria-label="Close mailbox">×</button></div>
+      <div class="letters">
+        <a data-social="GitHub" href="https://github.com/anthonyfegh"><i class="stamp" aria-hidden="true">GH</i><strong>GitHub</strong><small>@anthonyfegh</small></a>
+        <a data-social="LinkedIn" href="https://www.linkedin.com/in/anthony-el-feghaly-897638295"><i class="stamp" aria-hidden="true">in</i><strong>LinkedIn</strong><small>Anthony El Feghaly</small></a>
+      </div>
+    </dialog>
+    <noscript>
+      <nav class="palace-controls palace-panel" aria-label="Choose your experience">
+        <h2>Choose your experience</h2>
+        <button disabled>Immersive <small>Requires JavaScript</small></button>
+        <a href="#catalog">Catalog</a>
+      </nav>
+    </noscript>
     <dialog class="leave-palace" aria-labelledby="leave-title">
       <h2 id="leave-title"></h2>
       <form method="dialog"><button autofocus>Stay here</button><a class="visit-profile">Visit profile ↗</a></form>

@@ -14,8 +14,12 @@ function wander(t) {
 
 /* ---------- tiles ---------- */
 const wall = $('#wall'), TOY = {}, tiles = {};
-const size = () => { const n = innerWidth <= 900 ? 2 : 6; wall.style.setProperty('--u', wall.clientWidth / n + 'px'); };
-size(); addEventListener('resize', size);
+const size = () => {
+  const width = wall.clientWidth;
+  if (width) wall.style.setProperty('--u', width / (innerWidth <= 900 ? 2 : 6) + 'px');
+  else wall.style.removeProperty('--u');
+};
+size();
 const board = el => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.setAttribute('aria-hidden', 'true'); el.prepend(c); let w = 0, h = 0, d = 0; return { c, x, fit(keep) { const D = Math.min(2, devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight; if (W !== w || H !== h || D !== d) { w = W; h = H; d = D; c.width = W * D; c.height = H * D; } x.setTransform(D, 0, 0, D, 0, 0); if (!keep) x.clearRect(0, 0, w, h); return [w, h]; } }; };
 const local = (e, el) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; };
 const disc = (x, a, b, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(a, b, Math.max(0, r), 0, TAU); x.fill(); };
@@ -196,7 +200,7 @@ heads.forEach(k => io2.observe(k.el));
 
 /* ---------- every project has its own address: /play/<id>/ (tools/play.py writes those pages) ---------- */
 const HOME = 'https://anthonyfeghaly.com', ONSITE = /^https?:$/.test(location.protocol) && /^\/(index\.html|play\/[\w-]+\/?(index\.html)?)?$/.test(location.pathname);
-const addr = id => ONSITE ? (id ? `/play/${id}/` : '/') : id ? '#' + id : location.pathname + location.search;
+const addr = id => ONSITE ? (id ? `/play/${id}/` : '/#catalog') : id ? '#' + id : '#catalog';
 const here = () => { const h = location.hash.slice(1), p = (location.pathname.match(/^\/play\/([\w-]+)/) || [])[1]; return tiles[h] ? h : tiles[p] ? p : ''; };
 const titled = id => document.title = id ? tiles[id].a.dataset.name + ' | Anthony Feghaly' : 'Anthony Feghaly';
 /* phones get their own share sheet, laptops get the link copied */
@@ -222,13 +226,19 @@ addEventListener('keydown', e => { if (!cur) return; const k = tiles[cur]; if (e
 if (here()) open(here(), true, true); document.documentElement.classList.remove('direct');
 
 /* ---------- one loop for everything on screen ---------- */
-let swap = 0;
+let swap = 0, wallFrame = 0;
+function wakeWall() {
+  if (!wallFrame && wall.clientWidth) wallFrame = requestAnimationFrame(frame);
+}
 function frame(t) {
+  wallFrame = 0;
+  if (!wall.clientWidth) return;
   wander(t); let near = 1e9, best = null;
   for (const id in tiles) { const k = tiles[id]; if (cur ? cur !== id : !k.see) continue; const r = k.toy.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top }; p.in = p.x >= 0 && p.y >= 0 && p.x <= r.width && p.y <= r.height; if (r.width) k.draw(t, p); if (cur !== id) border(k, t, p); if (noHover.matches && !cur) { const d = Math.abs((r.top + r.bottom) / 2 - innerHeight * .46) + Math.abs((r.left + r.right) / 2 - innerWidth / 2) * .2; if (d < near) { near = d; best = id; } } }
   if (!cur) heads.forEach(k => { if (!k.see) return; const r = k.el.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top, you: t - lastMove < 3500 }; p.in = p.y >= 0 && p.y <= r.height; k.draw(t, p); });
   if (noHover.matches && !cur && best !== hot && performance.now() - swap > 500) { hot = best; swap = performance.now(); }
-  requestAnimationFrame(frame);
+  wallFrame = requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+new ResizeObserver(() => { size(); wakeWall(); }).observe(wall);
+wakeWall();
 })();

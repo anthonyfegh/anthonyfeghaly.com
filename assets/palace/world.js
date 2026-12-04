@@ -1,8 +1,9 @@
 import * as T from './vendor/three.module.min.js';
 import { beginAssembly } from './assembly.js';
-import { makeHouse, makeBedroom, bedroom, bedroomLamp, frontHinge, socialMarks } from './model.js';
+import { makeHouse, makeBedroom, bedroom, bedroomLamp, frontHinge } from './model.js';
 
 import { seeded, staticMesh } from './geometry.js';
+import { patioTargets } from './patio.js';
 import { countryside, lightCountry } from './countryside.js';
 
 const vector = (values) => new T.Vector3(...values);
@@ -17,12 +18,10 @@ function eyeOnApproach(z, height) {
   const x = mix(0.1, roadside[0], (z - frontHinge[2]) / (roadside[2] - frontHinge[2]));
   return [x, height, z];
 }
-const socialCenter = socialMarks.reduce((sum, mark) => sum + mark.x, 0) / socialMarks.length;
 const stops = {
   outside: { eye: roadside, at: [0, 2.26, 0.1], fov: 40 },
-  door: { eye: eyeOnApproach(5.85, 1.84), at: [0, 1.65, 2.12], fov: 56 },
-  bedroom: { eye: eyeOnApproach(-0.75, 2.31), at: [-0.5, 3.4, -15.4], fov: 63 },
-  socials: { eye: eyeOnApproach(-10.0, 2.44), at: [socialCenter, 2.55, socialMarks[0].z], fov: 29 }
+  patio: { eye: eyeOnApproach(9.5, 1.92), at: [0.06, 1.49, 3.64], fov: 46 },
+  bedroom: { eye: eyeOnApproach(-0.75, 2.31), at: [-0.5, 3.4, -15.4], fov: 63 }
 };
 
 // Mineral flecks and overlapping coats of limewash. The material uses a second
@@ -134,33 +133,6 @@ function surfacePackets() {
   });
 }
 
-function makeMark(name) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 192;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fff0cc';
-  if (name === 'LinkedIn') {
-    ctx.font = 'bold 145px Arial';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('in', 96, 104);
-  } else {
-    ctx.translate(14, 14);
-    ctx.scale(10.25, 10.25);
-    ctx.fill(
-      new Path2D(
-        'M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656'
-      )
-    );
-  }
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  return new T.Mesh(
-    new T.PlaneGeometry(0.79, 0.79),
-    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
-  );
-}
-
 // Soft daylight from the high side windows falls across the floor. All
 // distances use room coordinates so the light stays put during travel.
 function roomMaterial(base) {
@@ -196,7 +168,7 @@ function roomMaterial(base) {
   return material;
 }
 
-export function createWorld(host, socialLinks) {
+export function createWorld(host, targets) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.localClippingEnabled = true;
@@ -228,12 +200,6 @@ export function createWorld(host, socialLinks) {
   interior.add(staticMesh(makeBedroom(), roomMaterial(packets[3].material)));
   exterior.add(...packets);
   scene.add(exterior, interior, setting.group);
-  socialMarks.forEach((mark) => {
-    const mesh = makeMark(mark.name);
-    mesh.position.set(mark.x, mark.y, mark.z);
-    mesh.name = mark.name;
-    interior.add(mesh);
-  });
   // While approaching the open door, only the part of the larger room
   // actually seen through the opening belongs in the exterior view.
   const opening = [
@@ -280,11 +246,11 @@ export function createWorld(host, socialLinks) {
         fov = Math.max(43, T.MathUtils.radToDeg(2 * Math.atan(0.28 / aspect)));
         offsetY = 0.11;
       }
-    } else if (key === 'bedroom' || key === 'socials') {
+    } else if (key === 'bedroom' || key === 'patio') {
       offsetX = offsetY = 0;
-      // Both plaques fit even on a narrow phone. Only the lens changes, so
+      // Fit both outdoor objects on a narrow phone. Only the lens changes, so
       // resizing during travel can't send the camera to a different position.
-      const halfWidth = key === 'socials' ? 1.55 : 6.9;
+      const halfWidth = key === 'patio' ? 2.18 : 6.9;
       fov = Math.max(fov, T.MathUtils.radToDeg(2 * Math.atan(halfWidth / (eye.distanceTo(at) * aspect))));
     }
     return { eye, at, fov, offsetX, offsetY };
@@ -360,6 +326,12 @@ export function createWorld(host, socialLinks) {
     }
     previousInside = inside;
   }
+  let mailPose = 0,
+    mailFlight = null;
+  function setMailOpen(open) {
+    mailFlight = { from: mailPose, to: open ? 1 : 0, start: performance.now() };
+    requestDraw();
+  }
   function draw(time) {
     frame = 0;
     if (!visible || document.hidden) return;
@@ -368,6 +340,14 @@ export function createWorld(host, socialLinks) {
       pose = blend(flight.from, stop(view), ease(t));
       swing(mix(flight.initialAngle, flight.finalAngle, ease(clamp(t * 1.7))));
       if (t === 1) flight = null;
+    }
+    if (mailFlight) {
+      const t = calm.matches ? 1 : clamp((time - mailFlight.start) / 320);
+      mailPose = mix(mailFlight.from, mailFlight.to, ease(t));
+      setting.letter.visible = mailPose > 0.005;
+      setting.letter.scale.y = mailPose;
+      setting.letter.position.y = 1.49 + mailPose * 0.13;
+      if (t === 1) mailFlight = null;
     }
     aim();
     lightAndLayers(time);
@@ -379,7 +359,7 @@ export function createWorld(host, socialLinks) {
     placeLinks();
     dirty = false;
     clearTimeout(tick);
-    if (flight) requestDraw();
+    if (flight || mailFlight) requestDraw();
     else if (!previousInside && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, 200);
   }
   function requestDraw() {
@@ -433,8 +413,9 @@ export function createWorld(host, socialLinks) {
   function go(key, instant = false) {
     if (!(key in stops)) return;
     view = key;
+    for (const target of targets) target.hidden = true;
     const next = stop(key);
-    const finalAngle = key === 'bedroom' || key === 'socials' ? 1.48 : 0;
+    const finalAngle = key === 'bedroom' ? 1.48 : 0;
     if (instant || calm.matches) {
       flight = null;
       pose = next;
@@ -450,22 +431,20 @@ export function createWorld(host, socialLinks) {
     }
     requestDraw();
   }
-  // The actual wall plaques are the focusable links. Match their hit areas to
-  // the camera throughout travel and changes in viewport dimensions.
+  // Project the visible face of each object onto the viewport.
   const projected = new T.Vector3();
-  const linksByName = new Map(socialLinks.map((link) => [link.dataset.social, link]));
   function placeLinks() {
-    if (view !== 'bedroom' && view !== 'socials') return;
-    for (const mark of socialMarks) {
-      const link = linksByName.get(mark.name);
+    if (view !== 'patio') return;
+    for (const link of targets) {
+      const mark = patioTargets[link.dataset.object];
       let left = width,
         right = 0,
         top = height,
         bottom = 0;
       if (!flight) {
-        for (const x of [-0.56, 0.56])
-          for (const y of [-0.56, 0.56]) {
-            projected.set(mark.x + x, mark.y + y, mark.z).project(camera);
+        for (const x of [-0.5, 0.5])
+          for (const y of [-0.5, 0.5]) {
+            projected.set(mark.x + x * mark.width, mark.y + y * mark.height, mark.z).project(camera);
             if (Math.abs(projected.z) > 1) continue;
             const px = ((projected.x + 1) * width) / 2,
               py = ((1 - projected.y) * height) / 2;
@@ -503,5 +482,5 @@ export function createWorld(host, socialLinks) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && (dirty || flight)) requestDraw();
   });
-  return { assemble, setGlyphs, go, setVisible, resize };
+  return { assemble, setGlyphs, go, setMailOpen, setVisible, resize };
 }
