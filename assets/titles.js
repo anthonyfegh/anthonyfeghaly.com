@@ -93,7 +93,7 @@ window.TITLES = K => {
       const { x, L, w, B } = k, S = Math.min(k.S, (w - 2 * L) / (k.g.length * .83 - .05)), c0 = S * .78, gap = S * .05, ch = S * 1.13, y = B - k.S * .363 - ch / 2, m = y + ch / 2, N = Math.max(k.g.length, Math.floor((w - 2 * L + gap) / (c0 + gap))), cw = (w - 2 * L + gap) / N - gap, dt = Math.min(60, t - last); last = t;
       if (F.length !== N) F = Array.from({ length: N }, (_, i) => ({ goal: k.g[i] ? k.g[i].c : ' ', cur: k.g[i] && (calm || seen) ? k.g[i].c : ' ', nx: '', f: 0, left: 0 }));
       if (seen !== k.t0) { seen = k.t0; next = t + 5200; if (!calm) F.forEach((f, i) => { f.left = 0; spin(f, k.g[i] ? 6 + i * 2 : 3 + i); }); }
-      if (!calm && t > next) { next = t + 2600; if (Math.random() < .3) F.forEach((f, i) => spin(f, 3 + i)); else spin(F[Math.floor(Math.random() * k.g.length)], 7); }
+      if (!calm && t > next) { next = t + 2400; if (Math.random() < .06) F.forEach((f, i) => spin(f, 2 + (i >> 1))); else spin(F[Math.floor(Math.random() * k.g.length)], 7); }
       x.font = `800 ${S * .94}px Inter,system-ui,sans-serif`; x.textAlign = 'center'; const base = m + S * .94 * .363;
       const half = (X, c, up, sy, shade) => { if (sy <= .01) return; x.save(); x.translate(0, m); x.scale(1, sy); x.translate(0, -m); x.beginPath(); up ? x.roundRect(X, y, cw, ch / 2 - 1, [S * .06, S * .06, 0, 0]) : x.roundRect(X, m + 1, cw, ch / 2 - 1, [0, 0, S * .06, S * .06]); x.clip(); x.fillStyle = up ? '#262626' : '#1d1d1d'; x.fillRect(X, y, cw, ch); x.fillStyle = '#fff'; if (c !== ' ') x.fillText(c, X + cw / 2, base); if (shade > 0) { x.fillStyle = `rgba(0,0,0,${shade})`; x.fillRect(X, y, cw, ch); } x.restore(); };
       F.forEach((f, i) => {
