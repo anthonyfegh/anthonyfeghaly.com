@@ -35,6 +35,19 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
   (`--check` only says what is out of date). For a new project, or a new look, take its preview picture first:
   `NODE_OPTIONS=--experimental-websocket node tools/cards.mjs jammin` (needs Google Chrome; no name does all of them).
 
+## The catalog's landing page (`/catalog/`)
+
+The plain-web twin of the palace's landing room: the inside of the house, opening onto the same lane. `catalog/index.html`
+with `assets/catalog/catalog.css` and `catalog.js`. The shutters open when the page loads (click the window to close them),
+and with reduced motion they're simply open.
+
+- **Always there:** the socials (stamps in the top bar, like the mailbox in the palace), Olivio Labs and IE Forge.
+- **Lately** is the blog part: copy an `<article class="post">`, newest at the top, with its date, a kind (`--k` is the
+  colour of its square), a title and one or two sentences.
+- **On the record player** is static for now: the song, the artist and `data-length` (seconds) in `.track`.
+- **Every room in the house**: one door per room. A room that has a page gets an `<a class="door">` like the Wall;
+  the others are `<span class="door soon">`.
+
 ## The AI for Founders workbooks
 
 `/workbooks/` is the shelf (it was the front page until December 2026). Each `session-N/` has a small download page
