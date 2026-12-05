@@ -1,40 +1,67 @@
-/* The landing page: the name, the socials, and the projects.
+/* The landing page: the name, the parts of the site and the socials, my favorites, and the rest of the site as big moving words.
    The same black, white and Inter as the wall. Each project keeps its own colours and type, as its tile does there. */
 @font-face{font-family:Inter;src:url(../fonts/Inter-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Bricolage;src:url(../fonts/BricolageGrotesque-normal.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:ISerif;src:url(../fonts/InstrumentSerif-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:ISerif;src:url(../fonts/InstrumentSerif-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+@font-face{font-family:Caveat;src:url(../fonts/Caveat-normal.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:Manrope;src:url(../fonts/Manrope-normal.woff2) format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:Poppins;src:url(../fonts/Poppins-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Poppins;src:url(../fonts/Poppins-600.woff2) format("woff2");font-weight:600;font-display:swap}
 
 *{box-sizing:border-box;margin:0}
 html{background:#000;-webkit-text-size-adjust:100%}
-body{font:500 16px/1.4 Inter,system-ui,sans-serif;background:#000;color:#fff;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+body{--pad:clamp(14px,2vw,28px);font:500 16px/1.4 Inter,system-ui,sans-serif;background:#000;color:#fff;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:3px solid currentColor;outline-offset:-5px}
 
-/* the name, as wide as the page */
-#name{--pad:clamp(14px,2vw,28px);font:800 calc((100vw - 2*var(--pad))/7.66)/.82 Inter,system-ui,sans-serif;letter-spacing:-.05em;white-space:nowrap;padding:.07em var(--pad) .2em}
-#name span{display:inline-block}
+/* the name: fourteen letters, fourteen projects (the same as on the wall) */
+header{height:74vh;height:74svh;min-height:380px;display:flex;flex-direction:column}
+#name{flex:1;min-height:0;display:grid;grid-template:1fr 1fr/repeat(7,1fr);font:800 16px/1 Inter,system-ui,sans-serif}
+.js #name{color:transparent}
+#name a{container-type:size;display:grid;place-items:center;overflow:hidden;position:relative;text-decoration:none;color:var(--f);background:var(--b);outline-offset:-6px}
+#name span{font-size:min(118cqw,88cqh);line-height:.8;display:block}
+#name svg{width:min(78cqw,70cqh);height:auto;display:block}
+.b-jammin{--b:#1A1517;--f:#e0608a;font-family:ISerif}
+.b-co{--b:#1A1A1A;--f:#fff;font-family:Inter;font-weight:700}.b-co span{background:linear-gradient(120deg,#27ff88,#FF9FFC 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.b-hedit{--b:#fff;--f:#14121c;font-family:system-ui,"Avenir Next";font-weight:800}.b-hedit::after{content:"";position:absolute;inset:13% 11%;border:3px solid #ff3d8b}
+.b-observatory{--b:#0a0c10;--f:#f0c060;font-family:ISerif;font-style:italic}
+.b-olivio{--b:#FAFAF7;--f:#6E8A10;font-family:Bricolage;font-weight:700}
+.b-quiz{--b:#6C63FF;--f:#fff;font-family:Inter;font-weight:900}
+.b-robot{--b:#000;--f:#EEFF00}
+.b-forge{--b:#000066;--f:#fff;font-family:Manrope;font-weight:800}.b-forge::after{content:"";position:absolute;width:17cqmin;height:17cqmin;right:11%;top:9%;border-radius:50%;background:#FFB000}
+.b-studio{--b:#f3ebdb;--f:#c84a2f;font-family:Caveat;font-weight:700}.b-studio::after{content:"";position:absolute;top:-4px;left:26%;width:48%;height:12%;background:rgba(255,177,61,.75);transform:rotate(-3deg)}
+.b-harmonize{--b:#0D0D0F;--f:#F59E0B;font-family:ISerif}
+.b-brain{--b:#06090f;--f:#56e1f0;font-family:Inter;font-weight:300}
+.b-founders{--b:linear-gradient(90deg,#8d2413 0 10%,#C8371F 10% 84%,#8d2413 84% 88%,#C8371F 88%);--f:#fff;font-family:Manrope;font-weight:800}
+.b-clones{--b:#0E1512;--f:#3E8FE8;font-family:Bricolage;font-weight:800}
+.b-femme{--b:#FF94A6;--f:#000;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:700}
 
-/* the socials, in the same white strip as under the name on the wall */
-.strip{display:flex;justify-content:space-between;align-items:center;gap:6px 28px;flex-wrap:wrap;background:#fff;color:#000;padding:10px clamp(14px,2vw,28px);font-size:clamp(1rem,1.4vw,1.3rem);font-weight:600;letter-spacing:-.02em}
-.strip nav{display:flex;gap:clamp(18px,2vw,30px)}
-.strip a{display:inline-flex;align-items:center;gap:.42em;text-underline-offset:.22em;text-decoration-thickness:1.5px;padding:6px 0}
+/* the strip: the parts of the site on the left, the socials on the right. It stays at the top while you scroll. */
+.strip{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:4px 28px;flex-wrap:wrap;background:#fff;color:#000;padding:8px var(--pad);font-size:clamp(1rem,1.3vw,1.2rem);font-weight:600;letter-spacing:-.02em}
+.strip nav{display:flex;flex-wrap:wrap;gap:2px clamp(16px,1.8vw,28px)}
+.strip a,.strip .soon{display:inline-flex;align-items:center;gap:.42em;padding:7px 0;text-underline-offset:.22em;text-decoration-thickness:1.5px}
+.menu a{text-decoration:none}.menu a:hover{text-decoration:underline}
+.strip .soon{opacity:.38;cursor:default}
 .strip svg{width:1em;height:1em;fill:currentColor;flex:none}
 
-/* the projects, side by side, filling the rest of the screen */
-main{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+/* my favorites: one line about me, then the two projects side by side */
+.fav{padding-top:clamp(36px,6vw,96px)}
+.me{font-size:clamp(32px,4.5vw,76px);font-weight:800;line-height:1;letter-spacing:-.05em;max-width:15.5em;padding:0 var(--pad);text-wrap:balance}
+.fav h2{font-size:clamp(17px,1.4vw,22px);font-weight:700;letter-spacing:-.02em;padding:clamp(48px,7vw,110px) var(--pad) 14px}
+.pair{display:grid;grid-template-columns:1fr 1fr}
+
 .pj{position:relative;display:flex;flex-direction:column;background:var(--b);color:var(--f);overflow:hidden}
-.toy{position:relative;flex:1;min-height:360px;overflow:hidden;container-type:size;cursor:pointer}
+.toy{position:relative;height:clamp(380px,56vh,600px);overflow:hidden;container-type:size;cursor:pointer}
 .toy canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
 .edge{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
 /* the caption leaves room for the border, so nothing moves when it comes on */
 .cap{position:relative;z-index:3;padding:clamp(4px,.6vw,10px) clamp(32px,2.8vw,42px) clamp(28px,2.2vw,34px)}
-.cap h2{font-size:clamp(15px,1.15vw,17px);letter-spacing:-.01em}
+.cap h3{font-size:clamp(15px,1.15vw,17px);letter-spacing:-.01em}
 .say{font-size:clamp(28px,2.55vw,44px);line-height:1;letter-spacing:-.045em;margin:.14em 0 .3em;max-width:14em;text-wrap:balance}
-.fact{font-size:clamp(14px,1.05vw,16px);opacity:.8;max-width:36em}
+.what{font-size:clamp(16px,1.25vw,19px);line-height:1.42;max-width:31em}
+.fact{font-size:clamp(14px,1.05vw,16px);opacity:.75;max-width:36em;margin-top:.5em}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-top:clamp(12px,1vw,16px);font-size:clamp(14px,1.05vw,16px)}
 .go a{text-underline-offset:.22em;text-decoration-thickness:1.5px}
 .go .open{text-decoration:none;padding:.78em 1.35em;line-height:1;background:var(--k);color:var(--kf);transition:transform .12s,background .2s}
@@ -42,7 +69,7 @@ main{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 
 /* Olivio: the product's colours, type and Send button, and the tagline as oliviolabs.com sets it */
 #olivio{--b:#FAFAF7;--f:#2B2B2B;--k:#5F6E12;--kf:#fff}
-#olivio .toy,#olivio h2,#olivio .go{font-family:Poppins,"Avenir Next",sans-serif;font-weight:600}
+#olivio .toy,#olivio h3,#olivio .go{font-family:Poppins,"Avenir Next",sans-serif;font-weight:600}
 #olivio .say{font-family:Bricolage,Inter,sans-serif;font-weight:700}
 #olivio .say i{font:italic 400 1.04em/1 ISerif,Georgia,serif;color:#627915;letter-spacing:-.02em}
 #olivio .open{border-radius:10px}#olivio .open:hover{background:#4c590c}
@@ -61,26 +88,28 @@ main{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 /* IE Forge: navy, white Manrope, and the orange of its arcs */
 #forge{--b:#000066;--f:#fff;--k:#FFB000;--kf:#000066}
 #forge .cap{font-family:Manrope,Inter,sans-serif}
-#forge h2,#forge .say,#forge .go{font-weight:800}
+#forge h3,#forge .say,#forge .go{font-weight:800}
 #forge .say{letter-spacing:-.035em}
 #forge .open{border-radius:999px}#forge .open:hover{background:#ffc53d}
 
-/* the page arrives once: the name rises, then the two projects open upwards */
-@media (prefers-reduced-motion:no-preference){
-  .js #name span{transform:translateY(.42em);opacity:0;transition:transform 1s cubic-bezier(.16,1,.3,1),opacity .5s}
-  .js #name span+span{transition-delay:.07s}
-  .js .strip{opacity:0;transition:opacity .6s .3s}
-  .js .pj{clip-path:inset(100% 0 0 0);transition:clip-path 1.1s cubic-bezier(.7,0,.2,1) .25s}
-  .js .pj+.pj{transition-delay:.37s}
-  .ready #name span{transform:none;opacity:1}.ready .strip{opacity:1}.ready .pj{clip-path:inset(0)}
-}
+/* the rest of the site: one big moving word each (words.js draws them, the same way the wall draws its category titles) */
+.rooms{padding:clamp(40px,6vw,90px) 0 clamp(30px,5vw,70px)}
+.room{position:relative;display:block;text-decoration:none;color:#fff}
+.w{position:relative;overflow:hidden;font:800 clamp(60px,12.4vw,230px)/1 Inter,system-ui,sans-serif;letter-spacing:-.024em;white-space:nowrap;padding:.12em var(--pad) .2em}
+.w canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.w.live{color:transparent}
+.note{position:absolute;right:var(--pad);bottom:clamp(14px,2.2vw,38px);font-size:clamp(15px,1.2vw,18px);font-weight:600;letter-spacing:-.01em;text-align:right;max-width:16em;opacity:.55}
+a.room .note{opacity:1;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1.5px}
+a.room:hover .note{text-decoration-thickness:3px}
+a.room:focus-visible{outline-offset:-8px}
 
-/* phones: the name on two lines, and the projects one under the other */
+/* phones: the name as it is on the wall's phone layout, the projects one under the other, and the words a little smaller */
+@media(max-aspect-ratio:4/5){header{height:auto;min-height:0}#name{flex:none;aspect-ratio:7/5}}
 @media(max-width:760px){
-  #name{font-size:24.5vw;white-space:normal;padding-top:.14em}
-  #name span{display:block}
-  .strip{padding-top:12px;padding-bottom:12px}
-  main{grid-auto-flow:row;min-height:0}
-  .toy{flex:none;height:60vh;height:60svh;min-height:360px}
+  .strip{position:relative;font-size:15px;gap:0 20px}
+  .strip nav.menu{gap:0 14px}
+  .pair{grid-template-columns:1fr}
+  .toy{height:60vh;height:60svh;min-height:360px}
   .say{font-size:clamp(28px,8.4vw,38px)}
+  .w{font-size:19.4vw}
+  .note{position:static;max-width:none;text-align:left;font-size:14px;padding:0 var(--pad) 26px;margin-top:-.1em}
 }

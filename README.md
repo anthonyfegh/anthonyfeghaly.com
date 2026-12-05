@@ -37,18 +37,28 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
 
 ## The landing page (`/catalog/`)
 
-`catalog/index.html`, with `assets/catalog/catalog.css` and `catalog.js`. The name, the socials, and the projects, in the
-wall's black, white and Inter. Each project is a full-bleed panel in its own colours and type, with the
-same live toy as its tile on the wall and the same moving border on hover (on phones, around the one in the middle of the
-screen). A tap on the toy or on "Open the project" goes to its page, `/play/<id>/`; a drag or a press on a button inside
-the toy is play, and stays put. The page arrives once: the name rises and the projects open upwards.
+`catalog/index.html`, with `assets/catalog/catalog.css`, `catalog.js` and `words.js`. The website's front page, in the
+wall's black, white and Inter. The immersive view has the same places: this page is its patio, and each part of the site
+below is one of its rooms.
 
-- **Always there:** the name, the line under it, and the socials in the white strip.
-- **The projects** are the part that changes. Right now: Olivio Labs and IE Forge. To add one, copy an
-  `<article class="pj">` and give it the id of a project on the wall: that id picks its border from `assets/edges.js`
-  and its link, `/play/<id>/`. Give it its colours in `catalog.css` (`--b` background, `--f` text, `--k` and `--kf` for
-  the button). If its toy should move here too, copy `TOY.<id>` from `assets/home.js` into `catalog.js`, with any
-  markup it needs inside `.toy`. The two toys in `catalog.js` are copies: change them in `home.js` first.
+- **The name:** the wall's fourteen letters, each dressed as a project. They shuffle in, a hover changes one, and each
+  opens its project's page, `/play/<id>/`. The letters and their looks are copied from `assets/home.js` and `home.css`.
+- **The strip:** the parts of the site on the left and the socials on the right. It stays at the top while you scroll
+  (not on phones).
+- **My favorites:** one line about me, then Olivio Labs and IE Forge as full-bleed panels in their own colours and type,
+  with the same live toys and moving borders as on the wall (on phones, the border goes round the one in the middle of
+  the screen). A tap on the toy or on "Open the project" goes to its page; a drag or a press on a button inside the toy
+  is play, and stays put. To add one, copy an `<article class="pj">` and give it the id of a project on the wall: that
+  id picks its border from `assets/edges.js` and its link. Give it its colours in `catalog.css` (`--b` background,
+  `--f` text, `--k` and `--kf` for the button). If its toy should move here too, copy `TOY.<id>` from `assets/home.js`
+  into `catalog.js`, with any markup it needs inside `.toy`. The toys in `catalog.js` are copies: change them in
+  `home.js` first.
+- **The rest of the site:** one big word per part, drawn by `words.js` the way `assets/titles.js` draws the wall's
+  category titles, each moving like what is behind it. About (the first room: what I'm doing now, what I'm listening
+  to, hobbies) has a spinning record for its o. Projects (the wall, `/#catalog`) changes letters through the projects'
+  looks. People have eyes. Resumé types itself. Skills is built from blocks. Music keeps time. Only Projects has a page
+  so far; the others say "Soon". When a page is ready, turn its `<div class="room">` into `<a class="room" href="…">`,
+  replace "Soon" with a line about it, and turn its `<span class="soon">` in the strip into a link.
 
 ## The AI for Founders workbooks
 

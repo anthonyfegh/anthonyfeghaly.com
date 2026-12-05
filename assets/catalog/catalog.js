@@ -1,9 +1,24 @@
-// The landing page: two live projects, with the same toys and borders as on the wall. Tap one to open its page.
+// The landing page: your name in fourteen project letters, my two favorites with the wall's own toys, and the rest of the site as moving words.
 (() => {
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const board = el => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.setAttribute('aria-hidden', 'true'); el.prepend(c); let w = 0, h = 0, d = 0; return { c, x, fit(keep) { const D = Math.min(2, devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight; if (W !== w || H !== h || D !== d) { w = W; h = H; d = D; c.width = W * D; c.height = H * D; } x.setTransform(D, 0, 0, D, 0, 0); if (!keep) x.clearRect(0, 0, w, h); return [w, h]; } }; };
 const disc = (x, a, b, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(a, b, Math.max(0, r), 0, TAU); x.fill(); };
+
+/* the name: the wall's fourteen letters (home.js), each in one project's colours and type. They shuffle in, a hover changes one, and each opens its project's page. */
+const PX = { A: '7C1211127C', N: '7F0408107F', T: '03017F0103', H: '7F0808087F', O: '3E4141413E', Y: '0304780403', F: '7F09090901', E: '7F49494941', G: '3E41415173', L: '7F40404040' };
+const pixels = (ch, col) => { let h = ''; for (let i = 0; i < 5; i++) { const v = parseInt(PX[ch].substr(i * 2, 2), 16); for (let r = 0; r < 7; r++) if (v >> r & 1) h += `<rect x="${i + .06}" y="${r + .06}" width=".88" height=".88" rx=".2"/>`; } return `<svg viewBox="0 0 5 7" fill="${col}" aria-hidden="true">${h}</svg>`; };
+const OLI = $('#olivio .oli').outerHTML.replace(' class="oli"', '');
+const BR = ['jammin', 'co', 'hedit', 'observatory', 'olivio', 'quiz', 'robot', 'forge', 'studio', 'harmonize', 'brain', 'founders', 'clones', 'femme'];
+const NAMES = { jammin: 'Jammin’', co: 'co', hedit: 'hedit', observatory: 'Blueprint Observatory', olivio: 'Olivio', quiz: 'QuizMaster', robot: 'The robot', forge: 'IE Forge', studio: 'The Studio', harmonize: 'Harmonize', brain: 'The Brain', founders: 'AI for Founders', clones: 'The Clone Diaries', femme: 'FemmeDyptique' };
+const name = $('#name');
+name.textContent = '';
+const paint = (a, b) => { const ch = a.dataset.c, k = BR[b]; a.className = 'b-' + k; a.dataset.b = b; a.href = `/play/${k}/`; a.setAttribute('aria-label', NAMES[k]); a.innerHTML = k === 'robot' ? pixels(ch, '#EEFF00') : k === 'olivio' && ch === 'O' ? OLI : `<span aria-hidden="true">${k === 'co' ? ch.toLowerCase() : ch}</span>`; };
+[...'ANTHONYFEGHALY'].forEach((c, i) => {
+  const a = document.createElement('a'); a.dataset.c = c; paint(a, i); name.append(a);
+  a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') paint(a, (+a.dataset.b + 1 + Math.floor(Math.random() * 12)) % 14); });
+  if (!calm) for (let n = 0, last = 3 + i; n < last; n++) setTimeout(() => paint(a, n === last - 1 ? i : (i + n * 5 + 3) % 14), 90 * n + 200);
+});
 
 /* the toys, copied from home.js as they are: change them there first */
 const TOY = {};
@@ -33,13 +48,10 @@ TOY.forge = el => {
     x.strokeStyle = '#FFB000'; x.lineWidth = Math.max(2, r * .012); C.slice(1).forEach(B => { x.beginPath(); let up = 0; for (let i = 0; i <= 36; i++) { const k = i / 36, m = C[0].map((v, j) => mix(v, B[j], k)), l = Math.hypot(...m), e = 1 + .24 * Math.sin(Math.PI * k), [a, d, z] = P(m.map(v => v / l * e)); if (z > -.05) { up ? x.lineTo(a, d) : x.moveTo(a, d); up = 1; } else up = 0; } x.stroke(); const [a, d, z] = P(B); if (z > 0) disc(x, a, d, r * .024, '#fff'); }); const [a, d, z] = P(C[0]); if (z > 0) disc(x, a, d, r * .042, '#FFB000'); };
 };
 
-/* the page arrives once (catalog.css has the motion) */
-requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
-
-/* each project: its toy, its border, and a tap that opens its page */
+/* my favorites: each toy, its border, and a tap that opens its page */
 const touch = matchMedia('(hover:none)'); let hot = null, swap = 0;
 const P = $$('.pj').map(a => {
-  const toy = $('.toy', a), go = $('.open', a), k = { a, id: a.id, toy, draw: TOY[a.id] ? TOY[a.id](toy) : () => {}, see: true, e: 0, on: false };
+  const toy = $('.toy', a), go = $('.open', a), k = { a, id: a.id, toy, draw: TOY[a.id] ? TOY[a.id](toy) : () => {}, see: false, e: 0, on: false };
   let d = null, played = false; // a drag (spinning the globe) or a long press is play, not a tap
   toy.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, performance.now()]; played = false; }, true);
   toy.addEventListener('pointerup', e => { if (d) played = Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 8 || performance.now() - d[2] > 450; d = null; }, true);
@@ -61,15 +73,23 @@ function border(k, t) {
   x.save(); x.translate(w / 2, h / 2); x.scale(1 + o / w, 1 + o / h); x.translate(-w / 2, -h / 2); EDGES[k.id](x, w, h, calm ? 4000 : t, { x: 0, y: 0 }, B, calm ? 4000 : t - k.t0); x.restore();
 }
 
-/* one loop: the toys on screen move, and on a phone the project nearest the middle of the screen wears its border */
+/* the rest of the site: words.js draws each word, the way titles.js draws the wall's category titles */
+let gx = -1e4, gy = -1e4, moved = -1e9;
+addEventListener('pointermove', e => { gx = e.clientX; gy = e.clientY; moved = performance.now(); }, { passive: true });
+const words = window.WORDS ? $$('.w').map(WORDS({ board, mix, clamp, TAU, calm, disc })) : [];
+const io = new IntersectionObserver(es => es.forEach(e => { const k = words.find(q => q.el === e.target); k.see = e.isIntersecting; if (!k.see) k.on = false; }));
+words.forEach(k => io.observe(k.el));
+
+/* one loop: the toys and words on screen move, and on a phone the favorite nearest the middle of the screen wears its border */
 function frame(t) {
   let near = 1e9, best = null;
   for (const k of P) {
     if (k.see) k.draw(t, {});
     border(k, t);
-    if (touch.matches) { const r = k.a.getBoundingClientRect(), q = Math.abs((r.top + r.bottom) / 2 - innerHeight * .5); if (q < near) { near = q; best = k; } }
+    if (touch.matches && k.see) { const r = k.a.getBoundingClientRect(), q = Math.abs((r.top + r.bottom) / 2 - innerHeight * .5); if (q < near) { near = q; best = k; } }
   }
   if (touch.matches && best !== hot && performance.now() - swap > 500) { hot = best; swap = performance.now(); }
+  for (const k of words) { if (!k.see) continue; const r = k.el.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top, you: t - moved < 3500 }; p.in = p.y >= 0 && p.y <= r.height; k.draw(t, p); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
