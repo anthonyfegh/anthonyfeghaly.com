@@ -4,6 +4,7 @@ export const items = [
   {
     id: 'mailbox',
     name: 'Mailbox',
+    hoverLabel: 'Socials',
     room: 'Patio',
     description: 'The red mailbox at the patio gate holds postcards for GitHub and LinkedIn.',
     build: makeMailbox,
@@ -21,5 +22,6 @@ export const items = [
 export function buildItem(item, material) {
   const root = item.build(material);
   root.userData.palaceItem = item.id;
+  root.userData.hoverLabel = item.hoverLabel ?? item.name ?? item.id;
   return root;
 }

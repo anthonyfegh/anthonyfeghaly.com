@@ -1,4 +1,7 @@
 import * as T from './vendor/three.module.min.js';
+import { itemHologram } from './item-hologram.js';
+
+const glowDuration = 560;
 
 function itemOf(node) {
   for (; node; node = node.parent) {
@@ -100,20 +103,24 @@ function outlinePass(renderer, scene, camera) {
 }
 
 // A view supplies its event surface and normal redraw scheduler. All model
-// ownership, mouse entry/exit and the finite pulse live here, once.
+// ownership and the sequence from outline to held label live here, once.
 export function itemHover({ surface, renderer, scene, camera, enabled, redraw }) {
   const desktop = matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const ray = new T.Raycaster(), cursor = new T.Vector2();
+  const ray = new T.Raycaster(), cursor = new T.Vector2(), pointer = new T.Vector2();
+  const hologram = itemHologram(surface, renderer.domElement);
+  let tracking = false;
   let current = null, start = null, drawOutline, pickFrame = 0;
   function change(next) {
     if (next === current) return;
     const wasFlashing = start !== null;
+    hologram.hide();
     current = next;
     start = next ? performance.now() : null;
     if (next || wasFlashing) redraw();
   }
   function reset() {
+    tracking = false;
     cancelAnimationFrame(pickFrame);
     pickFrame = 0;
     change(null);
@@ -127,9 +134,11 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw })
     const clipped = plane => plane.distanceToPoint(hit.point) < 0;
     return !(mat.clipIntersection ? planes.every(clipped) : planes.some(clipped));
   }
-  function pick() {
-    pickFrame = 0;
-    if (!enabled()) return reset();
+  function itemAtPointer() {
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height || !surface.contains(document.elementFromPoint(pointer.x, pointer.y))) return null;
+    cursor.set(2 * (pointer.x - rect.left) / rect.width - 1, 1 - 2 * (pointer.y - rect.top) / rect.height);
+    if (Math.abs(cursor.x) > 1 || Math.abs(cursor.y) > 1) return null;
     ray.layers.mask = camera.layers.mask;
     ray.setFromCamera(cursor, camera);
     ray.far = Infinity;
@@ -138,31 +147,49 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw })
       if (node.isMesh && camera.layers.test(node.layers)) (itemOf(node) ? items : scenery).push(node);
     });
     const first = ray.intersectObjects(items, false).find(hit => hitVisible(hit, false));
-    if (!first) return change(null);
+    if (!first) return null;
     ray.far = first.distance - 0.0001;
     const blocked = ray.intersectObjects(scenery, false).some(hit => hitVisible(hit, true));
-    change(blocked ? null : itemOf(first.object));
+    return blocked ? null : itemOf(first.object);
+  }
+  function queuePick() {
+    if (!tracking || pickFrame) return;
+    pickFrame = requestAnimationFrame(() => {
+      pickFrame = 0;
+      if (enabled()) change(itemAtPointer());
+      else reset();
+    });
   }
   surface.addEventListener('pointermove', e => {
     if (!desktop.matches || e.pointerType !== 'mouse' || e.buttons || !enabled()) return reset();
-    const rect = renderer.domElement.getBoundingClientRect();
-    cursor.set(2 * (e.clientX - rect.left) / rect.width - 1, 1 - 2 * (e.clientY - rect.top) / rect.height);
-    if (!pickFrame) pickFrame = requestAnimationFrame(pick);
+    pointer.set(e.clientX, e.clientY);
+    tracking = true;
+    queuePick();
   });
   for (const type of ['pointerleave', 'pointercancel', 'pointerdown']) surface.addEventListener(type, reset);
   window.addEventListener('blur', reset);
+  document.addEventListener('scroll', () => {
+    if (current) redraw();
+    else queuePick();
+  }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', reset);
   return {
     reset,
     draw(time) {
-      if (start === null) return false;
-      const age = Math.max(0, time - start);
-      if (age >= 560 || !enabled()) {
+      if (!tracking) return false;
+      if (!enabled()) { reset(); return false; }
+      // Recheck the rendered pose even with a stationary mouse (turntable,
+      // zoom or a moving item). Static views need no extra frames to hold text.
+      change(itemAtPointer());
+      if (!current) return false;
+      const age = start === null ? glowDuration : Math.max(0, time - start);
+      if (age >= glowDuration) {
         start = null;
+        hologram.show(current, camera, pointer);
         return false;
       }
       const rise = T.MathUtils.smoothstep(age, 0, 85);
-      const fade = 1 - T.MathUtils.smoothstep(age, 85, 560);
+      const fade = 1 - T.MathUtils.smoothstep(age, 85, glowDuration);
       drawOutline ??= outlinePass(renderer, scene, camera);
       drawOutline(current, rise * fade * (calm.matches ? 0.5 : 0.9));
       return true;

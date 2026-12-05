@@ -231,7 +231,9 @@ export function createWorld(host, targets) {
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   const root = host.parentElement;
   for (const link of targets) {
-    link.toggleAttribute('data-item', items.some(item => item.id === link.dataset.object));
+    const item = items.find(entry => entry.id === link.dataset.object);
+    link.toggleAttribute('data-item', Boolean(item));
+    if (item?.hoverLabel) link.setAttribute('aria-description', item.hoverLabel);
   }
   const hover = itemHover({
     surface: root, renderer, scene, camera, redraw: requestDraw,

@@ -84,8 +84,10 @@ A description and named palette are optional. The patio and showroom both build
 the mailbox from `assets/palace/items/mailbox.js`. Place future room items with
 `buildItem(entry, material)` from the registry. The root and all of its visible
 meshes then participate in the same desktop hover interaction in both views.
-Crossing an item's silhouette produces one brief warm outline. Leaving and
-returning triggers it again. Decorative scenery can block the pointer.
+Crossing an item's silhouette produces one brief warm outline. Holding the
+pointer there reveals its `hoverLabel` (defaults to the item's name). The
+mailbox projects “Socials” in both views. The label follows the visible model
+and moves to an available side when space above is tight. Leaving clears it.
 
 The four angle thumbnails are rendered from the current model. An optional
 `sheet` in `./previews/` provides the same four square views in one horizontal
