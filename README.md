@@ -44,7 +44,7 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 ## The mental palace entrance
 
 Serve the checkout with `python3 -m http.server 8000` and open the root page.
-The letters assemble the house at the patio gate. The top-right switch dissolves the current
+The letters assemble the house as the camera approaches the patio gate from the lane. The top-right switch dissolves the current
 view into its catalog and opens like eyelids on the way back. Room destinations are mapped
 in `assets/palace/entrance.js`. The Patio and Bedroom currently share the project wall
 at `/#catalog`. Project share links open their tile directly.
@@ -56,11 +56,10 @@ using their measured text baselines, gradients, SVGs and accents. `assembly.js`
 maps that artwork onto the house meshes. Each letter lifts from its tile, folds
 into its part of the model, and takes on the architectural material as it lands.
 
-The opening view faces the house from the center of the patio gate. `countryside.js` builds
+The camera starts down the lane and finishes facing the front door squarely. `countryside.js` builds
 the terrain, olive groves, terraces, ridges and sky. A six-minute lighting cycle
 starts in late afternoon and runs while the exterior is visible. Reduced motion
-holds the opening light. During assembly a still of that same landscape sits
-behind the letters, so the patio scene emerges as the tile backgrounds fade.
+holds the opening light. The mailbox, courtyard and house share the same 3D depth throughout the assembly.
 
 Each selection moves directly from the current camera pose to a fixed destination.
 The patio viewpoint looks straight down the center aisle to the front door.

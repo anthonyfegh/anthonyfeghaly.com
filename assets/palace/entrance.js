@@ -232,9 +232,13 @@ function intro() {
   const currentTake = ++take;
   const start = performance.now();
   let tick = -1;
-  function build(startTime) {
+  function build() {
+    let previous, elapsed = 0;
     function animate(now) {
-      const t = Math.min(1, (now - startTime) / 3000);
+      // A slow frame should extend the approach, never skip across the patio.
+      if (previous !== undefined) elapsed += Math.min(80, now - previous);
+      previous = now;
+      const t = Math.min(1, elapsed / 3000);
       world.assemble(t);
       if (t === 1) finish();
       else animation = requestAnimationFrame(animate);
@@ -252,7 +256,7 @@ function intro() {
     world.setGlyphs(artwork);
     root.dataset.phase = 'building';
     world.setVisible(seen);
-    build(performance.now());
+    build();
   }
   function shuffle(now) {
     const next = Math.min(25, Math.floor((now - start) / 55));
@@ -282,7 +286,6 @@ function still() {
   world?.setVisible(false);
   world = null;
   stage.replaceChildren();
-  root.querySelector('.palace-landscape-plate')?.remove();
   root.classList.add('still');
   prepareStill();
   for (const link of targets) {

@@ -14,8 +14,9 @@ const mix = T.MathUtils.lerp;
 // Each selection is a single flight. The patio and Bedroom cameras share
 // the door centerline, leaving the display areas to either side of the walk.
 const stops = {
-  patio: { eye: [0, 1.84, court.front + 3.8], at: [0, 1.84, 2.26], fov: 47 },
-  bedroom: { eye: [0, 2.31, -0.75], at: [0, 3.4, -15.4], fov: 63 }
+  lane: { eye: [10.8, 1.79, 30.5], at: [0, 2.12, 1.25], fov: 46, halfWidth: 9 },
+  patio: { eye: [0, 1.84, court.front + 3.8], at: [0, 1.84, 2.26], fov: 47, halfWidth: 5.2 },
+  bedroom: { eye: [0, 2.31, -0.75], at: [0, 3.4, -15.4], fov: 63, halfWidth: 6.9 }
 };
 
 // Mineral flecks and overlapping coats of limewash. The material uses a second
@@ -231,8 +232,7 @@ export function createWorld(host, targets) {
       eye = vector(data.eye),
       at = vector(data.at);
     // Keep the doorway and mailbox reachable on narrow displays.
-    const halfWidth = key === 'patio' ? 5.2 : 6.9;
-    const fit = T.MathUtils.radToDeg(2 * Math.atan(halfWidth / (eye.distanceTo(at) * width / height)));
+    const fit = T.MathUtils.radToDeg(2 * Math.atan(data.halfWidth / (eye.distanceTo(at) * width / height)));
     return { eye, at, fov: Math.max(data.fov, fit), offsetX: 0, offsetY: key === 'patio' ? 0.045 : 0 };
   }
   function blend(a, b, t) {
@@ -243,6 +243,9 @@ export function createWorld(host, targets) {
       offsetX: mix(a.offsetX, b.offsetX, t),
       offsetY: mix(a.offsetY, b.offsetY, t)
     };
+  }
+  function approach(t) {
+    return blend(stop('lane'), stop('patio'), ease(t));
   }
   function aim() {
     camera.aspect = width / height;
@@ -264,8 +267,7 @@ export function createWorld(host, targets) {
     lastOutdoorFrame = null,
     tick = 0,
     shadowTime = -10;
-  let previousInside = null,
-    plate = null;
+  let previousInside = null;
   const interiorLight = {
     sky: new T.Color('#fff3df'),
     bounce: new T.Color('#c7c5bd'),
@@ -279,7 +281,7 @@ export function createWorld(host, targets) {
     interior.visible = inside || angle > 0.01;
     frameDoorway(pose.eye);
     exterior.visible = !inside;
-    setting.group.visible = !inside && progress === 1;
+    setting.group.visible = !inside;
     scene.fog = haze;
     lamp.visible = interior.visible;
     if (!inside && !calm.matches && lastOutdoorFrame !== null && progress === 1)
@@ -332,10 +334,6 @@ export function createWorld(host, targets) {
     aim();
     lightAndLayers(time);
     renderer.render(scene, camera);
-    if (progress === 1 && plate) {
-      plate.remove();
-      plate = null;
-    }
     placeLinks();
     dirty = false;
     clearTimeout(tick);
@@ -350,7 +348,7 @@ export function createWorld(host, targets) {
     width = Math.max(1, host.clientWidth);
     height = Math.max(1, host.clientHeight);
     renderer.setSize(width, height, false);
-    if (!flight) pose = stop(view);
+    if (!flight) pose = progress < 1 ? approach(progress) : stop(view);
     aim();
     requestDraw();
   }
@@ -359,34 +357,20 @@ export function createWorld(host, targets) {
   function setGlyphs(artworks) {
     assembly?.dispose();
     aim();
-    // A still of the real landscape sits behind the fading tile backings while
-    // the glyphs travel. Foreground terrain cannot clip the flat starting ink.
     lightAndLayers(performance.now());
-    exterior.visible = interior.visible = false;
-    setting.group.visible = true;
-    renderer.shadowMap.needsUpdate = true;
-    renderer.render(scene, camera);
-    plate?.remove();
-    plate = document.createElement('canvas');
-    plate.className = 'palace-landscape-plate';
-    plate.width = renderer.domElement.width;
-    plate.height = renderer.domElement.height;
-    plate.getContext('2d').drawImage(renderer.domElement, 0, 0);
-    host.parentElement.prepend(plate);
-    setting.group.visible = false;
-    exterior.visible = true;
-    assembly = beginAssembly(packets, artworks, camera, host);
+    assembly = beginAssembly(packets, artworks, camera, host, scene);
     assemble(0);
     // Paint the fully textured opening frame before the DOM foreground is hidden.
     renderer.render(scene, camera);
   }
   function assemble(t) {
+    const approaching = progress < 1 || t < 1;
     progress = clamp(t);
+    if (approaching) pose = approach(progress);
     if (progress === 1 && assembly) {
       assembly.dispose();
       assembly = null;
     } else assembly?.move(progress);
-    if (progress < 1) setting.group.visible = interior.visible = false;
     if (progress === 1 || progress === 0) renderer.shadowMap.needsUpdate = true;
     requestDraw();
   }
