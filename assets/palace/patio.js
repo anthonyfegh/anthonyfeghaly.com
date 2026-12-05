@@ -1,3 +1,4 @@
+import { makeMailbox } from './items/mailbox.js';
 import { solids, seeded, staticMesh } from './geometry.js';
 
 // A level court faces the facade. The center aisle leads from the lane to the
@@ -47,39 +48,9 @@ export function buildPatio(setting, material) {
     }
   }
 
-  const { x, z } = mailboxPosition,
-    box = solids();
-  const metal = '#834c40',
-    trim = '#5d3933',
-    brass = '#ba985f',
-    post = '#59625a';
-  box.box(x, 0.23, z, 0.4, 0.16, 0.37, '#a89980');
-  box.box(x, 0.66, z, 0.13, 0.86, 0.14, post);
-  box.rod([x, 0.69, z], [x, 0.97, z + 0.17], 0.035, post);
-  box.box(x, 1.3, z, 0.64, 0.76, 0.44, metal);
-  for (const sign of [-1, 1]) {
-    box.box(x + sign * 0.17, 1.727, z, 0.38, 0.06, 0.52, trim, [0, 0, -sign * 0.29]);
-    box.box(x + sign * 0.3, 1.29, z + 0.225, 0.024, 0.72, 0.02, '#b0765e');
-  }
-  box.box(x, 1.715, z, 0.65, 0.085, 0.44, metal);
-  box.box(x, 1.31, z + 0.225, 0.53, 0.59, 0.026, '#9b6150');
-  box.box(x, 1.49, z + 0.247, 0.46, 0.085, 0.018, '#302e29');
-  box.box(x, 1.55, z + 0.269, 0.51, 0.052, 0.09, trim, [-0.16, 0, 0]);
-  box.box(x, 1.19, z + 0.25, 0.32, 0.165, 0.019, brass);
-  for (const sign of [-1, 1])
-    box.rod([x + sign * 0.145, 1.25, z + 0.262], [x, 1.16, z + 0.264], 0.011, trim, 5);
-  box.cylinder(x, 0.933, z, 0.31, 0.29, 0.06, trim, 12);
-  for (const b of [masonry, box]) {
-    const mesh = staticMesh(b, material);
-    mesh.castShadow = b === box;
-    setting.add(mesh);
-  }
-  const paper = solids();
-  paper.box(0, 0, 0, 0.37, 0.22, 0.012, '#f1deb8', [0, 0, -0.07]);
-  paper.box(0.12, 0.066, 0.01, 0.063, 0.05, 0.008, '#697d75', [0, 0, -0.07]);
-  const letter = staticMesh(paper, material);
-  letter.position.set(x, 1.49, z + 0.27);
-  letter.visible = false;
-  setting.add(letter);
-  return letter;
+  setting.add(staticMesh(masonry, material));
+  const mailbox = makeMailbox(material);
+  mailbox.position.set(mailboxPosition.x, 0, mailboxPosition.z);
+  setting.add(mailbox);
+  return mailbox.getObjectByName('postcard');
 }

@@ -65,7 +65,7 @@ Each selection moves directly from the current camera pose to a fixed destinatio
 The patio viewpoint looks straight down the center aisle to the front door.
 Both sides of the courtyard have space for exhibits. The mailbox opens two
 addressed postcards. Each profile asks for confirmation
-before leaving. The door opens directly into the Bedroom. The paving, mailbox
+before leaving. The door opens directly into the Bedroom. The patio layout
 and object bounds live in `assets/palace/patio.js`. The two object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
@@ -73,3 +73,19 @@ The wider Bedroom is visible through the doorway during travel. Browser Back ret
 navigation, and Escape returns from the Bedroom to the patio. The renderer sleeps while
 the catalog is open, offscreen and in stationary interiors. Still photographs
 provide the same controls when WebGL is unavailable.
+
+## Item showroom
+
+Open `/showroom/` from the local server to review palace objects in isolation.
+The collection picker, camera presets, turntable and zoom work from the registry
+in `showroom/items.js`. An entry supplies its id, name, room and a model factory
+returning a fresh Three.js object. The review camera fits the model automatically.
+A description and named palette are optional. The patio and showroom both build
+the mailbox from `assets/palace/items/mailbox.js`.
+
+The four angle thumbnails are rendered from the current model. An optional
+`sheet` in `./previews/` provides the same four square views in one horizontal
+strip when WebGL is unavailable. Use the preset order in `showroom/showroom.js`.
+
+With esbuild on PATH, `python3 tools/showroom.py` exports the self-contained HTML
+to Downloads. An output path and `--esbuild` executable can also be supplied.

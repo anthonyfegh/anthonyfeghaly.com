@@ -1,0 +1,298 @@
+import * as T from '../assets/palace/vendor/three.module.min.js';
+import { items } from './items.js';
+
+const $ = selector => document.querySelector(selector);
+const stage = $('.stage'), picker = $('#item-picker'), turn = $('.turn');
+const still = $('.static-frame'), help = $('#gesture-help');
+const views = [
+  { label: '¾ view', yaw: 0.52, pitch: 0.16 },
+  { label: 'Front', yaw: 0, pitch: 0 },
+  { label: 'Side', yaw: Math.PI / 2, pitch: 0 },
+  { label: 'Back', yaw: Math.PI, pitch: 0 }
+];
+const scene = new T.Scene(), camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
+const subject = new T.Group();
+const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+scene.add(subject, new T.HemisphereLight('#fff8e6', '#b7c2b5', 1.65));
+const key = new T.DirectionalLight('#fff3da', 2.15);
+key.position.set(-2.8, 5, 3.9);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.1, far: 14 });
+key.shadow.normalBias = 0.007;
+scene.add(key);
+const fill = new T.DirectionalLight('#d4e4ee', 0.65);
+fill.position.set(3, 2, -2);
+scene.add(fill);
+
+const floor = new T.Group();
+const shadow = new T.Mesh(new T.PlaneGeometry(20, 20), new T.ShadowMaterial({ color: '#59634f', opacity: 0.23 }));
+shadow.rotation.x = -Math.PI / 2;
+shadow.receiveShadow = true;
+floor.add(shadow);
+const grid = new T.GridHelper(12, 48, '#7b8c75', '#8e9b88');
+grid.material.transparent = true;
+grid.material.opacity = 0.15;
+grid.material.depthWrite = false;
+grid.position.y = -0.003;
+floor.add(grid);
+scene.add(floor);
+
+const canvas = document.createElement('canvas');
+canvas.setAttribute('aria-hidden', 'true');
+let renderer, interactive = false;
+try {
+  renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setClearColor(0, 0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  stage.append(canvas);
+  interactive = true;
+} catch {
+  // The saved camera views also work on machines without a WebGL context.
+}
+
+let item, model, targetY = 1, yaw, pitch, zoom = 1, view = 0;
+let spinning = false, previousTime = null, frame = 0;
+let thumbnails = [];
+const clamp = T.MathUtils.clamp;
+const buttons = views.map(({ label }, i) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'angle';
+  const thumb = document.createElement('span');
+  thumb.className = 'thumb';
+  thumb.setAttribute('aria-hidden', 'true');
+  button.append(thumb, label);
+  button.onclick = () => setView(i);
+  $('.contact-sheet').append(button);
+  return button;
+});
+
+function aim(angle, elevation, aspect, scale) {
+  const half = 1.13 / (Math.min(1, aspect) * scale);
+  Object.assign(camera, { left: -half * aspect, right: half * aspect, top: half, bottom: -half });
+  camera.updateProjectionMatrix();
+  const reach = 5 * Math.cos(elevation);
+  camera.position.set(reach * Math.sin(angle), targetY + 5 * Math.sin(elevation), reach * Math.cos(angle));
+  camera.lookAt(0, targetY, 0);
+  floor.visible = camera.position.y > 0.05;
+}
+
+function schedule() {
+  if (interactive && !frame && !document.hidden) frame = requestAnimationFrame(draw);
+}
+function draw(time) {
+  frame = 0;
+  if (!interactive || document.hidden) return;
+  if (spinning && previousTime !== null) yaw += Math.min(80, time - previousTime) * 0.00042;
+  previousTime = spinning ? time : null;
+  aim(yaw, pitch, stage.clientWidth / stage.clientHeight, zoom);
+  renderer.render(scene, camera);
+  if (spinning) schedule();
+}
+function resize() {
+  if (!interactive || !stage.clientHeight || !stage.clientWidth) return;
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+  schedule();
+}
+
+function previewViews() {
+  // All thumbnails come from this same model, lighting setup and camera.
+  renderer.setPixelRatio(1);
+  renderer.setSize(256, 256, false);
+  thumbnails = views.map(v => {
+    aim(v.yaw, v.pitch, 1, 1);
+    renderer.render(scene, camera);
+    return canvas.toDataURL('image/webp');
+  });
+  resize();
+}
+
+function picture(el, i) {
+  if (thumbnails[i]) {
+    el.style.backgroundImage = 'url("' + thumbnails[i] + '")';
+    el.style.backgroundSize = 'contain';
+    el.style.backgroundPosition = 'center';
+  } else if (item.sheet) {
+    el.style.backgroundImage = 'url("' + item.sheet + '")';
+    el.style.backgroundSize = '400% 100%';
+    el.style.backgroundPosition = (i * 100 / 3) + '% center';
+  } else {
+    el.style.removeProperty('background-image');
+  }
+  el.style.backgroundRepeat = 'no-repeat';
+}
+function sync() {
+  turn.setAttribute('aria-pressed', String(spinning));
+  $('.scale').textContent = Math.round(100 * zoom) + '%';
+  $('.less').disabled = !interactive || zoom <= 0.65;
+  $('.more').disabled = !interactive || zoom >= 2.8;
+  turn.disabled = !interactive;
+  for (const [i, button] of buttons.entries()) {
+    button.setAttribute('aria-pressed', String(view === i));
+    button.disabled = !interactive && !thumbnails[i] && !item.sheet;
+  }
+  if (!interactive) picture(still, view ?? 0);
+}
+function setView(i) {
+  view = i;
+  yaw = views[i].yaw;
+  pitch = views[i].pitch;
+  spinning = false;
+  previousTime = null;
+  sync();
+  schedule();
+}
+function setZoom(value) {
+  zoom = clamp(value, 0.65, 2.8);
+  sync();
+  schedule();
+}
+function orbit(dx, dy) {
+  view = null;
+  spinning = false;
+  previousTime = null;
+  yaw -= dx;
+  pitch = clamp(pitch + dy, -1.48, 1.48);
+  sync();
+  schedule();
+}
+
+function selectItem(next) {
+  if (item === next) return;
+  if (model) {
+    subject.remove(model);
+    model.traverse(node => { if (node.isMesh) node.geometry.dispose(); });
+  }
+  item = next;
+  picker.value = item.id;
+  document.title = item.name + ' · Item showroom';
+  $('#item-name').textContent = item.name;
+  $('.room').textContent = item.room;
+  $('.description').textContent = item.description || '';
+  $('.palette').hidden = !item.palette?.length;
+  const list = $('.palette ul');
+  list.replaceChildren();
+  for (const [name, color] of item.palette || []) {
+    const row = document.createElement('li'), swatch = document.createElement('span');
+    swatch.className = 'swatch';
+    swatch.style.backgroundColor = color;
+    row.title = color;
+    row.append(swatch, name);
+    list.append(row);
+  }
+  model = item.build(material);
+  const bounds = new T.Box3().setFromObject(model);
+  const center = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3());
+  const scale = 2 / (size.length() || 1);
+  model.position.sub(new T.Vector3(center.x, bounds.min.y, center.z));
+  subject.scale.setScalar(scale);
+  subject.add(model);
+  targetY = size.y * scale * 0.47;
+  thumbnails = [];
+  if (interactive) {
+    renderer.shadowMap.needsUpdate = true;
+    previewViews();
+  }
+  for (const [i, button] of buttons.entries()) picture(button.firstElementChild, i);
+  zoom = 1;
+  setView(0);
+  displayMode();
+}
+
+function displayMode() {
+  canvas.hidden = !interactive;
+  still.hidden = interactive;
+  stage.classList.toggle('static', !interactive);
+  stage.tabIndex = interactive ? 0 : -1;
+  stage.setAttribute('aria-label', interactive ? 'Rotate ' + item.name : item.name + ' camera views');
+  stage.setAttribute('aria-describedby', interactive ? 'gesture-help keyboard-help' : 'gesture-help');
+  help.textContent = interactive ? 'Drag to rotate. Scroll or pinch to zoom.'
+    : item.sheet || thumbnails.length ? 'Choose a saved camera view.' : 'Enable WebGL to inspect this model.';
+  $('.zoom').hidden = !interactive;
+  turn.hidden = !interactive;
+  $('.reset').hidden = !interactive;
+  $('.tools').hidden = !interactive;
+  sync();
+}
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  interactive = false;
+  spinning = false;
+  setView(view ?? 0);
+  displayMode();
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  interactive = true;
+  renderer.shadowMap.needsUpdate = true;
+  previewViews();
+  for (const [i, button] of buttons.entries()) picture(button.firstElementChild, i);
+  displayMode();
+});
+turn.onclick = () => {
+  spinning = !spinning;
+  if (spinning) view = null;
+  previousTime = null;
+  sync();
+  schedule();
+};
+$('.less').onclick = () => setZoom(zoom / 1.2);
+$('.more').onclick = () => setZoom(zoom * 1.2);
+$('.reset').onclick = () => { zoom = 1; setView(0); };
+
+const pointers = new Map();
+function separation() {
+  const [a, b] = pointers.values();
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+stage.addEventListener('pointerdown', e => {
+  if (!interactive || e.button !== 0 || pointers.size >= 2) return;
+  stage.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  spinning = false;
+  sync();
+});
+stage.addEventListener('pointermove', e => {
+  const last = pointers.get(e.pointerId);
+  if (!last || !interactive) return;
+  const before = pointers.size === 2 ? separation() : 0;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    if (before > 0) setZoom(zoom * separation() / before);
+  } else {
+    orbit((e.clientX - last.x) * 0.009, (e.clientY - last.y) * 0.009);
+  }
+});
+stage.addEventListener('lostpointercapture', e => pointers.delete(e.pointerId));
+stage.addEventListener('wheel', e => {
+  if (!interactive) return;
+  e.preventDefault();
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stage.clientHeight : 1;
+  setZoom(zoom * Math.exp(-e.deltaY * unit * 0.0015));
+}, { passive: false });
+stage.addEventListener('keydown', e => {
+  if (!interactive) return;
+  switch (e.key) {
+    case 'ArrowLeft': orbit(0.13, 0); break;
+    case 'ArrowRight': orbit(-0.13, 0); break;
+    case 'ArrowUp': orbit(0, 0.11); break;
+    case 'ArrowDown': orbit(0, -0.11); break;
+    case '+': case '=': setZoom(zoom * 1.2); break;
+    case '-': setZoom(zoom / 1.2); break;
+    case 'Home': zoom = 1; setView(0); break;
+    default: return;
+  }
+  e.preventDefault();
+});
+document.addEventListener('visibilitychange', () => { previousTime = null; schedule(); });
+new ResizeObserver(resize).observe(stage);
+for (const item of items) picker.add(new Option(item.name, item.id));
+function fromHash() {
+  selectItem(items.find(entry => entry.id === location.hash.slice(1)) || items[0]);
+}
+picker.onchange = () => { location.hash = picker.value; };
+window.addEventListener('hashchange', fromHash);
+fromHash();
