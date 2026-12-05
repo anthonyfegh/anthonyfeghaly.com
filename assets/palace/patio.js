@@ -11,7 +11,7 @@ const rugPosition = { x: 0, y: .164, z: 9.40 };
 export const patioTargets = {
   mailbox: { x: mailboxPosition.x, y: 1.06, z: mailboxPosition.z + 0.21, width: 0.82, height: 1.55 },
   forge: { x: forgePosition.x, y: 1.15, z: forgePosition.z, width: 1.36, height: 1.98 },
-  olivio: { ...rugPosition, width: rugSize.width + 2 * rugSize.fringe, height: .09, depth: rugSize.depth },
+  olivio: { ...rugPosition, width: rugSize.depth, height: .09, depth: rugSize.width + 2 * rugSize.fringe },
   door: { x: 0, y: 1.49, z: 2.26, width: 1.05, height: 2.08 }
 };
 

@@ -55,7 +55,7 @@ try {
   // The saved camera views also work on machines without a WebGL context.
 }
 
-let views = standardViews, focusX = 0, fitZoom = 0, maxZoom = 2.8;
+let views = standardViews, framing = standardViews[0], maxZoom = 2.8;
 let item, model, targetY = 1, yaw, pitch, zoom = 1, view = 0;
 let spinning = false, previousTime = null, frame = 0;
 let thumbnails = [];
@@ -80,15 +80,17 @@ const buttons = views.map(({ label }, i) => {
   return button;
 });
 
-function aim(angle, elevation, aspect, scale, x = focusX, fit = fitZoom) {
+function aim(angle, elevation, aspect, scale, preset = framing) {
+  const x = preset.focusX ?? 0, z = preset.focusZ ?? 0;
+  const fit = preset.fitWidth ? preset.zoom : 0;
   // The normalized model fits inside a unit sphere. Leave room for its
   // silhouette on a square contact sheet while allowing manual zoom beyond it.
   const half = Math.max(1.13 / Math.min(1, aspect), 1.06 * fit / aspect) / scale;
   Object.assign(camera, { left: -half * aspect, right: half * aspect, top: half, bottom: -half });
   camera.updateProjectionMatrix();
   const reach = 5 * Math.cos(elevation);
-  camera.position.set(x + reach * Math.sin(angle), targetY + 5 * Math.sin(elevation), reach * Math.cos(angle));
-  camera.lookAt(x, targetY, 0);
+  camera.position.set(x + reach * Math.sin(angle), targetY + 5 * Math.sin(elevation), z + reach * Math.cos(angle));
+  camera.lookAt(x, targetY, z);
   floor.visible = camera.position.y > 0.05;
 }
 
@@ -119,7 +121,7 @@ function previewViews() {
   renderer.setPixelRatio(1);
   renderer.setSize(256, 256, false);
   thumbnails = views.map(v => {
-    aim(v.yaw, v.pitch, 1, v.zoom ?? 1, v.focusX ?? 0, v.fitWidth ? v.zoom : 0);
+    aim(v.yaw, v.pitch, 1, v.zoom ?? 1, v);
     renderer.render(scene, camera);
     return canvas.toDataURL('image/webp');
   });
@@ -156,8 +158,7 @@ function setView(i) {
   view = i;
   yaw = views[i].yaw;
   pitch = views[i].pitch;
-  focusX = views[i].focusX ?? 0;
-  fitZoom = views[i].fitWidth ? views[i].zoom : 0;
+  framing = views[i];
   if (views[i].zoom) zoom = views[i].zoom;
   spinning = false;
   previousTime = null;

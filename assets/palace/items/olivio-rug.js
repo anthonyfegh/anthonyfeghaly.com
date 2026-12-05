@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import { seeded } from '../geometry.js';
+import logo from './olivio-logo.json' with { type: 'json' };
 
 export const rugSize = { width: 3.04, depth: 1.8, fringe: 0.16 };
 export const dyes = {
@@ -165,30 +166,18 @@ function loomChart() {
   medallion(0.85, dyes.pine);
   medallion(0.78, dyes.moss);
   medallion(0.7, dyes.ink);
-  // Rotate the complete embroidered mark together within the fixed medallion.
+  // The paths trace Anthony's supplied artwork. The loom runs crosswise to
+  // the patio, so turn the chart to read upright when approaching the door.
   pen.save();
   pen.translate(cx, cy);
   pen.rotate(Math.PI / 2);
-  pen.translate(-cx, -cy);
-  polygon(
-    [
-      [cx - 24, cy],
-      [cx - 12, cy - 20],
-      [cx + 12, cy - 20],
-      [cx + 24, cy],
-      [cx + 12, cy + 20],
-      [cx - 12, cy + 20]
-    ],
-    dyes.olive
-  );
-  pen.fillStyle = dyes.ivory;
-  pen.beginPath();
-  pen.ellipse(cx - 2, cy + 1, 12, 15, -0.245, 0, tau);
-  pen.fill();
-  pen.fillStyle = dyes.ember;
-  pen.beginPath();
-  pen.ellipse(cx + 7, cy - 8, 3.8, 5.6, 0.59, 0, tau);
-  pen.fill();
+  const stitchScale = 50 / logo.width;
+  pen.scale(stitchScale, stitchScale);
+  pen.translate(-logo.width / 2, -logo.height / 2);
+  for (const layer of logo.layers) {
+    pen.fillStyle = layer.fill;
+    pen.fill(new Path2D(layer.path));
+  }
   pen.restore();
   // Abrash: slight changes in dye strength follow whole passes of the weft.
   const img = pen.getImageData(0, 0, cols, rows),
@@ -477,13 +466,18 @@ export function makeOlivioRug(shared) {
   const seam = new T.BufferGeometry();
   seam.setAttribute('position', new T.Float32BufferAttribute(hem, 3));
   seam.computeVertexNormals();
-  root.add(
+  // Place the warp along the gate-to-door axis. The item root keeps the
+  // patio heading used by the shared overhead inspection camera.
+  const runner = new T.Group();
+  runner.rotation.y = Math.PI / 2;
+  runner.add(
     cloth,
     new T.Mesh(under, backing),
     new T.Mesh(seam, backing),
     bindings(shared),
     looseWool(shared, pixels)
   );
+  root.add(runner);
   let elapsed = 1.5,
     last;
   root.advance = (time, animate) => {

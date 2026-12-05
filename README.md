@@ -67,7 +67,7 @@ Both sides of the courtyard have space for exhibits. The mailbox opens
 Socials with GitHub and LinkedIn. Each profile asks for confirmation
 before leaving. Across the aisle, the IE Forge globe carries the catalog toy’s
 dotted map and eight raised routes from Madrid. Drag it to spin, or click it
-to inspect the project. The Olivio Labs rug lies across the entry paving.
+to inspect the project. The Olivio Labs rug runs lengthwise along the patio path to the front door.
 Its woven pattern carries a thread from the Olivio mark to a member and back.
 The door opens directly into the Bedroom. The patio layout
 and object bounds live in `assets/palace/patio.js`. The object buttons are
@@ -95,7 +95,7 @@ and moves to an available side when space above is tight. Leaving clears it.
 
 A desktop click moves closer from the current viewpoint and unfolds the item's
 menu at the same rate. An item can supply an `inspectionPitch` in degrees above the horizontal.
-The rug uses 72° so its long edge reads left to right and both fringes fit alongside the menu.
+The rug uses 72° to show the full runner and its gate-facing logo alongside the menu.
 The close button or an outside click immediately restores
 the starting viewpoint. On that first frame, the paper appears beside the item
 at its size from that distance and wipes shut over 160 milliseconds. The scene

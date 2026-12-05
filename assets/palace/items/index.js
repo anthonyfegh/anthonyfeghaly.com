@@ -54,8 +54,8 @@ export const items = [
     views: [
       { label: 'Oblique', yaw: 0, pitch: .98, zoom: 1.35, fitWidth: true },
       { label: 'Overhead', yaw: 0, pitch: 1.56, zoom: 1.25 },
-      { label: 'Weave', yaw: 0, pitch: .83, zoom: 8.6, focusX: .13 },
-      { label: 'Fringe', yaw: 0, pitch: .60, zoom: 3.8, focusX: -.75 }
+      { label: 'Weave', yaw: 0, pitch: .83, zoom: 8.6 },
+      { label: 'Fringe', yaw: 0, pitch: .60, zoom: 3.8, focusZ: .75 }
     ],
     sheet: './previews/olivio.webp'
   }
