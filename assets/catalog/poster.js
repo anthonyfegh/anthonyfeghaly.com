@@ -192,12 +192,11 @@ window.POSTER = K => {
     if (e > .08 && e < st(0) && Math.floor(k.s / 260) % 2 === 0) { x.fillStyle = ink(k); x.fillRect(g[0].x - S * .13, B - S * .74, S * .06, S * .86); }
   });
 
-  /* Multi-model systems: four copies of the word in four colours disagree, slightly apart and jittering, then merge into one */
+  /* Multi-model systems: four copies of the word in four colours pull away from it and disagree, jittering, then merge back into it */
   W.multimodel = () => A(3600, k => {
-    const { x, S, e } = k, m = bump(e, .16, .3), C = ['#10a37f', '#4285f4', '#d97757', '#9aa0a6']; if (m <= .002) return plain(k);
-    x.globalCompositeOperation = 'lighter';
-    C.forEach((c, j) => { const a = j * TAU / 4 + k.s / 1400; each(k, i => ({ f: c, dx: (Math.cos(a) * S * .07 + (rnd(i * 4 + j) - .5) * S * .05 * Math.sin(k.s / 170 + i + j)) * m, dy: (Math.sin(a) * S * .045 + (rnd(i * 4 + j + 99) - .5) * S * .04 * Math.cos(k.s / 150 + i)) * m, r: (rnd(i + j * 7) - .5) * .2 * m })); });
-    x.globalCompositeOperation = 'source-over';
+    const { S, e } = k, m = bump(e, .16, .3), C = ['#10a37f', '#4285f4', '#d97757', '#9aa0a6']; if (m <= .002) return plain(k);
+    C.forEach((c, j) => { const a = j * TAU / 4 + k.s / 1400; each(k, i => ({ f: c, a: m, dx: (Math.cos(a) * S * .07 + (rnd(i * 4 + j) - .5) * S * .05 * Math.sin(k.s / 170 + i + j)) * m, dy: (Math.sin(a) * S * .045 + (rnd(i * 4 + j + 99) - .5) * S * .04 * Math.cos(k.s / 150 + i)) * m, r: (rnd(i + j * 7) - .5) * .2 * m })); });
+    plain(k); // the word itself stays on top, in its own colour
   });
 
   /* Speech pipelines: the letters stretch tall and short with the levels of a voice */
