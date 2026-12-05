@@ -91,8 +91,9 @@ and moves to an available side when space above is tight. Leaving clears it.
 
 A desktop click moves closer from the current viewpoint and unfolds the item's
 menu at the same rate. The close button or an outside click immediately restores
-the starting viewpoint. The paper wipes shut in place over 160 milliseconds
-while the scene is already interactive. Reduced motion skips the wipe.
+the starting viewpoint. On that first frame, the paper appears beside the item
+at its size from that distance and wipes shut over 160 milliseconds. The scene
+is already interactive during the wipe. Reduced motion skips it.
 An entry can supply `menu.description` and `menu.links`; the default menu uses
 the item's description. The mailbox uses the postcard appearance and confirms
 before following a profile link. A model can optionally implement

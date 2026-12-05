@@ -5,7 +5,7 @@ dialog.item-inspection {
   background: transparent; color: #30392f;
 }
 .item-inspection::backdrop { background: transparent; }
-.inspect-paper.inspect-departing { position: fixed; z-index: 15; color: #30392f; }
+.inspect-exit-plane { position: absolute; inset: 0; z-index: 2; transform-origin: 0 0; pointer-events: none; color: #30392f; }
 .inspect-paper {
   position: absolute; box-sizing: border-box; margin: 0; padding: 14px 18px 12px;
   overflow: auto; overscroll-behavior: contain; transform-origin: left center;

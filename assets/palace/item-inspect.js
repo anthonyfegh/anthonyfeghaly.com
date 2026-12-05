@@ -14,6 +14,7 @@ function element(tag, className, text) {
 export function itemInspection(canvas, camera, redraw) {
   const closeUp = camera.clone(), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dialog = element('dialog', 'item-inspection');
+  const exitPlane = element('div', 'inspect-exit-plane');
   const panel = element('section', 'inspect-paper');
   const header = element('div', 'inspect-heading'), title = element('h2', 'inspect-title');
   const cross = element('button', 'inspect-close', '×');
@@ -25,7 +26,7 @@ export function itemInspection(canvas, camera, redraw) {
   dialog.append(panel);
   document.body.append(dialog);
 
-  let model = null, menu, origin, trigger, since = 0, departure = null;
+  let model = null, menu, origin, trigger, since = 0, departure = null, exitFrom = null;
   let moving = false;
   const bounds = new Box3(), measured = new Box3(), matrix = new Matrix4();
   function showContents() {
@@ -94,12 +95,15 @@ export function itemInspection(canvas, camera, redraw) {
     redraw();
   }
   function finishDeparture() {
-    if (!departure) return;
-    departure.onfinish = null;
-    departure.cancel();
+    if (!exitFrom) return;
+    if (departure) {
+      departure.onfinish = null;
+      departure.cancel();
+    }
     departure = null;
-    panel.classList.remove('inspect-departing');
+    exitFrom = null;
     dialog.append(panel);
+    exitPlane.remove();
     panel.inert = false;
   }
   function reset() {
@@ -114,17 +118,42 @@ export function itemInspection(canvas, camera, redraw) {
   }
   function close() {
     if (!model) return;
-    const opacity = Number(panel.style.opacity);
+    const animate = !calm.matches && Number(panel.style.opacity) > .01;
+    const rect = canvas.getBoundingClientRect();
+    const from = animate && projectPlane(closeUp, rect);
     reset();
     redraw();
-    if (calm.matches || opacity <= .01) return;
+    if (!from) return;
 
-    // Let the visible paper finish in place. The dialog has already released
-    // focus and the scene is interactive, even during this last sliver of paper.
+    // Preserve the last presented pose until the scene draws its first wide frame.
+    exitFrom = from;
     panel.inert = true;
     panel.style.pointerEvents = 'none';
-    panel.classList.add('inspect-departing');
-    document.body.append(panel);
+    exitPlane.style.transform = 'translate(' + -rect.left + 'px,' + -rect.top + 'px)';
+    exitPlane.append(panel);
+    canvas.after(exitPlane);
+  }
+  // Both cameras face the same direction. At the item's depth, the same sheet
+  // of paper therefore differs only in its projected position and pixel density.
+  function projectPlane(view, rect) {
+    const center = pivot.clone().applyMatrix4(view.matrixWorldInverse);
+    const depth = view.isPerspectiveCamera ? -center.z : 1;
+    const pixelsPerUnit = rect.height * view.projectionMatrix.elements[5] / (2 * depth);
+    center.applyMatrix4(view.projectionMatrix);
+    return {
+      x: rect.left + (1 + center.x) * rect.width / 2,
+      y: rect.top + (1 - center.y) * rect.height / 2,
+      pixelsPerUnit
+    };
+  }
+  function drawDeparture() {
+    const rect = canvas.getBoundingClientRect(), home = projectPlane(camera, rect);
+    const scale = home.pixelsPerUnit / exitFrom.pixelsPerUnit;
+    const x = home.x - rect.left - scale * exitFrom.x;
+    const y = home.y - rect.top - scale * exitFrom.y;
+    exitPlane.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+    if (departure) return;
+    const opacity = Number(panel.style.opacity);
     departure = panel.animate([
       { clipPath: 'inset(-32px -32px -40px)', opacity },
       { clipPath: 'inset(46% 0)', opacity: opacity * .65, offset: .72 },
@@ -144,7 +173,10 @@ export function itemInspection(canvas, camera, redraw) {
 
   const pivot = new Vector3(), local = new Vector3(), ndc = new Vector3(), desired = new Vector3();
   function frame(time) {
-    if (!model) return camera;
+    if (!model) {
+      if (exitFrom) drawDeparture();
+      return camera;
+    }
     const raw = calm.matches ? 1 : clamp((time - since) / duration, 0, 1);
     moving = raw < 1;
     const p = smoothstep(raw, 0, 1);
