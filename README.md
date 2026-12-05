@@ -53,9 +53,14 @@ below is one of its rooms.
   `--f` text, `--k` and `--kf` for the button). If its toy should move here too, copy `TOY.<id>` from `assets/home.js`
   into `catalog.js`, with any markup it needs inside `.toy`. The toys in `catalog.js` are copies: change them in
   `home.js` first.
+- **Find me:** the socials as two big stickers, GitHub as a round one and LinkedIn as a square one, in their own
+  colours. They drop in the first time you scroll to them; you can pick one up and throw it, and they bounce off the
+  walls and each other. A circle rolls and rocks back upright, a square tips onto a side. A tap opens the profile, but
+  a throw or a long press doesn't. With reduced motion they just stand there. To add one, copy an `<a class="stk">` in
+  `.pit` and give it its own class and colours in `catalog.css`; add the class to the `sq` test in `catalog.js` if it's
+  square.
 - **The rest of the site:** one big word per part, drawn by `words.js` the way `assets/titles.js` draws the wall's
-  category titles, each moving like what is behind it. About (the first room: what I'm doing now, what I'm listening
-  to, hobbies) has a spinning record for its o. Projects (the wall, `/#catalog`) changes letters through the projects'
+  category titles, each moving like what is behind it. Projects (the wall, `/#catalog`) changes letters through the projects'
   looks. People have eyes. Resumé types itself. Skills is built from blocks. Music keeps time. Only Projects has a page
   so far; the others say "Soon". When a page is ready, turn its `<div class="room">` into `<a class="room" href="…">`,
   replace "Soon" with a line about it, and turn its `<span class="soon">` in the strip into a link.

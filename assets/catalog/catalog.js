@@ -80,6 +80,51 @@ const words = window.WORDS ? $$('.w').map(WORDS({ board, mix, clamp, TAU, calm, 
 const io = new IntersectionObserver(es => es.forEach(e => { const k = words.find(q => q.el === e.target); k.see = e.isIntersecting; if (!k.see) k.on = false; }));
 words.forEach(k => io.observe(k.el));
 
+/* find me: the socials are stickers. They drop in the first time you get here, you can pick one up and throw it, and a tap opens the profile. */
+const pit = $('.pit'), ST = pit ? $$('.stk', pit).map((el, i) => ({ el, i, x: 0, y: 0, vx: 0, vy: 0, a: (i % 2 ? 7 : -6) * Math.PI / 180, va: 0, r: 0, sq: el.classList.contains('li'), held: null, dragged: false })) : [];
+let pw = 0, ph = 0, awake = false, dropped = false, last = 0;
+const ext = s => s.r * (s.sq ? .64 * (Math.abs(Math.cos(s.a)) + Math.abs(Math.sin(s.a))) + .42 : 1.06); // how far a sticker reaches from its middle, white edge included: a tilted square reaches further
+const lay = drop => { pw = pit.clientWidth; ph = pit.clientHeight; ST.forEach(s => { s.r = s.el.offsetWidth / 2; s.x = pw * (s.i + 1) / (ST.length + 1) + (s.i % 2 ? 1 : -1) * pw * .06; s.y = drop ? -s.r * (1.6 + s.i * 1.5) : ph - ext(s); s.vx = drop ? (s.i % 2 ? -90 : 110) : 0; s.vy = 0; s.va = 0; s.held = null; }); };
+const show = () => ST.forEach(s => s.el.style.transform = `translate(${s.x - s.r}px,${s.y - s.r}px) rotate(${s.a}rad)`);
+const fit = () => { const w = pit.clientWidth, h = pit.clientHeight; if (w === pw && h === ph) return; pw = w; ph = h; ST.forEach(s => { s.r = s.el.offsetWidth / 2; s.x = clamp(s.x, s.r, pw - s.r); s.y = Math.min(s.y, ph - ext(s)); }); awake = true; };
+function step(dt) {
+  fit(); let still = true;
+  for (const s of ST) {
+    if (s.held) { still = false; continue; }
+    s.vy += 2600 * dt; s.x += s.vx * dt; s.y += s.vy * dt; const R = ext(s);
+    if (s.y + R > ph) { s.y = ph - R; s.vy = Math.abs(s.vy) < 90 ? 0 : -s.vy * .48; s.vx *= Math.pow(s.sq ? .05 : .18, dt);
+      if (s.sq) { const f = Math.round(s.a / (Math.PI / 2)) * Math.PI / 2; s.va = mix(s.va, (f - s.a) * 9 + s.vx / s.r * .4, .3); } else s.va = mix(s.va, s.vx / s.r - Math.sin(s.a) * 2.6, .25); } // a circle rolls, then rocks back upright like a roly-poly; a square tips onto a side
+    else s.va *= Math.pow(.6, dt);
+    if (s.x - R < 0) { s.x = R; s.vx = Math.abs(s.vx) * .6; } if (s.x + R > pw) { s.x = pw - R; s.vx = -Math.abs(s.vx) * .6; }
+    if (s.y - R < 0 && dropped && s.vy < 0 && s.landed) { s.y = R; s.vy = -s.vy * .5; } if (s.y + R >= ph - .5) s.landed = true;
+    s.a += s.va * dt; if (Math.abs(s.vx) > 4 || Math.abs(s.vy) > 4 || Math.abs(s.va) > .02 || s.y + R < ph - 1) still = false;
+  }
+  for (let i = 0; i < ST.length; i++) for (let j = i + 1; j < ST.length; j++) { // stickers bump into each other
+    const p = ST[i], q = ST[j], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, m = p.r + q.r; if (d >= m) continue;
+    const nx = dx / d, ny = dy / d, o = (m - d) / (p.held || q.held ? 1 : 2), u = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+    if (!p.held) { p.x -= nx * o; p.y -= ny * o; } if (!q.held) { q.x += nx * o; q.y += ny * o; }
+    if (u < 0) { const J = -u * .8; if (!p.held) { p.vx -= nx * J; p.vy -= ny * J; } if (!q.held) { q.vx += nx * J; q.vy += ny * J; } }
+  }
+  show(); if (still) awake = false;
+}
+if (pit) {
+  if (calm) { pit.classList.add('still'); ST.forEach(s => { if (s.sq) s.a = 0; }); } // standing still, a square sits flat on its side
+  lay(false); show();
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !dropped && !calm) { dropped = true; lay(true); awake = true; } }, { threshold: .35 }).observe(pit);
+  addEventListener('resize', () => { if (calm) { lay(false); show(); } else awake = true; });
+  ST.forEach(s => {
+    const at = e => { const r = pit.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, performance.now()]; };
+    s.el.addEventListener('pointerdown', e => { if (calm || e.button) return; const [x, y, t] = at(e); s.held = { id: e.pointerId, ox: x - s.x, oy: y - s.y, sx: x, sy: y, t0: t, lx: x, ly: y, lt: t }; s.dragged = false; s.vx = s.vy = 0; s.el.setPointerCapture(e.pointerId); awake = true; });
+    s.el.addEventListener('pointermove', e => { const h = s.held; if (!h || h.id !== e.pointerId) return; const [x, y, t] = at(e), dt = Math.max(8, t - h.lt) / 1000;
+      s.vx = mix(s.vx, (x - h.lx) / dt, .5); s.vy = mix(s.vy, (y - h.ly) / dt, .5); h.lx = x; h.ly = y; h.lt = t; if (Math.hypot(x - h.sx, y - h.sy) > 8) s.dragged = true;
+      s.x = clamp(x - h.ox, s.r, pw - s.r); s.y = clamp(y - h.oy, ext(s), ph - ext(s)); s.a += s.vx * dt / s.r * .25; show(); });
+    const drop = e => { const h = s.held; if (!h || h.id !== e.pointerId) return; if (performance.now() - h.t0 > 450) s.dragged = true; if (performance.now() - h.lt > 80) s.vx = s.vy = 0; s.vx = clamp(s.vx, -3000, 3000); s.vy = clamp(s.vy, -3000, 3000); s.held = null; s.landed = false; awake = true; };
+    s.el.addEventListener('pointerup', drop); s.el.addEventListener('pointercancel', drop);
+    s.el.addEventListener('click', e => { if (s.dragged) { e.preventDefault(); s.dragged = false; } }); // a throw is not a visit
+    s.el.addEventListener('focus', () => { if (!calm && dropped && !s.held) { s.vy = -700; s.landed = false; awake = true; } }); // a little hop when the keyboard lands on one
+  });
+}
+
 /* one loop: the toys and words on screen move, and on a phone the favorite nearest the middle of the screen wears its border */
 function frame(t) {
   let near = 1e9, best = null;
@@ -89,6 +134,7 @@ function frame(t) {
     if (touch.matches && k.see) { const r = k.a.getBoundingClientRect(), q = Math.abs((r.top + r.bottom) / 2 - innerHeight * .5); if (q < near) { near = q; best = k; } }
   }
   if (touch.matches && best !== hot && performance.now() - swap > 500) { hot = best; swap = performance.now(); }
+  if (awake) step(Math.min(.033, (t - (last || t)) / 1000)); last = t;
   for (const k of words) { if (!k.see) continue; const r = k.el.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top, you: t - moved < 3500 }; p.in = p.y >= 0 && p.y <= r.height; k.draw(t, p); }
   requestAnimationFrame(frame);
 }

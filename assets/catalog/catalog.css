@@ -92,6 +92,20 @@ header{height:74vh;height:74svh;min-height:380px;display:flex;flex-direction:col
 #forge .say{letter-spacing:-.035em}
 #forge .open{border-radius:999px}#forge .open:hover{background:#ffc53d}
 
+/* find me: the socials as stickers you can throw (catalog.js moves them). Each keeps its platform's colours, with a white die-cut edge. */
+.find{padding-top:clamp(48px,7vw,110px)}
+.find h2{font-size:clamp(17px,1.4vw,22px);font-weight:700;letter-spacing:-.02em;padding:0 var(--pad)}
+.hint{font-size:clamp(14px,1.05vw,16px);opacity:.6;padding:4px var(--pad) 0}
+.pit{--d:clamp(160px,21vw,320px);position:relative;display:flex;align-items:flex-end;justify-content:center;gap:8vw;padding-bottom:calc(var(--d)*.04);height:clamp(340px,56vh,560px);overflow:hidden;border-bottom:3px solid #fff;margin:0 var(--pad)}
+.stk{position:relative;flex:none;width:var(--d);height:var(--d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7em;text-align:center;text-decoration:none;color:#fff;font-size:calc(var(--d)*.068);font-weight:700;line-height:1.1;letter-spacing:-.02em;box-shadow:0 0 0 calc(var(--d)*.028) #fff,0 calc(var(--d)*.06) calc(var(--d)*.14) rgba(0,0,0,.55);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
+.js .stk{position:absolute;left:0;top:0;will-change:transform;transform:translate(-999px,0)}
+.stk:active{cursor:grabbing}
+.stk svg{width:38%;height:auto;fill:currentColor;flex:none}
+.stk:focus-visible{outline:4px solid #fff;outline-offset:calc(var(--d)*.06)}
+.gh{border-radius:50%;background:#0d1117}
+.li{border-radius:18%;background:#0A66C2}.li svg{width:34%}
+.still .stk{cursor:pointer}
+
 /* the rest of the site: one big moving word each (words.js draws them, the same way the wall draws its category titles) */
 .rooms{padding:clamp(40px,6vw,90px) 0 clamp(30px,5vw,70px)}
 .room{position:relative;display:block;text-decoration:none;color:#fff}
@@ -111,5 +125,6 @@ a.room:focus-visible{outline-offset:-8px}
   .toy{height:60vh;height:60svh;min-height:360px}
   .say{font-size:clamp(28px,8.4vw,38px)}
   .w{font-size:19.4vw}
+  .pit{--d:150px;height:380px}
   .note{position:static;max-width:none;text-align:left;font-size:14px;padding:0 var(--pad) 26px;margin-top:-.1em}
 }

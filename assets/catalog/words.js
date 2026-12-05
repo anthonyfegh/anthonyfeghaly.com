@@ -8,24 +8,6 @@ window.WORDS = K => {
   const near = (k, p) => { if (!p.you || !p.in) return -1; let b = -1, d = 1e9; k.g.forEach((q, i) => { const e = Math.abs(p.x - ink(k, i)); if (e < d) { d = e; b = i; } }); return d < k.S * .45 ? b : -1; };
   const back = v => 1 + 2.7 * Math.pow(v - 1, 3) + 1.7 * Math.pow(v - 1, 2); // overshoots a little, then settles
 
-  /* About: what's in the first room. The o is the record that's playing; put your pointer on it and scratch. */
-  W.about = () => {
-    let a = 0, v = 0, px = null, last = 0;
-    return (k, t, p) => {
-      const { x, S, B } = k, dt = Math.min(.05, (t - (last || t)) / 1000), o = k.g.findIndex(q => q.c === 'o'), r = S * .29, cx = ink(k, o), cy = B - S * .275; last = t;
-      let want = TAU * 33.3 / 60; const on = p.you && Math.hypot(p.x - cx, p.y - cy) < r * 1.5;
-      if (on && px !== null && dt > 0) want += clamp((p.x - px) / dt / r, -50, 50); px = on ? p.x : null;
-      v = calm ? 0 : mix(v, want, on ? .5 : .06); a += v * dt;
-      x.font = type(S); x.fillStyle = '#fff'; k.g.forEach((q, i) => { if (i !== o) x.fillText(q.c, q.x, B); });
-      disc(x, cx, cy, r, '#fff'); disc(x, cx, cy, r * .9, '#0d0d0d');
-      x.save(); x.translate(cx, cy); x.rotate(a); x.lineWidth = Math.max(.7, r * .014); x.strokeStyle = 'rgba(255,255,255,.2)';
-      for (let g = .46, n = 0; g < .86; g += .055, n++) { x.beginPath(); x.arc(0, 0, r * g, n * 1.3, n * 1.3 + TAU - .5); x.stroke(); } // the grooves, with the gaps between songs
-      disc(x, 0, 0, r * .37, '#e0608a'); x.fillStyle = '#fff'; x.fillRect(r * .1, -r * .035, r * .2, r * .07); disc(x, 0, 0, r * .045, '#0d0d0d'); x.restore();
-      x.save(); x.beginPath(); x.arc(cx, cy, r * .9, 0, TAU); x.clip(); x.fillStyle = 'rgba(255,255,255,.09)'; // the light on it stays where it is
-      for (const s of [0, Math.PI]) { x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, r, s - 2.4, s - 2.05); x.fill(); } x.restore();
-    };
-  };
-
   /* Projects: every letter wears one project at a time, like the letters of the name, and changes in a wave. Under your pointer they keep changing. */
   W.projects = () => {
     const LOOK = [
