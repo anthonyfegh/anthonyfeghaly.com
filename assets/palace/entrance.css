@@ -130,13 +130,13 @@ html[data-experience='catalog'] .mode-symbol::before {
   border-radius: 100%;
   background: currentColor;
 }
-html[data-experience='catalog'] .strip {
+html:is([data-experience='catalog'], [data-blink]) .strip {
   min-height: 68px;
   padding-right: calc(max(16px, env(safe-area-inset-right)) + 142px);
 }
 @media (max-width: 650px) {
-  html[data-experience='catalog'] .strip { padding: 16px; row-gap: 9px; }
-  html[data-experience='catalog'] .strip p { width: 100%; padding-right: 134px; min-height: 36px; }
+  html:is([data-experience='catalog'], [data-blink]) .strip { padding: 16px; row-gap: 9px; }
+  html:is([data-experience='catalog'], [data-blink]) .strip p { width: 100%; padding-right: 134px; min-height: 36px; }
 }
 .mode-curtain {
   position: fixed;
@@ -211,7 +211,7 @@ html[data-experience='palace'] body {
   position: fixed;
   inset: 0;
 }
-html[data-experience='palace'] :is(#catalog, #wall),
+html[data-experience='palace']:not([data-blink]) :is(#catalog, #wall),
 html[data-experience='catalog'] #palace,
 html:not([data-experience]) #palace {
   display: none;
@@ -222,6 +222,20 @@ html[data-experience='palace'] #palace {
   overflow: clip;
   touch-action: pinch-zoom;
   outline: 0;
+}
+/* Keep the outgoing page in place while the visitor refocuses on the room. */
+html[data-blink][data-experience='palace'] body {
+  top: var(--blink-top);
+  bottom: auto;
+  width: var(--blink-width);
+}
+html[data-blink] #palace {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  opacity: var(--room-opacity, 0);
+  -webkit-mask-image: radial-gradient(ellipse 104% var(--room-aperture, 1%) at 50% 55.5%, black 69%, transparent);
+  mask-image: radial-gradient(ellipse 104% var(--room-aperture, 1%) at 50% 55.5%, black 69%, transparent);
 }
 .room-marks {
   position: absolute;

@@ -46,22 +46,63 @@ function dissolve(ctx, source) {
   };
 }
 
+function smooth(x) {
+  x = Math.max(0, Math.min(1, x));
+  return x * x * (3 - 2 * x);
+}
+
 function eyelids(ctx, w, h) {
-  return (t) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#181814';
-    ctx.fillRect(0, 0, w, h);
-    const open = t * t * (3 - 2 * t);
-    const middle = h * 0.5, corner = w * (0.03 - 0.77 * open);
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath();
-    ctx.moveTo(corner, middle);
-    ctx.quadraticCurveTo(w * 0.48, middle - h * 1.72 * open, w - corner, middle);
-    ctx.quadraticCurveTo(w * 0.52, middle + h * 1.52 * open, corner, middle);
-    ctx.closePath();
-    ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-  };
+  const page = document.documentElement;
+  const room = document.querySelector('#palace');
+  // Pin the real Catalog at the coordinates it occupied on the click. The
+  // room can render above it without rearranging the wall or its canvases.
+  page.style.setProperty('--blink-top', -window.scrollY + 'px');
+  page.style.setProperty('--blink-width', page.clientWidth + 'px');
+  page.setAttribute('data-blink', '');
+  const panels = [room, document.querySelector('#catalog'), document.querySelector('#wall')].filter(el => !el.inert);
+  for (const panel of panels) panel.inert = true;
+
+  // This is a soft shadow in the visitor's peripheral vision. A small raster
+  // scales smoothly and leaves the actual page detail at native resolution.
+  const shadow = ctx.createImageData(w, h);
+  for (let i = 0; i < shadow.data.length; i += 4) {
+    shadow.data[i] = 27;
+    shadow.data[i + 1] = 23;
+    shadow.data[i + 2] = 22;
+  }
+  function draw(t) {
+    const opening = Math.max(0, (t - 0.24) / 0.76);
+    const aperture = t < 0.24 ? 1 - smooth(t / 0.24) : smooth(opening / 0.89);
+    const feather = 0.055 + 0.035 * aperture;
+    for (let x = 0; x < w; x++) {
+      const across = (2 * x + 1) / w - 1;
+      const seam = 0.555 + 0.012 * across;
+      const curve = 1 - 0.25 * across * across;
+      // The upper lid travels further. The two edges soften and almost meet.
+      const upper = seam - (0.008 + 0.85 * aperture) * curve;
+      const lower = seam + (0.012 + 0.73 * aperture) * curve;
+      for (let y = 0, i = 4 * x + 3; y < h; y++, i += 4 * w) {
+        const v = (y + 0.5) / h;
+        const top = smooth(0.5 + (upper - v) / feather) * (0.64 - 0.17 * v);
+        const bottom = smooth(0.5 + (v - lower) / feather) * (0.33 + 0.25 * v);
+        shadow.data[i] = 255 * (top + bottom);
+      }
+    }
+    ctx.putImageData(shadow, 0, 0);
+    room.style.setProperty('--room-opacity', smooth(opening / 0.66));
+    room.style.setProperty('--room-aperture', (1 + 117 * (opening ? aperture : 0)) + '%');
+    const blur = t < 0.24 ? 1 - aperture : 1 - smooth(opening / 0.87);
+    ctx.canvas.style.backdropFilter = ctx.canvas.style.webkitBackdropFilter = 'blur(' + (2.4 * blur) + 'px)';
+  }
+  function release() {
+    page.removeAttribute('data-blink');
+    page.style.removeProperty('--blink-top');
+    page.style.removeProperty('--blink-width');
+    room.style.removeProperty('--room-opacity');
+    room.style.removeProperty('--room-aperture');
+    for (const panel of panels) panel.inert = false;
+  }
+  return { draw, release };
 }
 
 let stopCurtain;
@@ -72,20 +113,21 @@ export function cancelTransition() {
 export function changeExperience(toCatalog, snapshot, navigate, reducedMotion) {
   cancelTransition();
   if (reducedMotion) return navigate();
-  const scale = Math.min(1.5, devicePixelRatio || 1, 1500 / Math.max(innerWidth, innerHeight));
+  const longestSide = toCatalog ? 1500 : 360;
+  const scale = Math.min(1.5, devicePixelRatio || 1, longestSide / Math.max(innerWidth, innerHeight));
   const w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
   const curtain = surface(w, h);
   curtain.className = 'mode-curtain';
   curtain.setAttribute('aria-hidden', 'true');
   const ctx = curtain.getContext('2d');
   if (!ctx) return navigate();
-  let draw;
+  let draw, release;
   if (toCatalog) {
     const source = surface(w, h);
     if (!snapshot(source.getContext('2d'), w, h)) return navigate();
     draw = dissolve(ctx, source);
   } else {
-    draw = eyelids(ctx, w, h);
+    ({ draw, release } = eyelids(ctx, w, h));
   }
   draw(0);
   document.body.append(curtain);
@@ -93,6 +135,7 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion) {
   stopCurtain = () => {
     cancelAnimationFrame(frame);
     curtain.remove();
+    release?.();
     stopCurtain = null;
   };
   navigate();

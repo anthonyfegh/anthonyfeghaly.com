@@ -228,17 +228,18 @@ if (here()) open(here(), true, true); document.documentElement.classList.remove(
 /* ---------- one loop for everything on screen ---------- */
 let swap = 0, wallFrame = 0;
 function wakeWall() {
-  if (!wallFrame && wall.clientWidth) wallFrame = requestAnimationFrame(frame);
+  if (!wallFrame && !wall.inert && wall.clientWidth) wallFrame = requestAnimationFrame(frame);
 }
 function frame(t) {
   wallFrame = 0;
-  if (!wall.clientWidth) return;
+  if (wall.inert || !wall.clientWidth) return;
   wander(t); let near = 1e9, best = null;
   for (const id in tiles) { const k = tiles[id]; if (cur ? cur !== id : !k.see) continue; const r = k.toy.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top }; p.in = p.x >= 0 && p.y >= 0 && p.x <= r.width && p.y <= r.height; if (r.width) k.draw(t, p); if (cur !== id) border(k, t, p); if (noHover.matches && !cur) { const d = Math.abs((r.top + r.bottom) / 2 - innerHeight * .46) + Math.abs((r.left + r.right) / 2 - innerWidth / 2) * .2; if (d < near) { near = d; best = id; } } }
   if (!cur) heads.forEach(k => { if (!k.see) return; const r = k.el.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top, you: t - lastMove < 3500 }; p.in = p.y >= 0 && p.y <= r.height; k.draw(t, p); });
   if (noHover.matches && !cur && best !== hot && performance.now() - swap > 500) { hot = best; swap = performance.now(); }
   wallFrame = requestAnimationFrame(frame);
 }
+new MutationObserver(wakeWall).observe(wall, { attributes: true, attributeFilter: ['inert'] });
 new ResizeObserver(() => { size(); wakeWall(); }).observe(wall);
 wakeWall();
 })();
