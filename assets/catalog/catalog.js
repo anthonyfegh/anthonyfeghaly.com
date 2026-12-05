@@ -1,41 +1,76 @@
-// The catalog's landing page: shutters, a little parallax, the Olivio ring, the IE Forge globe, the record player's clock.
+// The landing page: two live projects, with the same toys and borders as on the wall. Tap one to open its page.
 (() => {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(hover: hover) and (pointer: fine)').matches, $ = s => document.querySelector(s);
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
+const board = el => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.setAttribute('aria-hidden', 'true'); el.prepend(c); let w = 0, h = 0, d = 0; return { c, x, fit(keep) { const D = Math.min(2, devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight; if (W !== w || H !== h || D !== d) { w = W; h = H; d = D; c.width = W * D; c.height = H * D; } x.setTransform(D, 0, 0, D, 0, 0); if (!keep) x.clearRect(0, 0, w, h); return [w, h]; } }; };
+const disc = (x, a, b, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(a, b, Math.max(0, r), 0, TAU); x.fill(); };
 
-  // the shutters open once the page is there; a click closes or opens them again
-  const win = $('.win'), svg = win.querySelector('svg');
-  const set = open => { win.classList.toggle('open', open); win.setAttribute('aria-pressed', String(!open)); win.setAttribute('aria-label', open ? 'Close the shutters' : 'Open the shutters'); };
-  requestAnimationFrame(() => requestAnimationFrame(() => { document.body.classList.add('ready'); setTimeout(() => set(true), calm ? 0 : 250); }));
-  win.addEventListener('click', () => set(!win.classList.contains('open')));
+/* the toys, copied from home.js as they are: change them there first */
+const TOY = {};
+TOY.olivio = el => {
+  const b = board(el), card = $('.omsg', el), who = $('.owho', el), why = $('.owhy', el), tx = $('.otx', el), send = $('.osend', el), risk = $('.orisk', el), back = $('.oback', el);
+  const PPL = [['Lucía', 'Hasn\'t booked in 14 days', 'Hi Lucía! Your Tuesday 7pm spot misses you. Shall I keep it for you this week?', 'Booked for Tuesday'], ['Marco', 'Stopped two classes short of 100', 'Marco, you\'re two classes away from your hundredth. Shall we finish it this week?', 'He\'s at 99'], ['Inés', 'Her usual class moved', 'Inés, your coach now teaches at 8am on Thursdays. Want me to save you a place?', 'Back on Thursday'], ['Tom', 'Used to come three times a week', 'Tom, it\'s been 18 days. Come back for one class, and bring a friend.', 'He brought a friend'], ['Clara', 'Her trial ended yesterday', 'Clara, how was your first week? Your coach thinks you\'re a natural.', 'She joined']];
+  const N = Array.from({ length: 46 }, (_, i) => ({ a: i * 2.399, r: .32 + .62 * Math.sqrt((i + 1) / 46), d: 0, s: 'in', n: null, lit: 0 })); let q = 0, next = 900, cur = null, shown = 0, won = 0, fly = null, over = false;
+  const deliver = () => { if (!cur || card.classList.contains('sent') || fly) return; tx.textContent = cur.n[2]; card.classList.add('sent'); send.textContent = 'Sent ✓✓'; fly = { t: performance.now(), m: cur }; };
+  send.onclick = deliver; el.addEventListener('pointerenter', () => over = true); el.addEventListener('pointerleave', () => over = false);
+  return (t, p) => { const [w, h] = b.fit(), x = b.x, wide = w / h > 1.25, cx = wide ? w * .29 : w / 2, cy = wide ? h * .55 : h * .36, R = wide ? Math.min(w * .23, h * .34) : Math.min(w * .34, h * .22), sp = calm ? 0 : t / 26000;
+    const away = N.filter(m => m.s === 'away'); if (t > next && away.length < 3 && !calm || (calm && !away.length && !cur)) { const c = N.filter(m => m.s === 'in' && !m.lit && m.r > .5); const m = c[Math.floor(Math.random() * c.length)]; if (m) { m.s = 'away'; m.n = PPL[q++ % PPL.length]; next = t + 5200; } }
+    if (!cur) { const m = N.find(m => m.s === 'away' && (m.d > .6 || calm)); if (m) { cur = m; shown = t; card.classList.remove('sent'); send.textContent = 'Send'; who.textContent = m.n[0]; why.textContent = m.n[1]; tx.textContent = ''; card.classList.add('on'); } }
+    if (cur && !fly && !card.classList.contains('sent')) { const k = calm ? 999 : Math.floor((t - shown - 350) / 22); if (k > 0 && tx.textContent.length < cur.n[2].length) tx.textContent = cur.n[2].slice(0, k); if (!over && !calm && t - shown > 6800) { send.classList.add('hit'); setTimeout(() => send.classList.remove('hit'), 160); deliver(); } }
+    const txt = away.length + ' slipping away', bk = won + ' back'; if (risk.textContent !== txt) risk.textContent = txt; if (back.textContent !== bk) back.textContent = bk;
+    x.strokeStyle = '#e3e8cf'; x.lineWidth = 1.5; [.55, 1].forEach(k => { x.beginPath(); x.arc(cx, cy, R * k, 0, TAU); x.stroke(); });
+    const P = m => { const an = m.a + sp * (1.3 - m.r), r = R * (m.r + m.d * (wide ? .62 : .5)); const X = cx + Math.cos(an) * r, Y = cy + Math.sin(an) * r, e = m.d; return [mix(X, clamp(X, w * .05, wide ? w * .535 : w * .95), e), mix(Y, clamp(Y, h * (wide ? .2 : .15), wide ? h * .86 : h * .6), e)]; }, dot = clamp(R * .048, 4, 11), hx = R * .17;
+    N.forEach(m => { m.d = mix(m.d, m.s === 'away' ? 1 : 0, calm ? 1 : m.s === 'away' ? .012 : .045); m.lit = Math.max(0, m.lit - .004); const [X, Y] = P(m); if (m.d > .04) { x.setLineDash([3, 6]); x.strokeStyle = m.s === 'away' ? '#EF5A24' : '#9DB817'; x.globalAlpha = .75; x.lineWidth = 1.5; x.beginPath(); x.moveTo(cx, cy); x.lineTo(X, Y); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; } });
+    N.forEach(m => { const [X, Y] = P(m), o = m.s === 'away' ? clamp(m.d * 1.6, 0, 1) : 0; if (m === cur && !calm) { x.strokeStyle = '#EF5A24'; x.globalAlpha = 1 - (t / 1300 % 1); x.lineWidth = 2; x.beginPath(); x.arc(X, Y, dot * (1.4 + 2.2 * (t / 1300 % 1)), 0, TAU); x.stroke(); x.globalAlpha = 1; } disc(x, X, Y, dot * (1 + m.lit * .9 + o * .5), o ? `rgb(${mix(157, 239, o)},${mix(184, 90, o)},${mix(23, 36, o)})` : m.lit ? '#7fa00a' : '#b9cb62'); if (m.s === 'away' && m.d > .35 || m.lit > .25) { x.font = `600 ${clamp(R * .085, 12, 19)}px Poppins,sans-serif`; x.textAlign = 'center'; x.fillStyle = m.lit ? '#556E0C' : '#b03a10'; x.fillText(m.lit ? m.n[3] : m.n[0], clamp(X, 60, w - 60), Y - dot * 2.6); } });
+    x.fillStyle = x.strokeStyle = '#A6BE39'; x.lineJoin = 'round'; x.lineWidth = hx * .5; x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(cx + Math.cos(i * Math.PI / 3) * hx, cy + Math.sin(i * Math.PI / 3) * hx * .98); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(cx - hx * .06, cy + hx * .06, hx * .56, hx * .7, -.24, 0, TAU); x.fill(); x.fillStyle = '#F1502F'; x.beginPath(); x.ellipse(cx + hx * .33, cy - hx * .4, hx * .16, hx * .25, .6, 0, TAU); x.fill();
+    if (fly) { const k = clamp((t - fly.t) / 900, 0, 1), [X, Y] = P(fly.m), e = k * k * (3 - 2 * k); x.fillStyle = '#5F6E12'; const bx = mix(cx, X, e), by = mix(cy, Y, e) - Math.sin(k * Math.PI) * R * .25, s = dot * 1.9; x.beginPath(); x.roundRect(bx - s, by - s * .75, s * 2, s * 1.5, s * .5); x.fill(); x.beginPath(); x.moveTo(bx - s * .5, by + s * .6); x.lineTo(bx - s * .9, by + s * 1.3); x.lineTo(bx + s * .2, by + s * .7); x.fill(); if (k === 1) { const m = fly.m; m.s = 'in'; m.lit = 1; won++; fly = null; setTimeout(() => card.classList.remove('on'), 700); setTimeout(() => { cur = null; }, 1150); } } };
+};
+TOY.forge = el => {
+  const b = board(el), R = Math.PI / 180, V = (a, o) => [Math.cos(a * R) * Math.sin(o * R), Math.sin(a * R), Math.cos(a * R) * Math.cos(o * R)], C = [[40.4, -3.7], [51.5, -.1], [48.9, 2.35], [25.2, 55.3], [19.4, -99.1], [4.7, -74.1], [-23.5, -46.6], [40.7, -74], [1.35, 103.8]].map(c => V(...c)); let D = [], rot = .25, sp = .0022, drag = null; fetch('/assets/dots.json').then(r => r.json()).then(d => D = d.map(c => V(...c))).catch(() => {});
+  b.c.addEventListener('pointerdown', e => { drag = e.clientX; b.c.setPointerCapture(e.pointerId); }); b.c.addEventListener('pointermove', e => { if (drag !== null) { sp = (e.clientX - drag) * .006; rot += sp; drag = e.clientX; } }); ['pointerup', 'pointercancel'].forEach(n => b.c.addEventListener(n, () => drag = null));
+  return t => { const [w, h] = b.fit(), x = b.x, r = Math.min(w, h) * .41, X = w / 2, Y = h / 2; if (drag === null) { rot += sp; sp = mix(sp, calm ? 0 : .0022, .025); } const g = x.createRadialGradient(X + r * .7, Y - r * .8, 0, X + r * .7, Y - r * .8, r * 1.7); g.addColorStop(0, 'rgba(255,96,0,.8)'); g.addColorStop(.5, 'rgba(220,30,60,.3)'); g.addColorStop(1, 'rgba(0,0,102,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); disc(x, X, Y, r * 1.01, '#00004a');
+    const c = Math.cos(rot), s = Math.sin(rot), P = ([a, d, z]) => { const A = a * c + z * s, Z = z * c - a * s; return [X + A * r, Y - (d * .913 - Z * .407) * r, d * .407 + Z * .913]; }; for (const d of D) { const [a, e, z] = P(d); if (z > 0) { x.globalAlpha = .3 + z * .7; x.fillStyle = '#47BFFF'; const q = r * .0085 * 2; x.fillRect(a - q / 2, e - q / 2, q, q); } } x.globalAlpha = 1;
+    x.strokeStyle = '#FFB000'; x.lineWidth = Math.max(2, r * .012); C.slice(1).forEach(B => { x.beginPath(); let up = 0; for (let i = 0; i <= 36; i++) { const k = i / 36, m = C[0].map((v, j) => mix(v, B[j], k)), l = Math.hypot(...m), e = 1 + .24 * Math.sin(Math.PI * k), [a, d, z] = P(m.map(v => v / l * e)); if (z > -.05) { up ? x.lineTo(a, d) : x.moveTo(a, d); up = 1; } else up = 0; } x.stroke(); const [a, d, z] = P(B); if (z > 0) disc(x, a, d, r * .024, '#fff'); }); const [a, d, z] = P(C[0]); if (z > 0) disc(x, a, d, r * .042, '#FFB000'); };
+};
 
-  // the landscape moves a little with the pointer: far things less, near things more
-  if (fine && !calm) { let q = 0; addEventListener('pointermove', e => { if (q) return; q = requestAnimationFrame(() => { q = 0; svg.style.setProperty('--px', (e.clientX / innerWidth * 2 - 1).toFixed(3)); svg.style.setProperty('--py', (e.clientY / innerHeight * 2 - 1).toFixed(3)); }); }, { passive: true }); }
+/* the page arrives once (catalog.css has the motion) */
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
 
-  // the name moves into the top bar once the big one has scrolled away
-  new IntersectionObserver(([e]) => document.documentElement.classList.toggle('past', !e.isIntersecting), { rootMargin: '-64px 0px 0px 0px' }).observe($('#name'));
+/* each project: its toy, its border, and a tap that opens its page */
+const touch = matchMedia('(hover:none)'); let hot = null, swap = 0;
+const P = $$('.pj').map(a => {
+  const toy = $('.toy', a), go = $('.open', a), k = { a, id: a.id, toy, draw: TOY[a.id] ? TOY[a.id](toy) : () => {}, see: true, e: 0, on: false };
+  let d = null, played = false; // a drag (spinning the globe) or a long press is play, not a tap
+  toy.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, performance.now()]; played = false; }, true);
+  toy.addEventListener('pointerup', e => { if (d) played = Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 8 || performance.now() - d[2] > 450; d = null; }, true);
+  toy.addEventListener('click', e => { if (!played && !e.target.closest('button,a')) location.href = go.href; });
+  a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hot = k; });
+  a.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && hot === k) hot = null; });
+  a.addEventListener('focusin', () => hot = k);
+  a.addEventListener('focusout', e => { if (!a.contains(e.relatedTarget) && hot === k) hot = null; });
+  new IntersectionObserver(([e]) => k.see = e.isIntersecting, { rootMargin: '60px' }).observe(a);
+  return k;
+});
 
-  // Olivio: a studio's members in rings around the olive. One of them drifts away, gets a message, comes back.
-  const ns = 'http://www.w3.org/2000/svg', g = $('.members'), dot = (x, y, r, o) => { const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); c.setAttribute('r', r); if (o < 1) c.setAttribute('opacity', o); g.append(c); };
-  [[58, 14, 6.5, 1, 0], [95, 24, 7.5, 1, -30], [128, 32, 6, .45, 0]].forEach(([R, n, r, o, skip]) => { for (let i = 0; i < n; i++) { const a = i / n * 360 + (R === 58 ? 8 : 0); if (skip && Math.abs(((a - skip + 540) % 360) - 180) < 7) continue; dot(150 + R * Math.cos(a * Math.PI / 180), 150 + R * Math.sin(a * Math.PI / 180), r, o); } });
+/* the moving border, drawn by the wall's own code (edges.js) */
+function border(k, t) {
+  const want = hot === k ? 1 : 0; if (want && !k.on) { k.t0 = t; k.on = true; k.a.classList.add('hot'); } if (!want && k.on) { k.on = false; k.a.classList.remove('hot'); }
+  k.e = calm ? want : mix(k.e, want, want ? .17 : .24); if (k.e < .01) { if (k.edge && !k.clean) { k.edge.fit(); k.clean = true; } return; }
+  if (!window.EDGES || !EDGES[k.id]) return; if (!k.edge) { k.edge = board(k.a); k.edge.c.className = 'edge'; } k.clean = false;
+  const [w, h] = k.edge.fit(), x = k.edge.x, B = clamp(Math.min(w, h) * .055, 11, 20), o = 3.4 * B * (1 - k.e); k.a.style.setProperty('--bw', B * 1.15 + 'px');
+  x.save(); x.translate(w / 2, h / 2); x.scale(1 + o / w, 1 + o / h); x.translate(-w / 2, -h / 2); EDGES[k.id](x, w, h, calm ? 4000 : t, { x: 0, y: 0 }, B, calm ? 4000 : t - k.t0); x.restore();
+}
 
-  // IE Forge: the dotted globe, turning 3.2 degrees a second, with Madrid lit
-  const cv = $('.globe'), x = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), S = 320, R = 118, tilt = -0.38, rad = Math.PI / 180;
-  cv.width = cv.height = S * dpr; x.scale(dpr, dpr); let dots = [], seen = false, t0 = performance.now();
-  const draw = t => {
-    const th = (calm ? 3.7 : 3.7 - 40 + ((t - t0) / 1000 * 3.2) % 360) * rad; x.clearRect(0, 0, S, S);
-    x.strokeStyle = '#c9a45c'; x.lineWidth = 3; x.beginPath(); x.arc(S / 2, S / 2, R + 16, 0, Math.PI * 2); x.stroke();
-    x.lineWidth = 1; x.strokeStyle = 'rgba(201,164,92,.35)'; x.beginPath(); x.ellipse(S / 2, S / 2, R + 16, (R + 16) * .2, 0, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = '#c9a45c'; x.beginPath(); x.moveTo(S / 2 - 30, S - 6); x.lineTo(S / 2 + 30, S - 6); x.lineTo(S / 2 + 10, S - 22); x.lineTo(S / 2 - 10, S - 22); x.fill();
-    const P = (la, lo) => { const c = Math.cos(la * rad), X = c * Math.sin(lo * rad + th), Y = Math.sin(la * rad), Z = c * Math.cos(lo * rad + th); return [X, Y * Math.cos(tilt) - Z * Math.sin(tilt), Y * Math.sin(tilt) + Z * Math.cos(tilt)]; };
-    for (const [la, lo] of dots) { const [X, Y, Z] = P(la, lo); if (Z <= 0) continue; x.fillStyle = `rgba(239,227,200,${(.25 + .75 * Z).toFixed(2)})`; x.fillRect(S / 2 + X * R - 1.1, S / 2 - Y * R - 1.1, 2.2, 2.2); }
-    const [X, Y, Z] = P(40.4, -3.7); if (Z > 0) { const k = calm ? .5 : (t / 1400) % 1; x.fillStyle = '#ffcf6e'; x.beginPath(); x.arc(S / 2 + X * R, S / 2 - Y * R, 3.4, 0, Math.PI * 2); x.fill(); x.strokeStyle = `rgba(255,207,110,${1 - k})`; x.lineWidth = 2; x.beginPath(); x.arc(S / 2 + X * R, S / 2 - Y * R, 4 + k * 14, 0, Math.PI * 2); x.stroke(); }
-  };
-  const loop = t => { if (seen) draw(t); if (!calm) requestAnimationFrame(loop); };
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && calm) draw(performance.now()); }).observe(cv);
-  fetch('/assets/dots.json').then(r => r.json()).then(d => { dots = d; draw(performance.now()); requestAnimationFrame(loop); }).catch(() => {});
-
-  // the record player: a clock that runs through the song and starts again
-  const tr = $('.track'), len = +tr.dataset.length, now = tr.querySelector('.now'), start = Date.now() - 84e3;
-  const tick = () => { const s = Math.floor((Date.now() - start) / 1000) % len; now.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; tr.style.setProperty('--at', (s / len * 100).toFixed(2) + '%'); };
-  tick(); if (!calm) setInterval(tick, 1000);
+/* one loop: the toys on screen move, and on a phone the project nearest the middle of the screen wears its border */
+function frame(t) {
+  let near = 1e9, best = null;
+  for (const k of P) {
+    if (k.see) k.draw(t, {});
+    border(k, t);
+    if (touch.matches) { const r = k.a.getBoundingClientRect(), q = Math.abs((r.top + r.bottom) / 2 - innerHeight * .5); if (q < near) { near = q; best = k; } }
+  }
+  if (touch.matches && best !== hot && performance.now() - swap > 500) { hot = best; swap = performance.now(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
 })();

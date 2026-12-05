@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Anthony Feghaly</title>
-<meta name="description" content="Anthony Feghaly builds AI agents that do real work, and teaches people to build their own. Co-founder and CTO of Olivio Labs.">
+<meta name="description" content="I build AI agents that do real work, and I teach people to build their own.">
 <meta property="og:title" content="Anthony Feghaly">
 <meta property="og:description" content="I build AI agents that do real work, and I teach people to build their own.">
 <meta property="og:image" content="https://anthonyfeghaly.com/assets/img/og.jpg">
@@ -12,237 +12,49 @@
 <link rel="canonical" href="https://anthonyfeghaly.com/catalog/">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="preload" href="/assets/fonts/InstrumentSerif-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Inter-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/catalog/catalog.css">
+<script src="/assets/edges.js" defer></script>
 <script src="/assets/catalog/catalog.js" defer></script>
 </head>
 <body>
 
-<!-- Always here: the name, the socials (the mailbox in the palace), and the way back to the palace. -->
-<header class="top">
-  <a class="me" href="#hall">Anthony Feghaly</a>
-  <nav class="mail" aria-label="Socials">
-    <a class="stamp" href="https://github.com/anthonyfegh" rel="me noopener"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg><b>GitHub</b></span></a>
-    <a class="stamp" href="https://www.linkedin.com/in/anthony-el-feghaly-897638295" rel="me noopener"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.15C0 .52.53 0 1.18 0h13.64C15.47 0 16 .52 16 1.15v13.7c0 .63-.53 1.15-1.18 1.15H1.18C.53 16 0 15.48 0 14.85ZM4.94 13.4V6.17h-2.4v7.23ZM3.74 5.18c.84 0 1.36-.55 1.36-1.25-.02-.71-.52-1.25-1.34-1.25-.82 0-1.36.54-1.36 1.25 0 .7.52 1.25 1.32 1.25Zm2.53 8.22h2.4V9.36c0-.21.02-.43.08-.58.17-.43.57-.88 1.23-.88.87 0 1.22.66 1.22 1.64v3.86h2.4V9.26c0-2.22-1.18-3.25-2.76-3.25-1.3 0-1.88.72-2.2 1.22V6.17h-2.4c.04.68 0 7.23 0 7.23Z"/></svg><b>LinkedIn</b></span></a>
-  </nav>
-  <a class="palace" href="/">The palace</a>
+<!-- Always here: the name and the socials. -->
+<header>
+  <h1 id="name"><span>Anthony</span> <span>Feghaly</span></h1>
+  <div class="strip">
+    <p>I build AI agents that do real work, and I teach people to build their own.</p>
+    <nav aria-label="Socials">
+      <a href="https://github.com/anthonyfegh" rel="me noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>GitHub</a>
+      <a href="https://www.linkedin.com/in/anthony-el-feghaly-897638295" rel="me noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.15C0 .52.53 0 1.18 0h13.64C15.47 0 16 .52 16 1.15v13.7c0 .63-.53 1.15-1.18 1.15H1.18C.53 16 0 15.48 0 14.85ZM4.94 13.4V6.17h-2.4v7.23ZM3.74 5.18c.84 0 1.36-.55 1.36-1.25-.02-.71-.52-1.25-1.34-1.25-.82 0-1.36.54-1.36 1.25 0 .7.52 1.25 1.32 1.25Zm2.53 8.22h2.4V9.36c0-.21.02-.43.08-.58.17-.43.57-.88 1.23-.88.87 0 1.22.66 1.22 1.64v3.86h2.4V9.26c0-2.22-1.18-3.25-2.76-3.25-1.3 0-1.88.72-2.2 1.22V6.17h-2.4c.04.68 0 7.23 0 7.23Z"/></svg>LinkedIn</a>
+    </nav>
+  </div>
 </header>
 
+<!-- The projects. Each is the same toy as on the wall, and opens that project's page.
+     To add one, copy an <article class="pj">; its id picks the toy and the moving border (the README has the details). -->
 <main>
 
-<!-- The hall: a Lebanese triple-arched window, opening onto the lane outside the palace -->
-<section class="hall" id="hall" aria-labelledby="name">
-  <button class="win" type="button" aria-label="Close the shutters" aria-pressed="false">
-    <span class="frame"><svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8aa5b3"/><stop offset=".42" stop-color="#c3b5b6"/><stop offset=".64" stop-color="#e8c2ab"/><stop offset=".8" stop-color="#f2d6b9"/></linearGradient>
-        <radialGradient id="glow"><stop offset="0" stop-color="#fff4d8" stop-opacity=".9"/><stop offset=".3" stop-color="#ffe9c6" stop-opacity=".45"/><stop offset="1" stop-color="#ffe2bd" stop-opacity="0"/></radialGradient>
-        <linearGradient id="lime" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d9bf"/><stop offset=".35" stop-color="#efe5d0"/><stop offset="1" stop-color="#f2e9d6"/></linearGradient>
-        <pattern id="slats" width="40" height="13" patternUnits="userSpaceOnUse"><rect width="40" height="13" fill="#3e7462"/><rect y="0" width="40" height="4" fill="#2f5d4e"/><rect y="4" width="40" height="1.4" fill="#5a917b"/></pattern>
-        <pattern id="stones" width="36" height="17" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="34" height="15" rx="6" fill="#dccfb4"/><rect x="1" y="11" width="34" height="5" rx="2.5" fill="#c7b796"/></pattern>
-        <symbol id="cypress" overflow="visible"><path d="M0-124C11-98 15-58 13-12 12 0-12 0-13-12-15-58-11-98 0-124Z" fill="#3d5b46"/><path d="M0-124C5-98 7-58 6-12 4-4-1-2-2-8-4-56-3-98 0-124Z" fill="#4d6e55"/></symbol>
-        <symbol id="olive" overflow="visible"><path d="M0 0C1-12-6-22-14-30M2 0C3-14 10-24 19-32M0-2V-28" fill="none" stroke="#6b5139" stroke-width="5" stroke-linecap="round"/><path d="M-52-34-34-60-6-67 22-63 49-46 42-29 12-25-22-27Z" fill="#6c875b"/><path d="M-34-60-6-67 22-63 4-48-22-46Z" fill="#81a06e"/><path d="M12-25 42-29 49-46 26-40Z" fill="#59744e"/><path d="M-52-34-22-27-30-42Z" fill="#5f7a52"/></symbol>
-        <clipPath id="a1"><path d="M131 610V250a145 145 0 0 1 290 0v360Z"/></clipPath>
-        <clipPath id="a2"><path d="M455 610V250a145 145 0 0 1 290 0v360Z"/></clipPath>
-        <clipPath id="a3"><path d="M779 610V250a145 145 0 0 1 290 0v360Z"/></clipPath>
-      </defs>
-
-      <rect width="1200" height="640" fill="url(#sky)"/>
-      <g class="far">
-        <g class="sun"><circle cx="830" cy="330" r="120" fill="url(#glow)"/><circle cx="830" cy="330" r="31" fill="#fcf1d1"/></g>
-        <g class="drift">
-          <path d="M120 200q40-26 92-9 30-21 76-4 40 3 42 23-64 10-210-10Z" fill="#f6e6d6" opacity=".62"/>
-          <path d="M560 150q34-20 78-7 28-17 66-3 32 2 34 18-54 8-178-8Z" fill="#f6e6d6" opacity=".5"/>
-          <path d="M880 232q30-18 70-6 24-16 58-3 30 3 30 17-48 7-158-8Z" fill="#f8e9da" opacity=".55"/>
-          <path d="M1240 180q40-24 90-8 30-20 74-4 38 3 40 21-62 9-204-9Z" fill="#f6e6d6" opacity=".5"/>
-        </g>
-        <path d="M0 414c110-40 190-30 290-50s170-22 260 4 170-34 270-14 190-28 380-8V490H0Z" fill="#b9a4b0"/>
-        <path d="M0 444c130-30 220-20 330-38s200 14 300-2 220-26 330-4 170-14 240-6V500H0Z" fill="#a8959f" opacity=".85"/>
-      </g>
-      <g class="mid">
-        <path d="M0 470c200-24 420-8 600-18s380-14 600 4V640H0Z" fill="#bcaa71"/>
-        <path d="M300 392v84M286 402h28M520 400v70M508 409h24" stroke="#6c5a49" stroke-width="3"/>
-        <path d="M0 382c110 20 200 22 300 14s160 8 220 6M300 396c80 14 160 14 220 8 120-6 260 4 400 30" fill="none" stroke="#6c5a49" stroke-width="1.3" opacity=".8"/>
-        <use href="#cypress" transform="translate(560 456) scale(.5)"/><use href="#cypress" transform="translate(592 454) scale(.42)"/><use href="#cypress" transform="translate(884 456) scale(.5)"/>
-        <use href="#olive" transform="translate(410 480) scale(.6)"/><use href="#olive" transform="translate(700 470) scale(.45)"/><use href="#olive" transform="translate(790 478) scale(.55)"/>
-        <path d="M0 522c260-22 520-6 760-16s320-6 440 8V640H0Z" fill="#c9b47b"/>
-        <path d="M712 458c-12 28-64 48-150 66S320 578 236 640h196c48-50 170-96 258-124s42-46 22-58Z" fill="#ddc8a1"/>
-        <rect x="0" y="506" width="560" height="17" fill="url(#stones)"/><rect x="740" y="504" width="460" height="17" fill="url(#stones)"/>
-      </g>
-      <g class="near">
-        <use href="#cypress" transform="translate(206 500) scale(1.15)"/><use href="#cypress" transform="translate(236 504) scale(.9)"/>
-        <use href="#cypress" transform="translate(1004 494) scale(1.25)"/><use href="#cypress" transform="translate(1036 500) scale(.95)"/>
-        <use href="#olive" transform="translate(110 556) scale(1.5)"/><use href="#olive" transform="translate(1110 560) scale(1.6)"/><use href="#olive" transform="translate(930 540) scale(1)"/>
-        <path d="M0 590c200-12 400-4 600-10s420 0 600 6V640H0Z" fill="#c1ab6c"/>
-      </g>
-
-      <!-- the shutters: two leaves in each arch, folded back against the wall when open -->
-      <g class="leaves">
-        <g class="leaf l" style="--d:.6s"><g clip-path="url(#a1)"><rect x="131" y="100" width="145" height="510" fill="url(#slats)"/><rect x="131" y="100" width="145" height="510" fill="none" stroke="#2a5144" stroke-width="10"/></g></g>
-        <g class="leaf r" style="--d:.66s"><g clip-path="url(#a1)"><rect x="276" y="100" width="145" height="510" fill="url(#slats)"/><rect x="276" y="100" width="145" height="510" fill="none" stroke="#2a5144" stroke-width="10"/></g></g>
-        <g class="leaf l" style="--d:.3s"><g clip-path="url(#a2)"><rect x="455" y="100" width="145" height="510" fill="url(#slats)"/><rect x="455" y="100" width="145" height="510" fill="none" stroke="#2a5144" stroke-width="10"/></g></g>
-        <g class="leaf r" style="--d:.36s"><g clip-path="url(#a2)"><rect x="600" y="100" width="145" height="510" fill="url(#slats)"/><rect x="600" y="100" width="145" height="510" fill="none" stroke="#2a5144" stroke-width="10"/></g></g>
-        <g class="leaf l" style="--d:.74s"><g clip-path="url(#a3)"><rect x="779" y="100" width="145" height="510" fill="url(#slats)"/><rect x="779" y="100" width="145" height="510" fill="none" stroke="#2a5144" stroke-width="10"/></g></g>
-        <g class="leaf r" style="--d:.8s"><g clip-path="url(#a3)"><rect x="924" y="100" width="145" height="510" fill="url(#slats)"/><rect x="924" y="100" width="145" height="510" fill="none" stroke="#2a5144" stroke-width="10"/></g></g>
-      </g>
-
-      <!-- the wall, with three arches cut out of it -->
-      <path fill="#f1e8d4" fill-rule="evenodd" d="M-2400-300H3600V900H-2400ZM131 604V250a145 145 0 0 1 290 0v354ZM455 604V250a145 145 0 0 1 290 0v354ZM779 604V250a145 145 0 0 1 290 0v354Z"/>
-      <g fill="none" stroke="#d6c39f" stroke-width="13"><path d="M124 604V250a152 152 0 0 1 304 0v354"/><path d="M448 604V250a152 152 0 0 1 304 0v354"/><path d="M772 604V250a152 152 0 0 1 304 0v354"/></g>
-      <g fill="none" stroke="#c4ad83" stroke-width="2"><path d="M117 604V250a159 159 0 0 1 318 0v354"/><path d="M441 604V250a159 159 0 0 1 318 0v354"/><path d="M765 604V250a159 159 0 0 1 318 0v354"/></g>
-      <g fill="#dcc9a4"><path d="M266 86h20l4 22h-28Z"/><path d="M590 86h20l4 22h-28Z"/><path d="M914 86h20l4 22h-28Z"/></g>
-      <g class="cols"><rect x="430" y="262" width="16" height="330" fill="#f8f3e8"/><rect x="430" y="262" width="5" height="330" fill="#ebe1cd"/><rect x="424" y="248" width="28" height="15" rx="2" fill="#e7dcc6"/><rect x="425" y="588" width="26" height="14" rx="2" fill="#e7dcc6"/>
-        <rect x="754" y="262" width="16" height="330" fill="#f8f3e8"/><rect x="754" y="262" width="5" height="330" fill="#ebe1cd"/><rect x="748" y="248" width="28" height="15" rx="2" fill="#e7dcc6"/><rect x="749" y="588" width="26" height="14" rx="2" fill="#e7dcc6"/></g>
-      <rect x="96" y="600" width="1008" height="20" rx="3" fill="#e2d3b4"/><rect x="96" y="600" width="1008" height="5" rx="2" fill="#ece1c9"/><rect x="104" y="620" width="992" height="10" fill="#000" opacity=".05"/>
-      <!-- geraniums on the sill, like the pots on the patio -->
-      <g class="pot" transform="translate(600 600)"><path d="M-24-34h48l-6 34h-36Z" fill="#b65a37"/><path d="M-27-38h54v8h-54Z" fill="#c76a43"/><g fill="#4f7a45"><ellipse cx="-16" cy="-46" rx="13" ry="8"/><ellipse cx="14" cy="-48" rx="14" ry="8"/><ellipse cx="0" cy="-56" rx="12" ry="9"/></g><g fill="#d43c3b"><circle cx="-12" cy="-66" r="7"/><circle cx="-2" cy="-74" r="7"/><circle cx="10" cy="-66" r="7"/><circle cx="4" cy="-60" r="5"/><circle cx="-6" cy="-58" r="5"/></g><g fill="#ee6a5d"><circle cx="-10" cy="-68" r="2.4"/><circle cx="0" cy="-76" r="2.4"/><circle cx="12" cy="-68" r="2.4"/></g></g>
-      <g class="pot" transform="translate(300 600) scale(.8)"><path d="M-24-34h48l-6 34h-36Z" fill="#b65a37"/><path d="M-27-38h54v8h-54Z" fill="#c76a43"/><g fill="#5b8550"><path d="M0-38c-4-20-14-30-22-34 14 2 20 14 22 26 2-14 10-26 24-30-10 6-18 18-24 38Z"/><path d="M-4-38c0-16 4-28 10-36-2 12-2 24-6 36Z"/></g></g>
-      <g class="pot" transform="translate(924 600) scale(.86)"><path d="M-24-34h48l-6 34h-36Z" fill="#b65a37"/><path d="M-27-38h54v8h-54Z" fill="#c76a43"/><g fill="#4f7a45"><ellipse cx="-12" cy="-46" rx="12" ry="8"/><ellipse cx="12" cy="-46" rx="12" ry="8"/></g><g fill="#d43c3b"><circle cx="-8" cy="-60" r="7"/><circle cx="6" cy="-62" r="7"/><circle cx="-1" cy="-54" r="5"/></g></g>
-    </svg></span>
-  </button>
-  <div class="intro">
-    <h1 id="name">Anthony Feghaly</h1>
-    <p class="who">I build AI agents that do real work, and I teach people to build their own.</p>
-    <p class="where">From Beirut, by way of California. Building in Madrid.</p>
+<article class="pj" id="olivio" aria-labelledby="h-olivio">
+  <div class="toy"><div class="ohd"><svg class="oli" viewBox="0 0 64 64" aria-hidden="true"><polygon points="58,32 45,54.5 19,54.5 6,32 19,9.5 45,9.5" fill="#A6BE39" stroke="#A6BE39" stroke-width="10" stroke-linejoin="round"/><ellipse cx="30" cy="34" rx="16" ry="20" fill="#fff" transform="rotate(-14 30 34)"/><ellipse cx="41" cy="21" rx="4.6" ry="7" fill="#F1502F" transform="rotate(35 41 21)"/></svg><b>Olivio</b><span class="orisk"></span><span class="oback"></span></div><div class="omsg"><p class="owho"></p><p class="owhy"></p><p class="otx"></p><button class="act osend" type="button">Send</button></div></div>
+  <div class="cap">
+    <h2 id="h-olivio">Olivio Labs</h2>
+    <p class="say">The revenue engine for <i>boutique gyms.</i></p>
+    <p class="fact">I co-founded it with Kate, and I’m the CTO. It’s in live pilots in Madrid.</p>
+    <p class="go"><a class="open" href="/play/olivio/">Open the project</a><a href="https://oliviolabs.com">oliviolabs.com</a></p>
   </div>
-</section>
+</article>
 
-<!-- What's always on the landing page: the two things I'm building -->
-<section class="building" aria-labelledby="building-h">
-  <h2 id="building-h">What I’m building</h2>
-  <div class="two">
-    <a class="card olivio" href="https://oliviolabs.com" rel="noopener">
-      <svg class="ring" viewBox="0 0 300 300" aria-hidden="true">
-        <g class="members"></g>
-        <g class="away"><g class="bubble"><rect x="196" y="40" width="86" height="40" rx="12" fill="#fff"/><path d="M206 78l-8 12 18-10Z" fill="#fff"/><rect x="206" y="51" width="62" height="5" rx="2.5" fill="#c9cdb8"/><rect x="206" y="63" width="44" height="5" rx="2.5" fill="#c9cdb8"/></g><circle class="dot" cx="232" cy="103" r="9"/></g>
-        <path d="M150 122l24 14v28l-24 14-24-14v-28Z" fill="#8ea52e"/><circle cx="150" cy="150" r="10" fill="#f4f2e6"/><circle cx="153" cy="146" r="4" fill="#d9452b"/>
-      </svg>
-      <div class="txt">
-        <p class="brand">Olivio Labs</p>
-        <h3>The revenue engine for boutique gyms.</h3>
-        <p>It notices which members are slipping away and writes the message that brings them back. The owner presses send. I co-founded it with Kate in November 2025, and I’m the CTO. It’s in live pilots in Madrid.</p>
-        <span class="go">oliviolabs.com</span>
-      </div>
-    </a>
-    <a class="card forge" href="https://iealumni.eu" rel="noopener">
-      <canvas class="globe" width="320" height="320" aria-hidden="true"></canvas>
-      <div class="txt">
-        <p class="brand">IE Forge</p>
-        <h3>A home for IE’s entrepreneurs, one city at a time.</h3>
-        <p>Everyone who joins gives an hour back. A city starts as a Spark, and with enough founders it becomes a Forge. I built it in October 2026, and it’s live.</p>
-        <span class="go">iealumni.eu</span>
-      </div>
-    </a>
+<article class="pj" id="forge" aria-labelledby="h-forge">
+  <div class="toy"></div>
+  <div class="cap">
+    <h2 id="h-forge">IE Forge</h2>
+    <p class="say">A home for IE’s entrepreneurs, one city at a time.</p>
+    <p class="fact">Everyone who joins gives an hour back. Live since October 2026.</p>
+    <p class="go"><a class="open" href="/play/forge/">Open the project</a><a href="https://iealumni.eu">iealumni.eu</a></p>
   </div>
-</section>
-
-<!-- Lately: the blog part. Newest at the top. To add one, copy an <article> and change the date, the words and the link. -->
-<section class="lately" aria-labelledby="lately-h">
-  <h2 id="lately-h">Lately</h2>
-  <ol class="feed">
-    <li><article class="post" style="--k:#2a241d">
-      <time datetime="2026-12-03">3 Dec 2026</time>
-      <div><p class="kind">This site</p><h3><a href="/#wall">Everything I’ve built, on one wall</a></h3><p>42 projects, and each one is a toy you can play with.</p></div>
-    </article></li>
-    <li><article class="post" style="--k:#8ea52e">
-      <time datetime="2026-12-02">2 Dec 2026</time>
-      <div><p class="kind">Olivio</p><h3><a href="/play/wrapped/">A gym’s members got their year back</a></h3><p>At 20:00 our Wrapped went out over WhatsApp to a gym in Madrid: eleven screens and three quizzes about each member’s own year.</p></div>
-    </article></li>
-    <li><article class="post" style="--k:#c0603a">
-      <time datetime="2026-10-28">28 Oct 2026</time>
-      <div><p class="kind">Teaching</p><h3><a href="/workbooks/">The last class of AI for Founders</a></h3><p>Four classes at IE’s Venture Lab, three times a day, each with a workbook that remembers your startup.</p></div>
-    </article></li>
-    <li><article class="post" style="--k:#b8914a">
-      <time datetime="2026-10-18">18 Oct 2026</time>
-      <div><p class="kind">IE Forge</p><h3><a href="https://iealumni.eu" rel="noopener">IE Forge went up</a></h3><p>Three versions in three days. The globe is made of 6,066 dots of land.</p></div>
-    </article></li>
-    <li><article class="post" style="--k:#c0603a">
-      <time datetime="2026-09">Sep 2026</time>
-      <div><p class="kind">Teaching</p><h3><a href="/play/course/">Six people at an agency built their own agents</a></h3><p>Four sessions, starting from one question: could a smart intern do this, given only your written brief?</p></div>
-    </article></li>
-    <li><article class="post" style="--k:#3e7462">
-      <time datetime="2026-07">Jul 2026</time>
-      <div><p class="kind">IE</p><h3>I finished my master’s</h3><p>Computer Science and Business Technology at IE University. Eighth in the class, and Best Capstone for Olivio Labs.</p></div>
-    </article></li>
-    <li><article class="post" style="--k:#8ea52e">
-      <time datetime="2026-05-20">20 May 2026</time>
-      <div><p class="kind">Olivio</p><h3><a href="/play/olivio/">The first commit of the new Olivio</a></h3><p>It was live on 29 June. By November it could read four different booking platforms.</p></div>
-    </article></li>
-  </ol>
-</section>
-
-<!-- The record player and the hobbies, side by side -->
-<section class="off" aria-label="Music and hobbies">
-  <div class="player">
-    <h2>On the record player</h2>
-    <!-- Static for now. Later this reads what I'm playing on Spotify. -->
-    <div class="deck" aria-hidden="true"><div class="platter"><div class="vinyl"><i></i></div></div><div class="arm"></div><div class="knob"></div></div>
-    <div class="track" data-length="252">
-      <p class="song">Let Her Go</p>
-      <p class="artist">Passenger, on Spotify</p>
-      <div class="bar"><i></i></div>
-      <p class="times"><span class="now">0:00</span><span>4:12</span></p>
-    </div>
-  </div>
-  <div class="clock">
-    <h2>Off the clock</h2>
-    <ul class="hobbies">
-      <li class="chess"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="hop"><path d="M14 40h22l-2-6H16Zm4-8h15c0-7-2-11-1-17-3-5-9-8-15-7l-2 4-4 4c-2 2-3 5-1 7 2 1 5 0 7-1l3-1c-3 3-3 6-2 11Z"/></g><path d="M8 44h32" stroke="currentColor" stroke-width="3"/></svg><h3>Chess</h3><p>I played national tournaments in Lebanon.</p></li>
-      <li class="ball"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="bounce"><circle cx="24" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 13l6 4-2 7h-8l-2-7Z"/></g><ellipse class="shadow" cx="24" cy="44" rx="10" ry="2.2"/></svg><h3>Football</h3><p>I played for Beirut Football Academy, and we won titles.</p></li>
-      <li class="keys"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="10" width="38" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 10v30M24 10v30M34 10v30" stroke="currentColor" stroke-width="2"/><g class="black"><rect x="11" y="10" width="6" height="17"/><rect x="21" y="10" width="6" height="17" class="hit"/><rect x="31" y="10" width="6" height="17"/></g></svg><h3>Piano and guitar</h3><p>I played both at Lebanon’s National Higher Conservatory of Music.</p></li>
-      <li class="run"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 42h40" stroke="currentColor" stroke-width="3" stroke-dasharray="5 4" class="road"/><g class="runner"><circle cx="28" cy="9" r="4"/><path d="M26 15l-6 8 6 4-3 9M26 15l5 9 7 1M22 20l-7 2" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><h3>Running</h3><p>I ran every Beirut Marathon race through middle and high school.</p></li>
-    </ul>
-    <p class="also">Also skiing, padel, tennis, basketball, handball and swimming, and at home, 3D printing and mastering music.</p>
-  </div>
-</section>
-
-<!-- Achievements, on a shelf -->
-<section class="shelf" aria-labelledby="shelf-h">
-  <h2 id="shelf-h">On the shelf</h2>
-  <ul class="things">
-    <li><svg viewBox="0 0 100 120" aria-hidden="true"><path d="M30 10h40v26c0 16-9 27-20 27S30 52 30 36Z" fill="#d2a53e"/><path d="M30 18H16c0 16 8 24 18 25M70 18h14c0 16-8 24-18 25" fill="none" stroke="#c0912c" stroke-width="5"/><path d="M44 62h12v20H44Z" fill="#c0912c"/><path d="M30 82h40l4 12H26Z" fill="#d2a53e"/><rect x="22" y="94" width="56" height="18" rx="2" fill="#5b3b28"/><rect x="38" y="16" width="5" height="34" rx="2.5" fill="#f1d27c" opacity=".8"/></svg>
-      <h3>Best Startup in Science and Technology</h3><p>IE Venture Day 2026, out of 130 startups.</p></li>
-    <li><svg viewBox="0 0 100 120" aria-hidden="true"><rect x="16" y="22" width="68" height="90" rx="4" fill="#6b4630"/><rect x="24" y="30" width="52" height="56" rx="2" fill="#d6b56a"/><path d="M34 44h32M34 54h26M34 64h30" stroke="#8a6a2a" stroke-width="3"/><circle cx="50" cy="100" r="5" fill="#d6b56a"/></svg>
-      <h3>Best Capstone of the class</h3><p>IE, 2026, for Olivio Labs.</p></li>
-    <li><svg viewBox="0 0 100 120" aria-hidden="true"><path d="M38 64l-10 46 14-8 6 12 8-46ZM62 64l10 46-14-8-6 12-8-46Z" fill="#3e7462"/><g transform="translate(50 46)"><path d="M0-34 8-28 18-30 20-20 28-14 24-4 28 6 20 12 18 22 8 20 0 26-8 20-18 22-20 12-28 6-24-4-28-14-20-20-18-30-8-28Z" fill="#4f8a74"/><circle r="19" fill="#f2e9d6"/><text y="9" text-anchor="middle" font-family="ISerif, serif" font-size="27" fill="#2a241d">8th</text></g></svg>
-      <h3>Eighth in my class</h3><p>Master’s in Computer Science and Business Technology, IE, 2026.</p></li>
-    <li><svg viewBox="0 0 100 120" aria-hidden="true"><path d="M34 8h12l10 40H44ZM66 8H54L44 48h12Z" fill="#c0603a"/><circle cx="50" cy="74" r="28" fill="#d2a53e"/><circle cx="50" cy="74" r="21" fill="none" stroke="#b18a2e" stroke-width="3"/><text x="50" y="86" text-anchor="middle" font-family="ISerif, serif" font-size="32" fill="#5b3b18">1</text></svg>
-      <h3>First place, IE x Lovable Hackathon</h3><p>Telos, built in 24 hours.</p></li>
-    <li><svg viewBox="0 0 100 120" aria-hidden="true"><path d="M34 8h12l10 40H44ZM66 8H54L44 48h12Z" fill="#33496b"/><circle cx="50" cy="74" r="28" fill="#b87a4b"/><circle cx="50" cy="74" r="21" fill="none" stroke="#985f37" stroke-width="3"/><text x="50" y="86" text-anchor="middle" font-family="ISerif, serif" font-size="32" fill="#4a2a14">3</text></svg>
-      <h3>Third overall, Raytheon competition</h3><p>A drone and a ground vehicle that drive themselves. Cal Poly, 2025.</p></li>
-  </ul>
-  <div class="plank" aria-hidden="true"></div>
-</section>
-
-<!-- Every room of the palace. Each one gets its own page; the Wall is the only one built so far. -->
-<section class="rooms" aria-labelledby="rooms-h">
-  <h2 id="rooms-h">Every room in the house</h2>
-  <ul class="doors">
-    <li><a class="door wall" href="/#wall">
-      <span class="way" aria-hidden="true"><span class="inside"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="leaf"><span class="pane"><i></i><i></i><i></i><i></i></span><span class="handle"></span></span></span>
-      <span class="sign"><b>The Wall</b><span>Projects, all 42</span></span></a></li>
-    <li><span class="door garden soon">
-      <span class="way" aria-hidden="true"><span class="inside"></span><span class="leaf"><span class="bars"></span></span></span>
-      <span class="sign"><b>The Garden</b><span>People. Opening soon</span></span></span></li>
-    <li><span class="door library soon">
-      <span class="way" aria-hidden="true"><span class="inside"></span><span class="leaf"><span class="studs"></span><span class="handle"></span></span></span>
-      <span class="sign"><b>The Library</b><span>Résumé. Opening soon</span></span></span></li>
-    <li><span class="door garage soon">
-      <span class="way" aria-hidden="true"><span class="inside"></span><span class="leaf"></span></span>
-      <span class="sign"><b>The Garage</b><span>Skills. Opening soon</span></span></span></li>
-    <li><span class="door studio soon">
-      <span class="way" aria-hidden="true"><span class="inside"></span><span class="leaf"><span class="lamp">On air</span><span class="pad"></span><span class="handle"></span></span></span>
-      <span class="sign"><b>The Studio</b><span>Music. Opening soon</span></span></span></li>
-  </ul>
-  <div class="floor" aria-hidden="true"></div>
-</section>
+</article>
 
 </main>
-
-<footer class="foot">
-  <p>Rather walk around? <a href="/">Enter the palace</a></p>
-  <nav aria-label="Socials, again"><a href="https://github.com/anthonyfegh" rel="me noopener">GitHub</a><a href="https://www.linkedin.com/in/anthony-el-feghaly-897638295" rel="me noopener">LinkedIn</a><a href="https://oliviolabs.com" rel="noopener">Olivio Labs</a></nav>
-</footer>
-
 </body>
 </html>

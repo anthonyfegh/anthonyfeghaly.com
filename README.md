@@ -35,18 +35,20 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
   (`--check` only says what is out of date). For a new project, or a new look, take its preview picture first:
   `NODE_OPTIONS=--experimental-websocket node tools/cards.mjs jammin` (needs Google Chrome; no name does all of them).
 
-## The catalog's landing page (`/catalog/`)
+## The landing page (`/catalog/`)
 
-The plain-web twin of the palace's landing room: the inside of the house, opening onto the same lane. `catalog/index.html`
-with `assets/catalog/catalog.css` and `catalog.js`. The shutters open when the page loads (click the window to close them),
-and with reduced motion they're simply open.
+`catalog/index.html`, with `assets/catalog/catalog.css` and `catalog.js`. The name, the socials, and the projects, in the
+wall's black, white and Inter. Each project is a full-bleed panel in its own colours and type, with the
+same live toy as its tile on the wall and the same moving border on hover (on phones, around the one in the middle of the
+screen). A tap on the toy or on "Open the project" goes to its page, `/play/<id>/`; a drag or a press on a button inside
+the toy is play, and stays put. The page arrives once: the name rises and the projects open upwards.
 
-- **Always there:** the socials (stamps in the top bar, like the mailbox in the palace), Olivio Labs and IE Forge.
-- **Lately** is the blog part: copy an `<article class="post">`, newest at the top, with its date, a kind (`--k` is the
-  colour of its square), a title and one or two sentences.
-- **On the record player** is static for now: the song, the artist and `data-length` (seconds) in `.track`.
-- **Every room in the house**: one door per room. A room that has a page gets an `<a class="door">` like the Wall;
-  the others are `<span class="door soon">`.
+- **Always there:** the name, the line under it, and the socials in the white strip.
+- **The projects** are the part that changes. Right now: Olivio Labs and IE Forge. To add one, copy an
+  `<article class="pj">` and give it the id of a project on the wall: that id picks its border from `assets/edges.js`
+  and its link, `/play/<id>/`. Give it its colours in `catalog.css` (`--b` background, `--f` text, `--k` and `--kf` for
+  the button). If its toy should move here too, copy `TOY.<id>` from `assets/home.js` into `catalog.js`, with any
+  markup it needs inside `.toy`. The two toys in `catalog.js` are copies: change them in `home.js` first.
 
 ## The AI for Founders workbooks
 
