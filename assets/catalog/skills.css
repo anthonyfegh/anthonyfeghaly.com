@@ -1,0 +1,109 @@
+/* The Skills page: every skill as one big word, and the words set in lines that run edge to edge, like a type poster.
+   The same black, white and Inter 800 as the landing page's big words. A click opens a band, in the project's own colours, under the line. */
+@font-face{font-family:Inter;src:url(../fonts/Inter-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+
+*{box-sizing:border-box;margin:0}
+html{background:#000;-webkit-text-size-adjust:100%}
+body{--pad:clamp(14px,2vw,28px);font:500 16px/1.4 Inter,system-ui,sans-serif;background:#000;color:#fff;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:-5px}
+
+/* the top: my name back to the landing page, the title built from blocks (words.js), one line */
+.top{padding-top:clamp(16px,2vw,26px)}
+.home{display:inline-block;margin:0 var(--pad);font-size:clamp(15px,1.2vw,18px);font-weight:700;letter-spacing:-.01em;text-decoration:none}
+.home:hover{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1.5px}
+.w{position:relative;overflow:hidden;font:800 clamp(60px,12.4vw,230px)/1 Inter,system-ui,sans-serif;letter-spacing:-.024em;white-space:nowrap;padding:.12em var(--pad) .2em}
+.w canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.w.live{color:transparent}
+.me{font-size:clamp(22px,2.6vw,44px);font-weight:800;line-height:1.02;letter-spacing:-.045em;max-width:16em;padding:0 var(--pad);text-wrap:balance}
+
+/* the poster: nine groups, each with a small grey label */
+.poster{padding:clamp(40px,6vw,96px) 0 clamp(60px,8vw,140px)}
+.grp+.grp{margin-top:clamp(28px,3.4vw,56px)}
+.kind{font-size:clamp(14px,1.1vw,17px);font-weight:600;letter-spacing:-.01em;color:#8a8a8a;padding:0 var(--pad) .35em}
+
+/* without JavaScript: the words wrap like text, each a link to its project */
+.list{list-style:none;display:flex;flex-wrap:wrap;gap:0 .45em;padding:0 var(--pad);font:800 clamp(40px,7vw,120px)/1.05 Inter,system-ui,sans-serif;letter-spacing:-.024em}
+.list a{text-decoration:none}.list a:hover{text-decoration:underline;text-decoration-thickness:.06em}
+.js .list{visibility:hidden}
+
+/* with JavaScript: lines that run edge to edge. skills.js sets each line's size; the gap between two skills is .55em, wider than a space inside a name */
+.lines{padding:0 var(--pad)}
+.line{display:flex;justify-content:space-between;font:800 16px/1 Inter,system-ui,sans-serif;letter-spacing:-.024em;white-space:nowrap}
+.line.capped{justify-content:flex-start}
+.sk{position:relative;display:block;padding:.05em .275em .1em;line-height:1;letter-spacing:inherit;white-space:nowrap;text-align:left}
+.sk:first-child{margin-left:calc(-1 * var(--pad));padding-left:var(--pad)}
+.sk:last-child{margin-right:calc(-1 * var(--pad));padding-right:var(--pad)}
+.sk span{position:relative}
+.sk canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sk.on span{color:transparent}
+.sk:focus-visible{outline-offset:-3px}
+.sk[aria-expanded=true] span{text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.09em}
+.ruler{position:absolute;left:-1e4px;top:0;visibility:hidden;white-space:nowrap;font:800 100px/1 Inter,system-ui,sans-serif;letter-spacing:-.024em}
+
+/* the band: the project that shows the skill best, in its own colours. Only one is open, under the line that holds its word */
+.band{--lift:transparent;display:grid;grid-template-rows:0fr;margin:0 calc(-1 * var(--pad));transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1)}
+.band.open{grid-template-rows:1fr;margin-top:.4em;margin-bottom:.9em}
+.band .clip{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s .45s} /* hidden once shut, so Tab skips it */
+.band.open .clip{visibility:visible;transition-delay:0s}
+.band .in{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:clamp(20px,3.4vw,64px);padding:clamp(18px,2vw,30px) var(--pad);background:linear-gradient(var(--lift),var(--lift)),var(--b);color:var(--f);box-shadow:inset 0 1px rgba(255,255,255,.16),inset 0 -1px rgba(255,255,255,.16)}
+.pic{height:clamp(220px,25vw,380px);aspect-ratio:776/630;overflow:hidden;border-radius:6px}
+.pic img{display:block;height:100%;width:auto;max-width:none}
+.txt{padding-right:52px;max-width:40em}
+.sn{font-size:clamp(15px,1.2vw,18px);font-weight:600;letter-spacing:-.01em;opacity:.72}
+.pn{font-size:clamp(36px,4.6vw,80px);font-weight:800;line-height:1;letter-spacing:-.045em;margin:.12em 0 .28em}
+.ln{font-size:clamp(17px,1.5vw,23px);line-height:1.35;letter-spacing:-.01em;max-width:28em;text-wrap:pretty}
+.go{margin-top:clamp(16px,1.6vw,26px)}
+.visit{display:inline-block;padding:.8em 1.35em;line-height:1;font-weight:700;text-decoration:none;background:var(--f);color:var(--c);border-radius:999px;transition:transform .12s}
+.visit:hover{transform:translateY(-2px)}.visit:active{transform:scale(.96)}
+.visit:focus-visible{outline:3px solid var(--f);outline-offset:3px}
+.x{position:absolute;top:clamp(10px,1.2vw,18px);right:calc(var(--pad) - 10px);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--f);background:var(--c)}
+.x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.x:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+.x:focus-visible{outline-offset:-3px}
+
+/* phones: the picture above the words */
+@media(max-width:760px){
+  .w{font-size:19.4vw}
+  .band .in{grid-template-columns:1fr;gap:18px;padding-top:var(--pad)}
+  .pic{height:auto;width:100%}
+  .txt{padding-right:0}
+}
+@media(prefers-reduced-motion:reduce){.band,.band .clip,.visit{transition:none}}
+
+/* each project's own colours, from the wall (assets/home.css): --b the background, --f the text, --c a plain colour for the button's text */
+/* the projects whose colour is close to black get a faint white wash, so their band still stands out from the page */
+.p-bondie,.p-jammin,.p-brain,.p-council,.p-robot,.p-openclaw,.p-clones,.p-wrapped,.p-buddy,.p-harmonize,.p-smartpot,.p-office,.p-astronaut{--lift:rgba(255,255,255,.06)}
+.p-balatro{--b:#0F3460;--f:#fff;--c:#0F3460}
+.p-forge{--b:#000066;--f:#fff;--c:#000066}
+.p-founders{--b:#E7E9F0;--f:#161A2E;--c:#E7E9F0}
+.p-olivio{--b:#FAFAF7;--f:#2B2B2B;--c:#FAFAF7}
+.p-waveform{--b:#cdd5d1;--f:#12201a;--c:#cdd5d1}
+.p-joker{--b:#16305c;--f:#fff;--c:#16305c}
+.p-blobs{--b:#74bd4c;--f:#fff;--c:#74bd4c}
+.p-bondie{--b:#0B0D12;--f:#fff;--c:#0B0D12}
+.p-jammin{--b:#1A1517;--f:#f3e9ec;--c:#1A1517}
+.p-femme{--b:#c6c6c6;--f:#000;--c:#c6c6c6}
+.p-brain{--b:#06090f;--f:#eaf1fb;--c:#06090f}
+.p-odysseus{--b:#282c34;--f:#fff;--c:#282c34}
+.p-council{--b:#161616;--f:#fff;--c:#161616}
+.p-robot{--b:#000;--f:#fff;--c:#000}
+.p-voice{--b:#eef2ff;--f:#312e81;--c:#eef2ff}
+.p-openclaw{--b:#0b0b16;--f:#fff;--c:#0b0b16}
+.p-clones{--b:#0E1512;--f:#F2F6F1;--c:#0E1512}
+.p-reachy{--b:#0c1f45;--f:#e8edf7;--c:#0c1f45}
+.p-ecomute{--b:#fff;--f:#1a365d;--c:#fff}
+.p-quiz{--b:linear-gradient(135deg,#6C63FF,#8f86ff);--f:#fff;--c:#6C63FF}
+.p-wrapped{--b:#1a1f16;--f:#f5f4f0;--c:#1a1f16}
+.p-buddy{--b:#1d1a17;--f:#ffe9d9;--c:#1d1a17}
+.p-tones{--b:#10233f;--f:#fff;--c:#10233f}
+.p-harmonize{--b:#0D0D0F;--f:#F5F0E8;--c:#0D0D0F}
+.p-smartpot{--b:#0b0f0c;--f:#d7f5dd;--c:#0b0f0c}
+.p-studio{--b:#f3ebdb;--f:#3a2a15;--c:#f3ebdb}
+.p-site{--b:#fff;--f:#333;--c:#fff}
+.p-wiggy{--b:linear-gradient(#0d3b69,#12171c);--f:#fff;--c:#0d3b69}
+.p-olive{--b:#0f2a2a;--f:#d9fff6;--c:#0f2a2a}
+.p-office{--b:#050a04;--f:#fff;--c:#050a04}
+.p-chess{--b:#f3e3c3;--f:#3a2406;--c:#f3e3c3}
+.p-astronaut{--b:#0a1020;--f:#dbe6ff;--c:#0a1020}
+.p-course{--b:#0a0840;--f:#fff;--c:#0a0840}

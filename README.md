@@ -59,9 +59,24 @@ below is one of its rooms.
   square.
 - **The rest of the site:** one big word per part, drawn by `words.js` the way `assets/titles.js` draws the wall's
   category titles, each moving like what is behind it. Projects (the wall, `/#catalog`) changes letters through the projects'
-  looks. People have eyes. Resumé types itself. Skills is built from blocks. Music keeps time. Only Projects has a page
-  so far; the others say "Soon". When a page is ready, turn its `<div class="room">` into `<a class="room" href="…">`,
+  looks. People have eyes. Resumé types itself. Skills is built from blocks. Music keeps time. Projects and Skills have
+  pages so far; the others say "Soon". When a page is ready, turn its `<div class="room">` into `<a class="room" href="…">`,
   and replace "Soon" with a line about it. `/catalog/#pages` lands on these words, for a link from somewhere else.
+
+## The Skills page (`/catalog/skills/`)
+
+`catalog/skills/index.html`, with `assets/catalog/skills.css`, `skills.js` and `poster.js` (and `words.js` for the
+title). 42 skills, in nine groups, as a poster of big words: each line of words is sized to run edge to edge, and the
+lines are re-packed when the width changes. One word plays at a time, in reading order, among the words on screen;
+pointing at a word plays it too. Clicking a word opens a band under its line with the project that shows the skill
+best: its picture (the left part of its `card.jpg`), its name, one line, and a link. `/catalog/skills/#python` opens
+Python's band. Without JavaScript, the words are plain links to the projects.
+
+- **Add a skill:** copy an `<li>` in `catalog/skills/index.html`. Its `id` is the address and picks the animation,
+  `href` and `data-p` name the project, `data-name` is the project's name and `data-line` is the line in the band.
+  Give the project its colours in `skills.css` if it doesn't have them yet (`.p-<id>`, copied from `assets/home.css`).
+- **Its animation:** `W.<id>` in `poster.js`, with the same `draw(k, t, p)` as `words.js`, plus `k.e`, how far the
+  word is through its turn (0 to 1). It must draw the plain word at 0 and at 1, and stay inside the word's own box.
 
 ## The AI for Founders workbooks
 

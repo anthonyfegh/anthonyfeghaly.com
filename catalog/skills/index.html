@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Skills | Anthony Feghaly</title>
+<meta name="description" content="What I can do, and the project that shows it best.">
+<meta property="og:title" content="Skills | Anthony Feghaly">
+<meta property="og:description" content="What I can do, and the project that shows it best.">
+<meta property="og:image" content="https://anthonyfeghaly.com/assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://anthonyfeghaly.com/catalog/skills/">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="preload" href="/assets/fonts/Inter-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/catalog/skills.css">
+<script src="/assets/catalog/words.js" defer></script>
+<script src="/assets/catalog/poster.js" defer></script>
+<script src="/assets/catalog/skills.js" defer></script>
+</head>
+<body>
+
+<!-- The top: my name back to the landing page, the title built from blocks (the same as the landing page's Skills word, words.js), and one line. -->
+<header class="top">
+  <a class="home" href="/catalog/">Anthony Feghaly</a>
+  <h1 class="w" id="skills">Skills</h1>
+  <p class="me">What I can do, and the project that shows it best.</p>
+</header>
+
+<!-- The poster: every skill, in nine groups. Without JavaScript these are plain links to the projects.
+     skills.js sets each group's words in lines that run edge to edge, and a click opens a band under the line with the project.
+     To add a skill, copy an <li>. Its id is its address (/catalog/skills/#python) and picks how it moves (poster.js);
+     data-p is the project's folder under /play/, data-name its name, and data-line one line on how it used the skill. -->
+<main class="poster">
+
+<section class="grp" aria-labelledby="k-languages">
+  <h2 class="kind" id="k-languages">Languages</h2>
+  <ul class="list">
+    <li><a id="python" href="/play/balatro/" data-p="balatro" data-name="Balatro AI" data-line="5,170 lines: a game simulator, a training loop and a live viewer">Python</a></li>
+    <li><a id="typescript" href="/play/forge/" data-p="forge" data-name="IE Forge" data-line="The whole platform, about 480 files">TypeScript</a></li>
+    <li><a id="javascript" href="/play/founders/" data-p="founders" data-name="AI for Founders" data-line="Four workbooks in 5,150 lines, with no framework">JavaScript</a></li>
+    <li><a id="sql" href="/play/olivio/" data-p="olivio" data-name="Olivio" data-line="103 migrations on Postgres">SQL</a></li>
+    <li><a id="c" href="/play/waveform/" data-p="waveform" data-name="Waveform generator" data-line="616 lines, written straight to the chip’s registers">C</a></li>
+    <li><a id="csharp" href="/play/joker/" data-p="joker" data-name="The Last Joker" data-line="A character controller that glides, double-jumps and climbs walls">C#</a></li>
+    <li><a id="java" href="/play/blobs/" data-p="blobs" data-name="Virtual World" data-line="A* pathfinding for blobs that hunt whoever is closest">Java</a></li>
+    <li><a id="swift" href="/play/bondie/" data-p="bondie" data-name="BondIE" data-line="The iPhone app, in SwiftUI">Swift</a></li>
+  </ul>
+</section>
+
+<section class="grp" aria-labelledby="k-ai">
+  <h2 class="kind" id="k-ai">AI</h2>
+  <ul class="list">
+    <li><a id="toolcalling" href="/play/olivio/" data-p="olivio" data-name="Olivio" data-line="An agent with 16 tools that decides who gets a message">Tool calling</a></li>
+    <li><a id="orchestration" href="/play/jammin/" data-p="jammin" data-name="Jammin’" data-line="A planner hands each job to one of seven specialists">Multi-agent orchestration</a></li>
+    <li><a id="mcp" href="/play/femme/" data-p="femme" data-name="FemmeDyptique" data-line="Claude drives Ableton through an MCP server">MCP</a></li>
+    <li><a id="memory" href="/play/brain/" data-p="brain" data-name="The Brain" data-line="Full-text search over every day it lived, and déjà vu when something echoes">Agent memory</a></li>
+    <li><a id="runtimes" href="/play/odysseus/" data-p="odysseus" data-name="Odysseus" data-line="Every agent runs on Claude Code, through a sidecar, on a subscription">Agent runtimes</a></li>
+    <li><a id="multimodel" href="/play/council/" data-p="council" data-name="LLM Council" data-line="GPT, Gemini, Claude and Grok argue, and a chairman decides">Multi-model systems</a></li>
+    <li><a id="speech" href="/play/robot/" data-p="robot" data-name="The robot" data-line="Microphone, speech model, speaker: it talks back">Speech pipelines</a></li>
+    <li><a id="local" href="/play/voice/" data-p="voice" data-name="Voice Cloning Wizard" data-line="A voice-cloning model on the Mac’s own GPU">Running models locally</a></li>
+    <li><a id="imagegen" href="/play/openclaw/" data-p="openclaw" data-name="OpenClaw Office" data-line="Reads a company’s website, then a model draws its office">Image generation</a></li>
+    <li><a id="simulation" href="/play/clones/" data-p="clones" data-name="The Clone Diaries" data-line="Twelve simulated lives, run side by side">Multi-agent simulation</a></li>
+  </ul>
+</section>
+
+<section class="grp" aria-labelledby="k-ml">
+  <h2 class="kind" id="k-ml">Machine learning</h2>
+  <ul class="list">
+    <li><a id="vision" href="/play/reachy/" data-p="reachy" data-name="Reachy Mini" data-line="Face embeddings, matched by cosine similarity">Computer vision</a></li>
+    <li><a id="rl" href="/play/balatro/" data-p="balatro" data-name="Balatro AI" data-line="PPO, with illegal moves masked out">Reinforcement learning</a></li>
+    <li><a id="clustering" href="/play/olivio/" data-p="olivio" data-name="Olivio" data-line="UMAP and HDBSCAN group members by how they behave">Clustering</a></li>
+  </ul>
+</section>
+
+<section class="grp" aria-labelledby="k-software">
+  <h2 class="kind" id="k-software">Software</h2>
+  <ul class="list">
+    <li><a id="backend" href="/play/ecomute/" data-p="ecomute" data-name="EcoMute" data-line="FastAPI with logins, roles and a model inside">Backends and APIs</a></li>
+    <li><a id="realtime" href="/play/quiz/" data-p="quiz" data-name="QuizMaster" data-line="Thirty phones in sync">Real time</a></li>
+    <li><a id="testing" href="/play/jammin/" data-p="jammin" data-name="Jammin’" data-line="220 tests for a three-day build">Testing</a></li>
+    <li><a id="shipping" href="/play/forge/" data-p="forge" data-name="IE Forge" data-line="Shipped as one Docker image">Servers and shipping</a></li>
+    <li><a id="privacy" href="/play/wrapped/" data-p="wrapped" data-name="A gym’s Wrapped" data-line="Nobody’s personal data ever reaches the page">Privacy</a></li>
+    <li><a id="algorithms" href="/play/buddy/" data-p="buddy" data-name="Claude Buddy" data-line="Your name, hashed, always gives you the same pet">Algorithms</a></li>
+  </ul>
+</section>
+
+<section class="grp" aria-labelledby="k-sound">
+  <h2 class="kind" id="k-sound">Sound</h2>
+  <ul class="list">
+    <li><a id="dsp" href="/play/tones/" data-p="tones" data-name="Phone tones" data-line="Eight filters that hear which key you pressed">Signal processing</a></li>
+    <li><a id="music" href="/play/harmonize/" data-p="harmonize" data-name="Harmonize" data-line="Finds the key, then teaches you the third above">Music theory</a></li>
+  </ul>
+</section>
+
+<section class="grp" aria-labelledby="k-hardware">
+  <h2 class="kind" id="k-hardware">Hardware</h2>
+  <ul class="list">
+    <li><a id="electronics" href="/play/smartpot/" data-p="smartpot" data-name="Smart Pot" data-line="Two sensors and a pump, on a microcontroller">Electronics</a></li>
+    <li><a id="robots" href="/play/robot/" data-p="robot" data-name="The robot" data-line="A Raspberry Pi with one eye and 256 lights">Robots</a></li>
+  </ul>
+</section>
+
+<section class="grp" aria-labelledby="k-design">
+  <h2 class="kind" id="k-design">Design</h2>
+  <ul class="list">
+    <li><a id="ui" href="/play/studio/" data-p="studio" data-name="The Studio" data-line="Polaroids, tape and sticky notes">Interface design</a></li>
+    <li><a id="brand" href="/play/site/" data-p="site" data-name="oliviolabs.com" data-line="The brand, made with Kate">Brand identity</a></li>
+    <li><a id="type" href="/play/wiggy/" data-p="wiggy" data-name="Wiggy" data-line="Arabic letters that join along a curve">Typography</a></li>
+    <li><a id="motion" href="/play/olive/" data-p="olive" data-name="The olive" data-line="Seven moods and a pimento that talks">Motion</a></li>
+    <li><a id="pixel" href="/play/office/" data-p="office" data-name="Gym Command Center" data-line="A pixel office and its four staff">Pixel art</a></li>
+    <li><a id="maps" href="/play/forge/" data-p="forge" data-name="IE Forge" data-line="A globe of 6,066 dots, projected by hand">Maps and 3D</a></li>
+  </ul>
+</section>
+
+<section class="grp" aria-labelledby="k-games">
+  <h2 class="kind" id="k-games">Games and stories</h2>
+  <ul class="list">
+    <li><a id="gamedesign" href="/play/joker/" data-p="joker" data-name="The Last Joker" data-line="One card, three selves">Game design</a></li>
+    <li><a id="physics" href="/play/chess/" data-p="chess" data-name="Chess 2.0" data-line="Blow the board up, then everything flies home">Physics</a></li>
+    <li><a id="fiction" href="/play/astronaut/" data-p="astronaut" data-name="Last Astronaut" data-line="A game made only of words">Interactive fiction</a></li>
+  </ul>
+</section>
+
+<section class="grp" aria-labelledby="k-people">
+  <h2 class="kind" id="k-people">People</h2>
+  <ul class="list">
+    <li><a id="teaching" href="/play/course/" data-p="course" data-name="AI agents, from zero" data-line="Six people who had never built an agent">Teaching</a></li>
+    <li><a id="company" href="/play/olivio/" data-p="olivio" data-name="Olivio" data-line="Co-founded with Kate. I’m the CTO">Starting a company</a></li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>
