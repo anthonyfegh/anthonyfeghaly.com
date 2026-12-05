@@ -1,6 +1,7 @@
 import * as T from '../assets/palace/vendor/three.module.min.js';
 import { items, buildItem } from '../assets/palace/items/index.js';
 import { itemHover } from '../assets/palace/item-hover.js';
+import { itemInspection } from '../assets/palace/item-inspect.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('.stage'), picker = $('#item-picker'), turn = $('.turn');
@@ -57,8 +58,10 @@ try {
 let item, model, targetY = 1, yaw, pitch, zoom = 1, view = 0;
 let spinning = false, previousTime = null, frame = 0;
 let thumbnails = [];
+const inspection = renderer && itemInspection(canvas, camera, schedule);
 const hover = renderer && itemHover({
-  surface: stage, renderer, scene, camera, redraw: schedule, enabled: () => interactive
+  surface: stage, renderer, scene, camera, redraw: schedule,
+  activate: inspection.open, enabled: () => interactive && !inspection.active
 });
 const clamp = T.MathUtils.clamp;
 const buttons = views.map(({ label }, i) => {
@@ -93,9 +96,10 @@ function draw(time) {
   if (spinning && previousTime !== null) yaw += Math.min(80, time - previousTime) * 0.00042;
   previousTime = spinning ? time : null;
   aim(yaw, pitch, stage.clientWidth / stage.clientHeight, zoom);
-  renderer.render(scene, camera);
+  camera.updateMatrixWorld();
+  renderer.render(scene, inspection.frame(time));
   const flashing = hover.draw(time);
-  if (spinning || flashing) schedule();
+  if (spinning || flashing || inspection.moving) schedule();
 }
 function resize() {
   if (!interactive || !stage.clientHeight || !stage.clientWidth) return;
@@ -168,6 +172,7 @@ function orbit(dx, dy) {
 
 function selectItem(next) {
   if (item === next) return;
+  inspection?.reset();
   hover?.reset();
   if (model) {
     subject.remove(model);
@@ -218,6 +223,8 @@ function displayMode() {
   stage.setAttribute('aria-describedby', interactive ? 'gesture-help keyboard-help' : 'gesture-help');
   help.textContent = interactive ? 'Drag to rotate. Scroll or pinch to zoom.'
     : item.sheet || thumbnails.length ? 'Choose a saved camera view.' : 'Enable WebGL to inspect this model.';
+  if (interactive && matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)
+    help.textContent = 'Click to inspect. Drag to rotate. Scroll to zoom.';
   $('.zoom').hidden = !interactive;
   turn.hidden = !interactive;
   $('.reset').hidden = !interactive;
@@ -227,6 +234,7 @@ function displayMode() {
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();
   interactive = false;
+  inspection?.reset();
   hover?.reset();
   spinning = false;
   setView(view ?? 0);
@@ -265,8 +273,9 @@ stage.addEventListener('pointerdown', e => {
 stage.addEventListener('pointermove', e => {
   const last = pointers.get(e.pointerId);
   if (!last || !interactive) return;
+  if (e.pointerType === 'mouse' && !last.dragging && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= 5) return;
   const before = pointers.size === 2 ? separation() : 0;
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, dragging: true });
   if (pointers.size === 2) {
     if (before > 0) setZoom(zoom * separation() / before);
   } else {
@@ -283,6 +292,13 @@ stage.addEventListener('wheel', e => {
 stage.addEventListener('keydown', e => {
   if (!interactive) return;
   switch (e.key) {
+    case 'Enter':
+      if (e.repeat || !matchMedia('(any-hover:hover) and (any-pointer:fine)').matches) return;
+      spinning = false;
+      sync();
+      hover.reset();
+      inspection.open(model, stage);
+      break;
     case 'ArrowLeft': orbit(0.13, 0); break;
     case 'ArrowRight': orbit(-0.13, 0); break;
     case 'ArrowUp': orbit(0, 0.11); break;

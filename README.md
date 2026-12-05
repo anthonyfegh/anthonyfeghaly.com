@@ -63,8 +63,8 @@ holds the opening light. The mailbox, courtyard and house share the same 3D dept
 
 Each selection moves directly from the current camera pose to a fixed destination.
 The patio viewpoint looks straight down the center aisle to the front door.
-Both sides of the courtyard have space for exhibits. The mailbox opens two
-addressed postcards. Each profile asks for confirmation
+Both sides of the courtyard have space for exhibits. The mailbox opens
+Socials with GitHub and LinkedIn. Each profile asks for confirmation
 before leaving. The door opens directly into the Bedroom. The patio layout
 and object bounds live in `assets/palace/patio.js`. The two object buttons are
 projected onto their models and can also be activated by touch or keyboard.
@@ -88,6 +88,13 @@ Crossing an item's silhouette produces one brief warm outline. Holding the
 pointer there reveals its `hoverLabel` (defaults to the item's name). The
 mailbox projects “Socials” in both views. The label follows the visible model
 and moves to an available side when space above is tight. Leaving clears it.
+
+A desktop click moves closer from the current viewpoint and unfolds the item's
+menu at the same rate. The close button or an outside click reverses the move.
+An entry can supply `menu.description` and `menu.links`; the default menu uses
+the item's description. The mailbox uses the postcard appearance and confirms
+before following a profile link. A model can optionally implement
+`setInspection(progress)` to animate a moving part with the camera.
 
 The four angle thumbnails are rendered from the current model. An optional
 `sheet` in `./previews/` provides the same four square views in one horizontal

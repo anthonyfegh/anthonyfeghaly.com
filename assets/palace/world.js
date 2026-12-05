@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { itemHover } from './item-hover.js';
+import { itemInspection } from './item-inspect.js';
 import { items } from './items/index.js';
 import { beginAssembly } from './assembly.js';
 import { makeHouse, makeBedroom, bedroom, bedroomLamp, frontHinge } from './model.js';
@@ -235,9 +236,11 @@ export function createWorld(host, targets) {
     link.toggleAttribute('data-item', Boolean(item));
     if (item?.hoverLabel) link.setAttribute('aria-description', item.hoverLabel);
   }
+  const inspection = itemInspection(renderer.domElement, camera, requestDraw);
   const hover = itemHover({
     surface: root, renderer, scene, camera, redraw: requestDraw,
-    enabled: () => visible && !flight && root.dataset.phase === 'ready' &&
+    activate: inspection.open,
+    enabled: () => visible && !flight && !inspection.active && root.dataset.phase === 'ready' &&
       !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
   });
   function stop(key) {
@@ -340,19 +343,17 @@ export function createWorld(host, targets) {
     if (mailFlight) {
       const t = calm.matches ? 1 : clamp((time - mailFlight.start) / 320);
       mailPose = mix(mailFlight.from, mailFlight.to, ease(t));
-      setting.letter.visible = mailPose > 0.005;
-      setting.letter.scale.y = mailPose;
-      setting.letter.position.y = 1.49 + mailPose * 0.13;
+      setting.letter.parent.setInspection(mailPose);
       if (t === 1) mailFlight = null;
     }
     aim();
     lightAndLayers(time);
-    renderer.render(scene, camera);
+    renderer.render(scene, inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
     dirty = false;
     clearTimeout(tick);
-    if (flight || mailFlight || flashing) requestDraw();
+    if (flight || mailFlight || flashing || inspection.moving) requestDraw();
     else if (!previousInside && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, 200);
   }
   function requestDraw() {
@@ -391,6 +392,7 @@ export function createWorld(host, targets) {
   }
   function go(key, instant = false) {
     if (!(key in stops)) return;
+    inspection.reset();
     hover.reset();
     view = key;
     for (const target of targets) target.hidden = true;
@@ -476,5 +478,5 @@ export function createWorld(host, targets) {
     renderer.render(scene, camera);
     context.drawImage(renderer.domElement, 0, 0, w, h);
   }
-  return { capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize };
+  return { capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
 }

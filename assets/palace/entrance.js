@@ -113,6 +113,7 @@ function snapshot(ctx, w, h) {
   return true;
 }
 function closeDialogs() {
+  world?.resetInspection();
   if (leave.open) leave.close();
   if (mailbag.open) mailbag.close();
 }
@@ -283,6 +284,7 @@ sequence.onclick = () => {
   modeSwitch.focus({ preventScroll: true });
 };
 function still() {
+  world?.resetInspection();
   world?.setVisible(false);
   world = null;
   stage.replaceChildren();

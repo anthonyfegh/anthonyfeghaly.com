@@ -39,5 +39,10 @@ export function makeMailbox(material) {
   letter.visible = false;
   letter.name = 'postcard';
   group.add(letter);
+  group.setInspection = amount => {
+    letter.visible = amount > .005;
+    letter.scale.y = amount;
+    letter.position.y = 1.49 + amount * .13;
+  };
   return group;
 }

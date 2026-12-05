@@ -1,0 +1,38 @@
+dialog.item-inspection {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; box-sizing: border-box;
+  margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: transparent; color: #30392f;
+}
+.item-inspection::backdrop { background: transparent; }
+.inspect-paper {
+  position: absolute; box-sizing: border-box; margin: 0; padding: 14px 18px 12px;
+  overflow: auto; overscroll-behavior: contain; transform-origin: left center;
+  border: 1px solid #b1aa8f; border-radius: 2px 3px 4px 2px;
+  background: linear-gradient(110deg,#f8f2df,#eee6cc);
+  box-shadow: 1px 3px 1px #e0d7b8,2px 5px 1px #b5ae93,0 12px 25px #292c2330;
+  font: 500 14px/1.35 Manrope,system-ui,sans-serif; text-align: left;
+}
+.inspect-paper[data-appearance='postcard'] {
+  background: repeating-linear-gradient(130deg,#a36351 0 7px,#ece4cb 7px 15px,#657869 15px 22px,#ece4cb 22px 30px) 0 0/100% 3px no-repeat,
+    linear-gradient(110deg,#f8f2df,#eee6cc);
+}
+.inspect-heading,.inspect-link { display:flex; gap:10px; align-items:center; justify-content:space-between; }
+.inspect-heading { margin: 2px 0 10px; }
+.inspect-heading .inspect-title { margin:0; font:400 clamp(26px,3vw,36px)/1.07 ISerif,Instrument,Georgia,serif; color:#354135; letter-spacing:-.025em; }
+.inspect-paper button { color:inherit; cursor:pointer; font:inherit; }
+.inspect-close { flex:none; width:32px; height:32px; border:1px solid #a69f86; border-radius:50%; background:transparent; }
+.inspect-heading .inspect-close { font:400 22px/1 system-ui; padding:0; }
+.inspect-link { width:100%; min-height:51px; padding:8px 0; border:0; border-top:1px solid #bdb8a2; background:transparent; text-align:left; }
+.inspect-link:hover,.inspect-close:hover { background:#67735312; }
+.inspect-stamp { display:grid;place-items:center; width:28px; height:31px; flex:none; box-sizing:border-box; border:2px dotted #e8dcc1; outline:1px solid #8a6656; background:#866554; color:#fff2d6; font:600 15px Georgia,serif; }
+.inspect-link:nth-of-type(even) .inspect-stamp { background:#566f66; outline-color:#566f66; }
+.inspect-address { flex:1; min-width:0; }
+.inspect-address strong,.inspect-address small { display:block; overflow-wrap:anywhere; }
+.inspect-address strong { font-weight:680; }
+.inspect-address small { font-size:11px; color:#595d50; }
+.inspect-arrow { color:#64735f; }
+.inspect-description { margin:8px 0; }
+.inspect-stay,.inspect-visit { display:inline-block; padding:8px 10px; border:1px solid #a7aa91; border-radius:3px; text-decoration:none; background:transparent; }
+.inspect-visit { margin:6px; background:#364c3a; color:#fbf5df; }
+.inspect-paper :focus-visible { outline:2px solid #805338; outline-offset:2px; }

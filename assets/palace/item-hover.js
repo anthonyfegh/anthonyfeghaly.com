@@ -104,7 +104,7 @@ function outlinePass(renderer, scene, camera) {
 
 // A view supplies its event surface and normal redraw scheduler. All model
 // ownership and the sequence from outline to held label live here, once.
-export function itemHover({ surface, renderer, scene, camera, enabled, redraw }) {
+export function itemHover({ surface, renderer, scene, camera, enabled, redraw, activate }) {
   const desktop = matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const ray = new T.Raycaster(), cursor = new T.Vector2(), pointer = new T.Vector2();
@@ -134,10 +134,10 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw })
     const clipped = plane => plane.distanceToPoint(hit.point) < 0;
     return !(mat.clipIntersection ? planes.every(clipped) : planes.some(clipped));
   }
-  function itemAtPointer() {
+  function itemAtPointer(x = pointer.x, y = pointer.y, point) {
     const rect = renderer.domElement.getBoundingClientRect();
-    if (!rect.width || !rect.height || !surface.contains(document.elementFromPoint(pointer.x, pointer.y))) return null;
-    cursor.set(2 * (pointer.x - rect.left) / rect.width - 1, 1 - 2 * (pointer.y - rect.top) / rect.height);
+    if (!rect.width || !rect.height || !surface.contains(document.elementFromPoint(x, y))) return null;
+    cursor.set(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height);
     if (Math.abs(cursor.x) > 1 || Math.abs(cursor.y) > 1) return null;
     ray.layers.mask = camera.layers.mask;
     ray.setFromCamera(cursor, camera);
@@ -150,6 +150,7 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw })
     if (!first) return null;
     ray.far = first.distance - 0.0001;
     const blocked = ray.intersectObjects(scenery, false).some(hit => hitVisible(hit, true));
+    if (!blocked && point) point.copy(first.point);
     return blocked ? null : itemOf(first.object);
   }
   function queuePick() {
@@ -160,13 +161,42 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw })
       else reset();
     });
   }
+  let press = null, pointerType;
+  surface.addEventListener('pointerdown', e => {
+    reset();
+    pointerType = e.pointerType;
+    press = null;
+    if (!activate || e.pointerType !== 'mouse' || !desktop.matches || e.button !== 0 || !enabled()) return;
+    press = { x: e.clientX, y: e.clientY, item: itemAtPointer(e.clientX, e.clientY) };
+  });
   surface.addEventListener('pointermove', e => {
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 5) press = null;
     if (!desktop.matches || e.pointerType !== 'mouse' || e.buttons || !enabled()) return reset();
     pointer.set(e.clientX, e.clientY);
     tracking = true;
     queuePick();
   });
-  for (const type of ['pointerleave', 'pointercancel', 'pointerdown']) surface.addEventListener(type, reset);
+  for (const type of ['pointerleave', 'pointercancel'])
+    surface.addEventListener(type, () => { press = null; reset(); });
+  surface.addEventListener('click', e => {
+    if (!activate || !enabled() || !desktop.matches || (e.detail && (e.pointerType || pointerType) !== 'mouse')) return;
+    const button = e.target.closest('[data-item]');
+    const point = new T.Vector3();
+    let item;
+    if (e.detail === 0 && button) {
+      scene.traverseVisible(node => { if (node.userData.palaceItem === button.dataset.object) item = node; });
+    } else if (press?.item) {
+      const hit = itemAtPointer(e.clientX, e.clientY, point);
+      if (hit === press.item) item = hit;
+    }
+    press = null;
+    if (!button && !item) return;
+    // The projected HTML button also serves touch and keyboard. Desktop
+    // mouse clicks use the same visible silhouette as the hover.
+    e.stopPropagation();
+    e.preventDefault();
+    if (item) { reset(); activate(item, button || surface, e.detail ? point : undefined); }
+  }, true);
   window.addEventListener('blur', reset);
   document.addEventListener('scroll', () => {
     if (current) redraw();
