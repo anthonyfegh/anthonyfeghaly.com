@@ -10,7 +10,7 @@ function element(tag, className, text) {
 }
 
 // The scene keeps its normal camera. A temporary copy holds the close-up,
-// so reversing all the way to zero restores the exact original framing.
+// so dismissal can return the original framing on the very next draw.
 export function itemInspection(canvas, camera, redraw) {
   const closeUp = camera.clone(), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dialog = element('dialog', 'item-inspection');
@@ -25,7 +25,7 @@ export function itemInspection(canvas, camera, redraw) {
   dialog.append(panel);
   document.body.append(dialog);
 
-  let model = null, menu, origin, trigger, from = 0, to = 0, since = 0, raw = 0;
+  let model = null, menu, origin, trigger, since = 0, departure = null;
   let moving = false;
   const bounds = new Box3(), measured = new Box3(), matrix = new Matrix4();
   function showContents() {
@@ -68,6 +68,7 @@ export function itemInspection(canvas, camera, redraw) {
 
   function open(item, opener, point) {
     if (model) return;
+    finishDeparture();
     model = item;
     trigger = opener;
     origin = point && item.worldToLocal(point.clone());
@@ -86,24 +87,23 @@ export function itemInspection(canvas, camera, redraw) {
     showContents();
     panel.style.opacity = '0';
     panel.style.pointerEvents = 'none';
-    raw = from = 0;
-    to = 1;
     since = performance.now();
     moving = true;
     dialog.showModal();
     cross.focus({ preventScroll: true });
     redraw();
   }
-  function close() {
-    if (!model || !to) return;
-    // Reverse from the last presented frame, including a click mid-approach.
-    from = raw;
-    to = 0;
-    since = performance.now();
-    moving = true;
-    redraw();
+  function finishDeparture() {
+    if (!departure) return;
+    departure.onfinish = null;
+    departure.cancel();
+    departure = null;
+    panel.classList.remove('inspect-departing');
+    dialog.append(panel);
+    panel.inert = false;
   }
   function reset() {
+    finishDeparture();
     if (!model) return;
     model.setInspection?.(0);
     model = null;
@@ -111,6 +111,26 @@ export function itemInspection(canvas, camera, redraw) {
     dialog.close();
     if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     trigger = null;
+  }
+  function close() {
+    if (!model) return;
+    const opacity = Number(panel.style.opacity);
+    reset();
+    redraw();
+    if (calm.matches || opacity <= .01) return;
+
+    // Let the visible paper finish in place. The dialog has already released
+    // focus and the scene is interactive, even during this last sliver of paper.
+    panel.inert = true;
+    panel.style.pointerEvents = 'none';
+    panel.classList.add('inspect-departing');
+    document.body.append(panel);
+    departure = panel.animate([
+      { clipPath: 'inset(-32px -32px -40px)', opacity },
+      { clipPath: 'inset(46% 0)', opacity: opacity * .65, offset: .72 },
+      { clipPath: 'inset(50% 8%)', opacity: 0 }
+    ], { duration: 160, easing: 'ease-out', fill: 'both' });
+    departure.onfinish = finishDeparture;
   }
   cross.onclick = close;
   dialog.addEventListener('click', e => { if (e.target === dialog) close(); });
@@ -125,10 +145,8 @@ export function itemInspection(canvas, camera, redraw) {
   const pivot = new Vector3(), local = new Vector3(), ndc = new Vector3(), desired = new Vector3();
   function frame(time) {
     if (!model) return camera;
-    const step = Math.max(0, time - since) / duration;
-    raw = calm.matches ? to : clamp(from + (to ? step : -step), 0, 1);
-    moving = raw !== to;
-    if (!to && !moving) { reset(); return camera; }
+    const raw = calm.matches ? 1 : clamp((time - since) / duration, 0, 1);
+    moving = raw < 1;
     const p = smoothstep(raw, 0, 1);
     const rect = canvas.getBoundingClientRect();
     const left = Math.max(0, rect.left), top = Math.max(0, rect.top);
