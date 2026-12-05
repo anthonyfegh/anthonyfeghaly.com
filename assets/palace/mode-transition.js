@@ -7,6 +7,18 @@ function surface(width, height) {
   return canvas;
 }
 
+let lastDissolveOrigin;
+function nextDissolveOrigin() {
+  let x = Math.random(), y = Math.random();
+  // If two picks fall in the same patch, start across the viewport instead.
+  if (lastDissolveOrigin && Math.hypot(x - lastDissolveOrigin.x, y - lastDissolveOrigin.y) < 0.32) {
+    x = (x + 0.5) % 1;
+    y = (y + 0.5) % 1;
+  }
+  lastDissolveOrigin = { x, y };
+  return lastDissolveOrigin;
+}
+
 function dissolve(ctx, source) {
   const { width, height } = source;
   const cell = Math.max(3, Math.max(width, height) / 300);
@@ -15,13 +27,18 @@ function dissolve(ctx, source) {
   const pixels = ink.createImageData(mask.width, mask.height);
   const starts = new Float32Array(mask.width * mask.height);
   const flecks = [];
-  const diagonal = Math.hypot(width, height);
+  const origin = nextDissolveOrigin();
+  const ox = origin.x * width, oy = origin.y * height;
+  const radius = Math.hypot(Math.max(ox, width - ox), Math.max(oy, height - oy));
+  const phaseX = Math.random() * Math.PI * 2, phaseY = Math.random() * Math.PI * 2;
   for (let y = 0, i = 0; y < mask.height; y++) {
     for (let x = 0; x < mask.width; x++, i++) {
       const px = x * cell, py = y * cell;
-      const wave = 0.045 * Math.sin(x / 8 + Math.sin(y / 9)) + 0.025 * Math.sin(y / 4 + x / 15);
-      const distance = Math.hypot(width - px, py) / diagonal;
-      starts[i] = 0.07 + 0.65 * distance + wave + Math.random() * 0.15;
+      const distance = Math.hypot(px - ox, py - oy) / radius;
+      const wave = 0.045 * Math.sin(x / 8 + phaseX + Math.sin(y / 9 + phaseY))
+        + 0.025 * Math.sin(y / 4 + x / 15 + phaseY);
+      // Let the front meander while keeping the first and last flecks on time.
+      starts[i] = 0.07 + 0.65 * distance + 4 * distance * (1 - distance) * wave + Math.random() * 0.15;
       if (Math.random() < 0.012) flecks.push({ px, py, time: starts[i], drift: 6 + Math.random() * 20 });
     }
   }
