@@ -68,15 +68,17 @@ below is one of its rooms.
 `catalog/skills/index.html`, with `assets/catalog/skills.css`, `skills.js` and `poster.js` (and `words.js` for the
 title). 42 skills, in nine groups, as a poster of big words: each line of words is sized to run edge to edge, and the
 lines are re-packed when the width changes. One word plays at a time, in reading order, among the words on screen;
-pointing at a word plays it too. Clicking a word opens a band under its line with the project that shows the skill
+pointing at a word plays it too. A word that plays takes its project's colour and fades back to white over about
+half a minute; the word whose band is open stays in colour, and the group names are always in colour. Clicking a word opens a band under its line with the project that shows the skill
 best: its picture (the left part of its `card.jpg`), its name, one line, and a link. `/catalog/skills/#python` opens
 Python's band. Without JavaScript, the words are plain links to the projects.
 
 - **Add a skill:** copy an `<li>` in `catalog/skills/index.html`. Its `id` is the address and picks the animation,
   `href` and `data-p` name the project, `data-name` is the project's name and `data-line` is the line in the band.
-  Give the project its colours in `skills.css` if it doesn't have them yet (`.p-<id>`, copied from `assets/home.css`).
+  Give the project its colours in `skills.css` if it doesn't have them yet (`.p-<id>`: `--b`, `--f` and `--c` copied
+  from `assets/home.css`, and `--v`, the bright colour its word takes, one of the nine in the comment above them).
 - **Its animation:** `W.<id>` in `poster.js`, with the same `draw(k, t, p)` as `words.js`, plus `k.e`, how far the
-  word is through its turn (0 to 1). It must draw the plain word at 0 and at 1, and stay inside the word's own box.
+  word is through its turn (0 to 1). It must draw the plain word at 0 and at 1, in `k.ink` (the word's colour), and stay inside the word's own box.
 
 ## The AI for Founders workbooks
 

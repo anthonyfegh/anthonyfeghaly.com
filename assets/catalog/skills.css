@@ -1,5 +1,6 @@
 /* The Skills page: every skill as one big word, and the words set in lines that run edge to edge, like a type poster.
-   The same black, white and Inter 800 as the landing page's big words. A click opens a band, in the project's own colours, under the line. */
+   The same black, white and Inter 800 as the landing page's big words. A word that plays, or that you point at, lights up in its
+   project's colour and keeps it, fading back to white over about half a minute. A click opens a band, in the project's own colours, under the line. */
 @font-face{font-family:Inter;src:url(../fonts/Inter-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 
 *{box-sizing:border-box;margin:0}
@@ -17,10 +18,11 @@ a{color:inherit}
 .w canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.w.live{color:transparent}
 .me{font-size:clamp(22px,2.6vw,44px);font-weight:800;line-height:1.02;letter-spacing:-.045em;max-width:16em;padding:0 var(--pad);text-wrap:balance}
 
-/* the poster: nine groups, each with a small grey label */
+/* the poster: nine groups, each with a small label in its own colour */
 .poster{padding:clamp(40px,6vw,96px) 0 clamp(60px,8vw,140px)}
 .grp+.grp{margin-top:clamp(28px,3.4vw,56px)}
-.kind{font-size:clamp(14px,1.1vw,17px);font-weight:600;letter-spacing:-.01em;color:#8a8a8a;padding:0 var(--pad) .35em}
+.kind{font-size:clamp(14px,1.1vw,17px);font-weight:700;letter-spacing:-.01em;padding:0 var(--pad) .35em}
+#k-languages{color:#FFC233}#k-ai{color:#35D6E8}#k-ml{color:#FF7EB6}#k-software{color:#9DD12A}#k-sound{color:#9B8CFF}#k-hardware{color:#EEFF00}#k-design{color:#FF4D4D}#k-games{color:#4D8DFF}#k-people{color:#FF7A1A}
 
 /* without JavaScript: the words wrap like text, each a link to its project */
 .list{list-style:none;display:flex;flex-wrap:wrap;gap:0 .45em;padding:0 var(--pad);font:800 clamp(40px,7vw,120px)/1.05 Inter,system-ui,sans-serif;letter-spacing:-.024em}
@@ -34,9 +36,10 @@ a{color:inherit}
 .sk{position:relative;display:block;padding:.05em .275em .1em;line-height:1;letter-spacing:inherit;white-space:nowrap;text-align:left}
 .sk:first-child{margin-left:calc(-1 * var(--pad));padding-left:var(--pad)}
 .sk:last-child{margin-right:calc(-1 * var(--pad));padding-right:var(--pad)}
-.sk span{position:relative}
+.sk span{position:relative;color:#fff;transition:color 30s cubic-bezier(.7,0,.85,.5)} /* back to white slowly: the colour holds a while, then goes. Longer, and every word on screen would stay coloured */
+.sk.lit span,.sk[aria-expanded=true] span{color:var(--v);transition:none} /* lit: playing, pointed at, or its band is open */
 .sk canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.sk.on span{color:transparent}
+.sk.on span{color:transparent;transition:none}
 .sk:focus-visible{outline-offset:-3px}
 .sk[aria-expanded=true] span{text-decoration:underline;text-decoration-thickness:.05em;text-underline-offset:.09em}
 .ruler{position:absolute;left:-1e4px;top:0;visibility:hidden;white-space:nowrap;font:800 100px/1 Inter,system-ui,sans-serif;letter-spacing:-.024em}
@@ -71,39 +74,41 @@ a{color:inherit}
 }
 @media(prefers-reduced-motion:reduce){.band,.band .clip,.visit{transition:none}}
 
-/* each project's own colours, from the wall (assets/home.css; where the wall darkens a colour for text on it, as for blobs and quiz, so does this): --b the background, --f the text, --c a plain colour for the button's text */
+/* each project's own colours, from the wall (assets/home.css; where the wall darkens a colour for text on it, as for blobs and quiz, so does this): --b the background, --f the text, --c a plain colour for the button's text.
+   --v is the bright colour its skills light up in, one of nine taken from the projects' own accents (the robot's yellow, IE Forge's orange, QuizMaster's violet, Olivio's green…):
+   red #FF4D4D, orange #FF7A1A, amber #FFC233, yellow #EEFF00, green #9DD12A, cyan #35D6E8, blue #4D8DFF, violet #9B8CFF, pink #FF7EB6 */
 /* the projects whose colour is close to black get a faint white wash, so their band still stands out from the page */
 .p-bondie,.p-jammin,.p-brain,.p-council,.p-robot,.p-openclaw,.p-clones,.p-wrapped,.p-buddy,.p-harmonize,.p-smartpot,.p-office,.p-astronaut{--lift:rgba(255,255,255,.06)}
-.p-balatro{--b:#0F3460;--f:#fff;--c:#0F3460}
-.p-forge{--b:#000066;--f:#fff;--c:#000066}
-.p-founders{--b:#E7E9F0;--f:#161A2E;--c:#E7E9F0}
-.p-olivio{--b:#FAFAF7;--f:#2B2B2B;--c:#FAFAF7}
-.p-waveform{--b:#cdd5d1;--f:#12201a;--c:#cdd5d1}
-.p-joker{--b:#16305c;--f:#fff;--c:#16305c}
-.p-blobs{--b:#74bd4c;--f:#0f2a08;--c:#74bd4c}
-.p-bondie{--b:#0B0D12;--f:#fff;--c:#0B0D12}
-.p-jammin{--b:#1A1517;--f:#f3e9ec;--c:#1A1517}
-.p-femme{--b:#c6c6c6;--f:#000;--c:#c6c6c6}
-.p-brain{--b:#06090f;--f:#eaf1fb;--c:#06090f}
-.p-odysseus{--b:#282c34;--f:#fff;--c:#282c34}
-.p-council{--b:#161616;--f:#fff;--c:#161616}
-.p-robot{--b:#000;--f:#fff;--c:#000}
-.p-voice{--b:#eef2ff;--f:#312e81;--c:#eef2ff}
-.p-openclaw{--b:#0b0b16;--f:#fff;--c:#0b0b16}
-.p-clones{--b:#0E1512;--f:#F2F6F1;--c:#0E1512}
-.p-reachy{--b:#0c1f45;--f:#e8edf7;--c:#0c1f45}
-.p-ecomute{--b:#fff;--f:#1a365d;--c:#fff}
-.p-quiz{--b:linear-gradient(135deg,#5147e6,#6a60f0);--f:#fff;--c:#5147e6}
-.p-wrapped{--b:#1a1f16;--f:#f5f4f0;--c:#1a1f16}
-.p-buddy{--b:#1d1a17;--f:#ffe9d9;--c:#1d1a17}
-.p-tones{--b:#10233f;--f:#fff;--c:#10233f}
-.p-harmonize{--b:#0D0D0F;--f:#F5F0E8;--c:#0D0D0F}
-.p-smartpot{--b:#0b0f0c;--f:#d7f5dd;--c:#0b0f0c}
-.p-studio{--b:#f3ebdb;--f:#3a2a15;--c:#f3ebdb}
-.p-site{--b:#fff;--f:#333;--c:#fff}
-.p-wiggy{--b:linear-gradient(#0d3b69,#12171c);--f:#fff;--c:#0d3b69}
-.p-olive{--b:#0f2a2a;--f:#d9fff6;--c:#0f2a2a}
-.p-office{--b:#050a04;--f:#fff;--c:#050a04}
-.p-chess{--b:#f3e3c3;--f:#3a2406;--c:#f3e3c3}
-.p-astronaut{--b:#0a1020;--f:#dbe6ff;--c:#0a1020}
-.p-course{--b:#0a0840;--f:#fff;--c:#0a0840}
+.p-balatro{--b:#0F3460;--f:#fff;--c:#0F3460;--v:#FF4D4D}
+.p-forge{--b:#000066;--f:#fff;--c:#000066;--v:#FF7A1A}
+.p-founders{--b:#E7E9F0;--f:#161A2E;--c:#E7E9F0;--v:#9B8CFF}
+.p-olivio{--b:#FAFAF7;--f:#2B2B2B;--c:#FAFAF7;--v:#9DD12A}
+.p-waveform{--b:#cdd5d1;--f:#12201a;--c:#cdd5d1;--v:#35D6E8}
+.p-joker{--b:#16305c;--f:#fff;--c:#16305c;--v:#FFC233}
+.p-blobs{--b:#74bd4c;--f:#0f2a08;--c:#74bd4c;--v:#9DD12A}
+.p-bondie{--b:#0B0D12;--f:#fff;--c:#0B0D12;--v:#4D8DFF}
+.p-jammin{--b:#1A1517;--f:#f3e9ec;--c:#1A1517;--v:#FF7EB6}
+.p-femme{--b:#c6c6c6;--f:#000;--c:#c6c6c6;--v:#FF7EB6}
+.p-brain{--b:#06090f;--f:#eaf1fb;--c:#06090f;--v:#35D6E8}
+.p-odysseus{--b:#282c34;--f:#fff;--c:#282c34;--v:#9B8CFF}
+.p-council{--b:#161616;--f:#fff;--c:#161616;--v:#FFC233}
+.p-robot{--b:#000;--f:#fff;--c:#000;--v:#EEFF00}
+.p-voice{--b:#eef2ff;--f:#312e81;--c:#eef2ff;--v:#9B8CFF}
+.p-openclaw{--b:#0b0b16;--f:#fff;--c:#0b0b16;--v:#FF7A1A}
+.p-clones{--b:#0E1512;--f:#F2F6F1;--c:#0E1512;--v:#9DD12A}
+.p-reachy{--b:#0c1f45;--f:#e8edf7;--c:#0c1f45;--v:#35D6E8}
+.p-ecomute{--b:#fff;--f:#1a365d;--c:#fff;--v:#4D8DFF}
+.p-quiz{--b:linear-gradient(135deg,#5147e6,#6a60f0);--f:#fff;--c:#5147e6;--v:#9B8CFF}
+.p-wrapped{--b:#1a1f16;--f:#f5f4f0;--c:#1a1f16;--v:#FF4D4D}
+.p-buddy{--b:#1d1a17;--f:#ffe9d9;--c:#1d1a17;--v:#FF7A1A}
+.p-tones{--b:#10233f;--f:#fff;--c:#10233f;--v:#4D8DFF}
+.p-harmonize{--b:#0D0D0F;--f:#F5F0E8;--c:#0D0D0F;--v:#FFC233}
+.p-smartpot{--b:#0b0f0c;--f:#d7f5dd;--c:#0b0f0c;--v:#9DD12A}
+.p-studio{--b:#f3ebdb;--f:#3a2a15;--c:#f3ebdb;--v:#FF7EB6}
+.p-site{--b:#fff;--f:#333;--c:#fff;--v:#9DD12A}
+.p-wiggy{--b:linear-gradient(#0d3b69,#12171c);--f:#fff;--c:#0d3b69;--v:#4D8DFF}
+.p-olive{--b:#0f2a2a;--f:#d9fff6;--c:#0f2a2a;--v:#FF4D4D}
+.p-office{--b:#050a04;--f:#fff;--c:#050a04;--v:#FFC233}
+.p-chess{--b:#f3e3c3;--f:#3a2406;--c:#f3e3c3;--v:#FF7A1A}
+.p-astronaut{--b:#0a1020;--f:#dbe6ff;--c:#0a1020;--v:#4D8DFF}
+.p-course{--b:#0a0840;--f:#fff;--c:#0a0840;--v:#9B8CFF}

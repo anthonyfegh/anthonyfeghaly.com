@@ -13,17 +13,18 @@ window.POSTER = K => {
   const rnd = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const A = (D, f) => (f.D = D, f);
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const tint = (h, v, a = 1) => `rgba(${hex(h).map(n => Math.round(mix(255, n, clamp(v, 0, 1)))).join(',')},${clamp(a, 0, 1).toFixed(3)})`; // white, turning into a colour
+  const tint = (h, v, a = 1, from = '#ffffff') => { const f = hex(from); return `rgba(${hex(h).map((n, j) => Math.round(mix(f[j], n, clamp(v, 0, 1)))).join(',')},${clamp(a, 0, 1).toFixed(3)})`; }; // white (or from), turning into a colour
+  const ink = k => k.ink || '#ffffff'; // the word's own colour: its project's (skills.js), white if none
   const tall = c => /[A-Z0-9#bdfhklt]/.test(c);
   const top = (k, i) => k.S * (tall(k.g[i].c) ? .727 : .546);
   const cx = (k, i) => k.g[i].x + k.g[i].w / 2;
   const rr = (x, a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, Math.max(0, w), h, r); else x.rect(a, b, Math.max(0, w), h); };
-  const plain = (k, a = 1, f = '#fff') => { const { x, S, B } = k; x.globalAlpha = clamp(a, 0, 1); x.font = type(S); x.fillStyle = f; x.textAlign = 'left'; k.g.forEach(q => x.fillText(q.c, q.x, B)); x.globalAlpha = 1; };
+  const plain = (k, a = 1, f = ink(k)) => { const { x, S, B } = k; x.globalAlpha = clamp(a, 0, 1); x.font = type(S); x.fillStyle = f; x.textAlign = 'left'; k.g.forEach(q => x.fillText(q.c, q.x, B)); x.globalAlpha = 1; };
   /* one letter, moved: dx dy, scale s (or sx sy) and rotation r around a pivot (ox, oy; the middle of its capitals unless given), alpha a, fill f, weight wt */
   const L = (k, i, o = {}) => {
     const { x, S, B } = k, q = k.g[i], c = q.x + q.w / 2, px = o.ox ?? c, py = o.oy ?? B - S * .36;
     x.save(); x.globalAlpha = clamp(o.a ?? 1, 0, 1); x.translate(px + (o.dx || 0), py + (o.dy || 0)); if (o.r) x.rotate(o.r); x.scale(o.sx ?? o.s ?? 1, o.sy ?? o.s ?? 1);
-    x.font = type(S, o.wt); x.fillStyle = o.f || '#fff'; x.textAlign = 'center'; x.fillText(q.c, c - px, B - py); x.restore();
+    x.font = type(S, o.wt); x.fillStyle = o.f || ink(k); x.textAlign = 'center'; x.fillText(q.c, c - px, B - py); x.restore();
   };
   const each = (k, f) => k.g.forEach((q, i) => L(k, i, f(i, q) || {}));
   const zoom = (k, z, oy = k.h / 2, ox = k.w / 2) => { const { x } = k; x.translate(ox, oy); x.scale(z, z); x.translate(-ox, -oy); }; // makes room: the word, smaller
@@ -85,7 +86,7 @@ window.POSTER = K => {
   W.c = () => A(3400, k => {
     const { x, w, h, S, e } = k, m = bump(e, .18, .22); if (m <= 0) return plain(k);
     const c = Math.max(7, S * .085), step = Math.floor(k.s / 110), rows = Math.ceil(h / (c * 1.25)), cols = Math.ceil(w / c) + 1;
-    x.font = `700 ${c * 1.2}px ui-monospace,Menlo,monospace`; x.fillStyle = '#fff'; x.textAlign = 'center';
+    x.font = `700 ${c * 1.2}px ui-monospace,Menlo,monospace`; x.fillStyle = ink(k); x.textAlign = 'center';
     for (let r = 0; r < rows; r++) for (let j = 0; j < cols; j++) x.fillText(rnd(r * 733 + j + step) > .5 ? '1' : '0', j * c + c / 2, (r + 1) * c * 1.25);
     x.globalCompositeOperation = 'destination-in'; plain(k); x.globalCompositeOperation = 'source-over'; plain(k, 1 - m * .8);
   });
@@ -139,7 +140,7 @@ window.POSTER = K => {
     if (e >= .1 && e < .7) { f = (e - .1) / .6 * (n - 1); const a = Math.floor(f); px = mix(cx(k, a), cx(k, Math.min(n - 1, a + 1)), sm(f - a)); }
     else if (e >= .7 && e < .84) px = mix(cx(k, n - 1), cx(k, 0), sm((e - .7) / .14));
     const flash = e >= .84 ? 1 - seg(e, .84, .95) : 0;
-    each(k, i => { const l = f >= 0 ? clamp(1 - Math.abs(f - i) * 1.4, 0, 1) : i === 0 ? flash : 0; return { dy: -l * S * .07, f: tint(C, l) }; });
+    each(k, i => { const l = f >= 0 ? clamp(1 - Math.abs(f - i) * 1.4, 0, 1) : i === 0 ? flash : 0; return { dy: -l * S * .07, f: tint(C, l, 1, ink(k)) }; });
     if (on <= 0) return;
     x.strokeStyle = `rgba(94,231,255,${.4 * on})`; x.lineWidth = Math.max(1, S * .014); x.beginPath(); x.moveTo(cx(k, 0), y); x.lineTo(cx(k, n - 1), y);
     g.forEach((q, i) => { x.moveTo(cx(k, i), y); x.lineTo(cx(k, i), y - S * .05); }); x.stroke();
@@ -152,7 +153,7 @@ window.POSTER = K => {
     const span = j => { let a = 1e9, b = -1e9; g.forEach((q, i) => { if (i && grp(i) === j) { a = Math.min(a, q.x); b = Math.max(b, q.x + q.w); } }); return [a, b]; };
     const work = j => clamp((e - .3 - j * .02) / .3, 0, 1), arc = (a, b, u) => { const y0 = B - S * .5, yc = B - S * 1.2; return [mix(a, b, u), (1 - u) ** 2 * y0 + 2 * u * (1 - u) * yc + u * u * y0]; };
     each(k, i => {
-      if (!i) { const hit = Math.min(1, [0, 1, 2, 3].reduce((s, j) => s + Math.max(0, 1 - Math.abs(e - (.76 + j * .03)) / .03), 0)); return { dy: -S * .06 * hit, f: tint(C, hit) }; }
+      if (!i) { const hit = Math.min(1, [0, 1, 2, 3].reduce((s, j) => s + Math.max(0, 1 - Math.abs(e - (.76 + j * .03)) / .03), 0)); return { dy: -S * .06 * hit, f: tint(C, hit, 1, ink(k)) }; }
       const wk = work(grp(i)); return wk > 0 && wk < 1 ? { dy: -Math.abs(Math.sin(k.s / 130 + grp(i) * 1.3 + i * .25)) * S * .05 } : {};
     });
     for (let j = 0; j < G; j++) {
@@ -166,7 +167,7 @@ window.POSTER = K => {
   /* MCP: a cable plugs into the word and a pulse runs through M, C and P */
   W.mcp = () => A(3400, k => {
     const { x, g, S, B, h, e } = k, C = '#FF94A6', n = g.length, plug = seg(e, .06, .24) * (1 - seg(e, .8, .94)), f = seg(e, .3, .72) * (n + 2) - 1;
-    each(k, i => { const l = clamp(1 - Math.abs(f - i) * 1.2, 0, 1); return { f: tint(C, l), dy: -l * S * .03 }; });
+    each(k, i => { const l = clamp(1 - Math.abs(f - i) * 1.2, 0, 1); return { f: tint(C, l, 1, ink(k)), dy: -l * S * .03 }; });
     if (plug <= 0) return;
     const pw = S * .12, ex = g[0].x + g[0].w * .22, ey = B + S * .02, dy = (1 - plug) * S * .6;
     x.strokeStyle = C; x.lineWidth = S * .06; x.lineCap = 'round'; x.beginPath(); x.moveTo(-S * .3, h - S * .03 + dy); x.bezierCurveTo(ex - S * .5, h - S * .03 + dy, ex, h + dy, ex, ey + S * .1 + pw * .8 + dy); x.stroke();
@@ -188,7 +189,7 @@ window.POSTER = K => {
     const { x, g, S, B, e } = k, n = g.length, dim = seg(e, .02, .08), y = B + S * .14, st = i => .24 + .54 * i / n, vis = seg(e, .14, .22) * (1 - seg(e, .86, .96));
     each(k, i => { const u = clamp((e - st(i)) / .08, 0, 1); return e < st(i) ? { a: 1 - .82 * dim } : { a: mix(.18, 1, u), s: u < 1 ? .9 + .1 * back(u) : 1 }; });
     if (vis > 0) g.forEach((q, i) => { const u = e - st(i); disc(x, cx(k, i), y, S * .032, u < 0 ? `rgba(255,255,255,${.25 * vis})` : u < .06 ? tint('#ffb000', 1, vis) : tint('#3ddc84', 1, vis)); });
-    if (e > .08 && e < st(0) && Math.floor(k.s / 260) % 2 === 0) { x.fillStyle = '#fff'; x.fillRect(g[0].x - S * .13, B - S * .74, S * .06, S * .86); }
+    if (e > .08 && e < st(0) && Math.floor(k.s / 260) % 2 === 0) { x.fillStyle = ink(k); x.fillRect(g[0].x - S * .13, B - S * .74, S * .06, S * .86); }
   });
 
   /* Multi-model systems: four copies of the word in four colours disagree, slightly apart and jittering, then merge into one */
@@ -208,7 +209,7 @@ window.POSTER = K => {
   /* Running models locally: a bar loads the weights under the word, then the letters light up as it runs */
   W.local = () => A(3600, k => {
     const { x, S, B, e } = k, n = k.g.length, dim = seg(e, .03, .1), load = seg(e, .1, .48), bar = seg(e, .08, .12) * (1 - seg(e, .82, .94)), C = '#8c8cff', y = B + S * .12, hg = Math.max(3, S * .04);
-    each(k, i => { const t = .48 + .28 * i / n, u = clamp((e - t) / .08, 0, 1), glow = u * (1 - seg(e, t + .06, t + .18)); return { a: e < t ? 1 - .7 * dim : mix(.3, 1, u), f: tint(C, glow) }; });
+    each(k, i => { const t = .48 + .28 * i / n, u = clamp((e - t) / .08, 0, 1), glow = u * (1 - seg(e, t + .06, t + .18)); return { a: e < t ? 1 - .7 * dim : mix(.3, 1, u), f: tint(C, glow, 1, ink(k)) }; });
     if (bar > 0) { x.fillStyle = `rgba(255,255,255,${.18 * bar})`; rr(x, k.L, y, k.W, hg, hg / 2); x.fill(); x.fillStyle = tint(C, 1, bar); rr(x, k.L, y, k.W * load, hg, hg / 2); x.fill(); }
   });
 
@@ -221,7 +222,7 @@ window.POSTER = K => {
       if (sg <= 0) return plain(k);
       const st = e < .2 ? Math.floor(k.s / 70) : Math.floor(u * steps), { gw, gh, c, a } = M;
       if ('filter' in x && sg > .05) x.filter = `blur(${(sg * S * .05).toFixed(1)}px)`; plain(k, 1 - sg); if ('filter' in x) x.filter = 'none';
-      x.fillStyle = '#fff';
+      x.fillStyle = ink(k);
       for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const v = rnd(j * 977 + i * 13 + st * 7919) * sg * (.35 + .65 * a[j * gw + i]); if (v > .06) { x.globalAlpha = v; x.fillRect(i * c, j * c, c, c); } }
       x.globalAlpha = 1;
     });
@@ -232,7 +233,7 @@ window.POSTER = K => {
     const { x, g, S, B, e } = k, m = bump(e, .2, .3), t = k.s / 1000; if (m <= .002) return plain(k);
     const drift = (i, s) => ({ dx: (Math.sin(t * (1.1 + rnd(i + s) * .8) + rnd(i * 3 + s) * 6) * S * .09 + (s ? 1 : -1) * S * .05) * m, dy: Math.sin(t * (1.7 + rnd(i + s * 9)) + i) * S * .07 * m, r: Math.sin(t * 1.3 + i * (s ? 1.1 : .7)) * .14 * m });
     each(k, i => drift(i, 0));
-    x.lineWidth = Math.max(1, S * .014); x.strokeStyle = `rgba(255,255,255,${Math.min(1, m * 4)})`; x.font = type(S); x.textAlign = 'center';
+    x.lineWidth = Math.max(1, S * .014); x.strokeStyle = tint(ink(k), 1, Math.min(1, m * 4)); x.font = type(S); x.textAlign = 'center';
     g.forEach((q, i) => { const d = drift(i, 1); x.save(); x.translate(cx(k, i) + d.dx, B - S * .36 + d.dy); x.rotate(d.r); x.strokeText(q.c, 0, S * .36); x.restore(); });
   });
 
@@ -278,7 +279,7 @@ window.POSTER = K => {
       }
       const dot = seg(e, .02, .08) * (1 - seg(e, .92, .98)), b = seg(e, .08, .28), gt = seg(e, .3, .55), hb = back(seg(e, .64, .9)), col = gt * (1 - seg(e, .62, .74));
       if (dot < 1) plain(k, 1 - dot); if (dot <= 0) return;
-      P.forEach(p => { const X = mix(mix(mix(p.x, p.bx, b), p.cx, gt), p.x, hb), Y = mix(mix(mix(p.y, p.by, b), p.cy, gt), p.y, hb); disc(x, X, Y, p.r, col > 0 ? tint(C[p.c], col, dot) : `rgba(255,255,255,${dot})`); });
+      P.forEach(p => { const X = mix(mix(mix(p.x, p.bx, b), p.cx, gt), p.x, hb), Y = mix(mix(mix(p.y, p.by, b), p.cy, gt), p.y, hb); disc(x, X, Y, p.r, col > 0 ? tint(C[p.c], col, dot, ink(k)) : tint(ink(k), 1, dot)); });
     });
   };
 
@@ -312,7 +313,7 @@ window.POSTER = K => {
   /* Testing: a tick appears under each letter, green one after another; one fails red, then passes */
   W.testing = () => A(4000, k => {
     const { x, g, S, B, e } = k, n = g.length, F = Math.floor(n * .6), y = B + S * .135, r = S * .065, ok = '#3ddc84', no = '#ff4d4d', vis = seg(e, .03, .08) * (1 - seg(e, .88, .96)), run = i => .1 + .5 * i / n, fix = .72;
-    each(k, i => { if (i !== F) return; const s = e - run(i); return s > 0 && s < .12 && e < fix ? { dx: Math.sin(k.s / 25) * S * .025, f: tint(no, .6) } : s > 0 && e < fix ? { f: tint(no, .35) } : {}; });
+    each(k, i => { if (i !== F) return; const s = e - run(i); return s > 0 && s < .12 && e < fix ? { dx: Math.sin(k.s / 25) * S * .025, f: tint(no, .6, 1, ink(k)) } : s > 0 && e < fix ? { f: tint(no, .35, 1, ink(k)) } : {}; });
     if (vis <= 0) return;
     x.lineWidth = Math.max(2, S * .025); x.lineCap = x.lineJoin = 'round'; x.globalAlpha = vis;
     g.forEach((q, i) => {
@@ -359,7 +360,7 @@ window.POSTER = K => {
       const m = O.length - 1; if (!m || e < .06 || e > .94) return plain(k);
       const lay = ord => { const X = []; let at = k.L; ord.forEach(i => { X[i] = at + g[i].w / 2; at += g[i].w + ls; }); return X; };
       const f = e < .5 ? seg(e, .06, .44) * m : (1 - seg(e, .56, .94)) * m, a = Math.min(m - 1, Math.floor(f)), u = sm(f - a), X0 = lay(O[a]), X1 = lay(O[a + 1]);
-      each(k, i => { const d = X1[i] - X0[i], mv = Math.abs(d) > .5 && u > 0 && u < 1; return { dx: mix(X0[i], X1[i], u) - cx(k, i), dy: mv ? Math.sin(Math.PI * u) * S * .12 * Math.sign(d) : 0, f: mv ? '#ffb000' : '#fff' }; });
+      each(k, i => { const d = X1[i] - X0[i], mv = Math.abs(d) > .5 && u > 0 && u < 1; return { dx: mix(X0[i], X1[i], u) - cx(k, i), dy: mv ? Math.sin(Math.PI * u) * S * .12 * Math.sign(d) : 0, f: mv ? '#ffb000' : ink(k) }; });
     });
   };
 
@@ -392,7 +393,7 @@ window.POSTER = K => {
       g.forEach((q, i) => disc(x, cx(k, i), B - S * .02, S * .025, tint(T, 1, env)));
       x.save(); x.shadowColor = C; x.shadowBlur = S * .12; disc(x, sx, y, S * .04, tint('#c9ffdc', 1, env)); x.restore();
     }
-    each(k, i => { const d = sx - cx(k, i); return { f: tint(C, (d < 0 ? 0 : Math.exp(-d / (S * .5))) * env) }; });
+    each(k, i => { const d = sx - cx(k, i); return { f: tint(C, (d < 0 ? 0 : Math.exp(-d / (S * .5))) * env, 1, ink(k)) }; });
   });
 
   /* Robots: the letters move in small stiff steps, like servos, and one red eye scans along them */
@@ -460,7 +461,7 @@ window.POSTER = K => {
       if (k.fresh) got.clear(); if (c < 2) return plain(k);
       if (!got.has(c)) {
         const gw = Math.ceil(w / c), gh = Math.ceil(h / c), o = document.createElement('canvas'); o.width = gw; o.height = gh; const ox = o.getContext('2d', { willReadFrequently: true });
-        ox.scale(1 / c, 1 / c); ox.font = type(S); ox.fillStyle = '#fff'; k.g.forEach(q => ox.fillText(q.c, q.x, k.B));
+        ox.scale(1 / c, 1 / c); ox.font = type(S); ox.fillStyle = ink(k); k.g.forEach(q => ox.fillText(q.c, q.x, k.B));
         const d = ox.getImageData(0, 0, gw, gh); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 100 ? 255 : 0; ox.putImageData(d, 0, 0); got.set(c, o);
       }
       x.imageSmoothingEnabled = false; x.drawImage(got.get(c), 0, 0, Math.ceil(w / c) * c, Math.ceil(h / c) * c); x.imageSmoothingEnabled = true;
@@ -527,7 +528,7 @@ window.POSTER = K => {
     const arm = seg(e, .12, .24) * (1 - seg(e, .72, .82)), turn = seg(e, .28, .4) * (1 - seg(e, .76, .86)), up = seg(e, .46, .58) * (1 - seg(e, .76, .86)), sy = 1 + .08 * up;
     x.save(); zoom(k, z, oy);
     each(k, i => i === hi ? { oy: B, sy } : { oy: B, r: Math.sign(hi - i) * .13 * turn, sy });
-    if (arm > 0) { const q = g[hi], ax = q.x + q.w * .78, ay = B - top(k, hi) * .92 * sy, ex = ax + S * .06, ey = ay - S * .32 * arm; x.strokeStyle = '#fff'; x.lineWidth = Math.max(2, S * .05); x.lineCap = 'round'; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ex, ey); x.stroke(); disc(x, ex, ey, S * .05 * arm, '#fff'); }
+    if (arm > 0) { const q = g[hi], ax = q.x + q.w * .78, ay = B - top(k, hi) * .92 * sy, ex = ax + S * .06, ey = ay - S * .32 * arm; x.strokeStyle = ink(k); x.lineWidth = Math.max(2, S * .05); x.lineCap = 'round'; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ex, ey); x.stroke(); disc(x, ex, ey, S * .05 * arm, ink(k)); }
     x.restore();
   });
 

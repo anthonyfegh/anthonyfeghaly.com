@@ -1,6 +1,7 @@
 /* The Skills page. The HTML holds every skill as a plain link to the project that shows it best, in nine groups: that is the page without JavaScript.
    Here each group becomes lines of big words that run edge to edge. One word plays at a time, in reading order, among the words on screen;
-   pointing at a word plays it too (poster.js has how each one moves). Clicking a word opens a band under its line with the project. */
+   pointing at a word plays it too (poster.js has how each one moves). A word that has played keeps its project's colour and fades back
+   to white over about half a minute, so colour gathers where the poster has been moving. Clicking a word opens a band under its line with the project. */
 (() => {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
@@ -15,7 +16,8 @@ const G = $$('.grp').map(g => {
   const list = $('.list', g), lines = document.createElement('div'); lines.className = 'lines';
   const ws = $$('a', list).map((a, i) => {
     const el = document.createElement('button'), s = document.createElement('span'), id = a.id; a.removeAttribute('id');
-    el.type = 'button'; el.className = 'sk'; el.id = id; el.setAttribute('aria-expanded', 'false'); el.setAttribute('aria-controls', 'band'); s.textContent = a.textContent; el.append(s);
+    el.type = 'button'; el.className = 'sk p-' + a.dataset.p; el.id = id; el.setAttribute('aria-expanded', 'false'); el.setAttribute('aria-controls', 'band'); s.textContent = a.textContent; el.append(s);
+    // the class p-<project> gives the word --v, its project's colour (skills.css)
     return { el, s, i, id, name: a.textContent, p: a.dataset.p, pn: a.dataset.name, line: a.dataset.line, href: a.getAttribute('href'), w: 1 };
   });
   list.replaceWith(lines); return { lines, ws };
@@ -57,18 +59,20 @@ const measure = (o, w, h, D) => { // where each letter sits, from the page itsel
   x.setTransform(D, 0, 0, D, 0, 0); x.font = `800 ${S}px Inter,system-ui,sans-serif`; const A = x.measureText('H').fontBoundingBoxAscent || S * .96875;
   for (let i = 0; i < o.name.length; i++) { rg.setStart(tn, i); rg.setEnd(tn, i + 1); const q = rg.getBoundingClientRect(); if (!i) top = q.top - r.top; if (o.name[i] !== ' ') g.push({ c: o.name[i], x: q.left - r.left, w: x.measureText(o.name[i]).width }); }
   const z = g[g.length - 1];
-  return { x, w, h, D, S, B: top + A, L: g[0].x, W: z.x + z.w - g[0].x, g, word: o.name, fresh: true, n: 0, e: 0, s: 0 };
+  return { x, w, h, D, S, B: top + A, L: g[0].x, W: z.x + z.w - g[0].x, g, word: o.name, ink: getComputedStyle(o.el).getPropertyValue('--v').trim() || '#ffffff', fresh: true, n: 0, e: 0, s: 0 };
 };
+const fade = o => { void getComputedStyle(o.s).color; o.el.classList.remove('lit'); }; // from its colour back to white, slowly (skills.css)
+const glow = o => { o.el.classList.add('lit'); fade(o); };
 const play = (o, why) => {
-  if (calm || !POS[o.id]) return;
+  if (calm || !POS[o.id]) return glow(o); // with reduced motion a word doesn't move, but it still takes its colour
   if (why === 'hover') o.hold = true;
   if (o.on) return;
   if (!o.draw) o.draw = POS[o.id]();
   if (!o.c) { o.c = document.createElement('canvas'); o.c.setAttribute('aria-hidden', 'true'); o.el.prepend(o.c); o.x = o.c.getContext('2d'); }
   const D = dpr(), w = o.el.clientWidth, h = o.el.clientHeight; o.c.width = Math.ceil(w * D); o.c.height = Math.ceil(h * D);
-  o.k = measure(o, w, h, D); o.on = true; o.auto = why === 'auto'; o.t0 = performance.now(); o.el.classList.add('on');
+  o.k = measure(o, w, h, D); o.on = true; o.auto = why === 'auto'; o.t0 = performance.now(); o.el.classList.add('on', 'lit');
 };
-const stop = o => { o.on = o.auto = false; o.el.classList.remove('on'); if (o.c) o.c.width = o.c.height = 0; };
+const stop = o => { o.on = o.auto = false; o.el.classList.remove('on'); if (o.c) o.c.width = o.c.height = 0; fade(o); };
 
 /* one at a time: every so often the next word on screen, in reading order, plays */
 let ci = -1, next = 900;
