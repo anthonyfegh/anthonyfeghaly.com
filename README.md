@@ -94,7 +94,9 @@ mailbox projects “Socials” in both views. The label follows the visible mode
 and moves to an available side when space above is tight. Leaving clears it.
 
 A desktop click moves closer from the current viewpoint and unfolds the item's
-menu at the same rate. The close button or an outside click immediately restores
+menu at the same rate. An item can supply an `inspectionPitch` in degrees above the horizontal.
+The rug uses 72° so its long edge reads left to right and both fringes fit alongside the menu.
+The close button or an outside click immediately restores
 the starting viewpoint. On that first frame, the paper appears beside the item
 at its size from that distance and wipes shut over 160 milliseconds. The scene
 is already interactive during the wipe. Reduced motion skips it.

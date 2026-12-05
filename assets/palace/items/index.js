@@ -49,12 +49,13 @@ export const items = [
       links: [{ name: 'Olivio Labs', detail: 'oliviolabs.com', href: 'https://oliviolabs.com' }]
     },
     build: makeOlivioRug,
+    inspectionPitch: 72,
     palette: [['Pine', dyes.pine], ['Olive', dyes.olive], ['Madder', dyes.madder], ['Flax', dyes.flax]],
     views: [
-      { label: 'Oblique', yaw: -.22, pitch: .93, zoom: 1.58, fitWidth: true },
+      { label: 'Oblique', yaw: 0, pitch: .98, zoom: 1.35, fitWidth: true },
       { label: 'Overhead', yaw: 0, pitch: 1.56, zoom: 1.25 },
-      { label: 'Weave', yaw: -.20, pitch: .83, zoom: 8.6, focusX: .13 },
-      { label: 'Fringe', yaw: -.55, pitch: .60, zoom: 3.8, focusX: -.75 }
+      { label: 'Weave', yaw: 0, pitch: .83, zoom: 8.6, focusX: .13 },
+      { label: 'Fringe', yaw: 0, pitch: .60, zoom: 3.8, focusX: -.75 }
     ],
     sheet: './previews/olivio.webp'
   }
@@ -65,6 +66,7 @@ export function buildItem(item, material) {
   const root = item.build(material);
   root.userData.palaceItem = item.id;
   root.userData.hoverLabel = item.hoverLabel ?? item.name ?? item.id;
+  root.userData.inspectionPitch = item.inspectionPitch;
   root.userData.itemMenu = item.menu ?? { description: item.description };
   return root;
 }

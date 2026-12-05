@@ -1,4 +1,4 @@
-import { Box3, Matrix4, Vector3, MathUtils } from './vendor/three.module.min.js';
+import { Box3, Matrix4, Quaternion, Vector3, MathUtils } from './vendor/three.module.min.js';
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const duration = 760;
@@ -120,7 +120,18 @@ export function itemInspection(canvas, camera, redraw) {
     if (!model) return;
     const animate = !calm.matches && Number(panel.style.opacity) > .01;
     const rect = canvas.getBoundingClientRect();
-    const from = animate && projectPlane(closeUp, rect);
+    let from;
+    if (animate) {
+      // The paper is a billboard at the item's depth. Anchor its own center
+      // before cutting back, including when the inspection changed the pitch.
+      const paper = panel.getBoundingClientRect();
+      const depth = pivot.clone().project(closeUp).z;
+      const anchor = new Vector3(
+        (paper.left + paper.width / 2 - rect.left) * 2 / rect.width - 1,
+        1 - (paper.top + paper.height / 2 - rect.top) * 2 / rect.height, depth
+      ).unproject(closeUp);
+      from = { ...projectPlane(closeUp, rect, anchor), anchor };
+    }
     reset();
     redraw();
     if (!from) return;
@@ -133,10 +144,8 @@ export function itemInspection(canvas, camera, redraw) {
     exitPlane.append(panel);
     canvas.after(exitPlane);
   }
-  // Both cameras face the same direction. At the item's depth, the same sheet
-  // of paper therefore differs only in its projected position and pixel density.
-  function projectPlane(view, rect) {
-    const center = pivot.clone().applyMatrix4(view.matrixWorldInverse);
+  function projectPlane(view, rect, anchor) {
+    const center = anchor.clone().applyMatrix4(view.matrixWorldInverse);
     const depth = view.isPerspectiveCamera ? -center.z : 1;
     const pixelsPerUnit = rect.height * view.projectionMatrix.elements[5] / (2 * depth);
     center.applyMatrix4(view.projectionMatrix);
@@ -147,7 +156,7 @@ export function itemInspection(canvas, camera, redraw) {
     };
   }
   function drawDeparture() {
-    const rect = canvas.getBoundingClientRect(), home = projectPlane(camera, rect);
+    const rect = canvas.getBoundingClientRect(), home = projectPlane(camera, rect, exitFrom.anchor);
     const scale = home.pixelsPerUnit / exitFrom.pixelsPerUnit;
     const x = home.x - rect.left - scale * exitFrom.x;
     const y = home.y - rect.top - scale * exitFrom.y;
@@ -172,6 +181,69 @@ export function itemInspection(canvas, camera, redraw) {
   document.addEventListener('scroll', () => { if (model) redraw(); }, { capture: true, passive: true });
 
   const pivot = new Vector3(), local = new Vector3(), ndc = new Vector3(), desired = new Vector3();
+  function approachFromHere(p, rect, targetX, targetY, fitWidth, fitHeight, visibleHeight) {
+    matrix.multiplyMatrices(camera.matrixWorldInverse, model.matrixWorld);
+    const nearestZ = measured.copy(bounds).applyMatrix4(matrix).max.z;
+    measured.copy(bounds).applyMatrix4(matrix.premultiply(camera.projectionMatrix));
+    const modelH = Math.max(1, (measured.max.y - measured.min.y) * rect.height / 2);
+    const modelW = Math.max(1, (measured.max.x - measured.min.x) * rect.width / 2);
+    if (origin) pivot.lerp(origin, .8 * smoothstep(modelH / visibleHeight, .85, 1.6));
+    pivot.applyMatrix4(model.matrixWorld);
+    local.copy(pivot).applyMatrix4(camera.matrixWorldInverse);
+    ndc.copy(pivot).project(camera);
+    const fit = Math.min(fitHeight / modelH, fitWidth / modelW);
+    let magnification = clamp(fit, 1.16, 8);
+    if (camera.isPerspectiveCamera) {
+      // Keep even the nearest corner in front of the close-up camera.
+      magnification = Math.min(magnification, Math.max(1, -local.z / (nearestZ - local.z + camera.near * 2)));
+    }
+    const scale = lerp(1, magnification, p);
+    if (camera.isOrthographicCamera) closeUp.zoom *= scale;
+    closeUp.updateProjectionMatrix();
+    desired.set(lerp(ndc.x, targetX, p), lerp(ndc.y, targetY, p), ndc.z).applyMatrix4(closeUp.projectionMatrixInverse);
+    if (camera.isPerspectiveCamera) desired.multiplyScalar(local.z / (desired.z * scale));
+    closeUp.position.add(local.sub(desired).applyQuaternion(camera.quaternion));
+    closeUp.updateMatrixWorld();
+  }
+
+  const orientation = new Quaternion(), tilt = new Quaternion(), right = new Vector3(1, 0, 0);
+  const size = new Vector3();
+  function approachSurface(p, rect, targetX, targetY, fitWidth, fitHeight) {
+    // Fit the item's bounds in its final camera axes, including its thickness.
+    model.getWorldQuaternion(orientation);
+    tilt.setFromAxisAngle(right, -MathUtils.degToRad(model.userData.inspectionPitch));
+    orientation.multiply(tilt);
+    matrix.makeRotationFromQuaternion(orientation).transpose().multiply(model.matrixWorld);
+    measured.copy(bounds).applyMatrix4(matrix).getSize(size);
+    const projection = camera.projectionMatrix.elements;
+    const fit = Math.max(size.x * rect.width * projection[0] / (2 * fitWidth),
+      size.y * rect.height * projection[5] / (2 * fitHeight));
+
+    pivot.applyMatrix4(model.matrixWorld);
+    ndc.copy(pivot).project(camera);
+    local.copy(pivot).applyMatrix4(camera.matrixWorldInverse).negate();
+    if (camera.isPerspectiveCamera) {
+      local.z = lerp(local.z, fit + size.z / 2 + camera.near, p);
+    } else {
+      closeUp.zoom = lerp(camera.zoom, camera.zoom / fit, p);
+    }
+    // Rotate around the rug so its face stays in view throughout the approach.
+    local.x *= 1 - p;
+    local.y *= 1 - p;
+    closeUp.quaternion.slerp(orientation, p);
+    closeUp.position.copy(local.applyQuaternion(closeUp.quaternion)).add(pivot);
+    closeUp.updateMatrixWorld();
+    closeUp.updateProjectionMatrix();
+
+    // Shift the lens to give the menu space without looking sideways at the rug.
+    desired.copy(pivot).project(closeUp);
+    const dx = lerp(ndc.x, targetX, p) - desired.x;
+    const dy = lerp(ndc.y, targetY, p) - desired.y;
+    const lens = closeUp.projectionMatrix.elements;
+    if (camera.isPerspectiveCamera) { lens[8] -= dx; lens[9] -= dy; }
+    else { lens[12] += dx; lens[13] += dy; }
+    closeUp.projectionMatrixInverse.copy(closeUp.projectionMatrix).invert();
+  }
   function frame(time) {
     if (!model) {
       if (exitFrom) drawDeparture();
@@ -184,43 +256,31 @@ export function itemInspection(canvas, camera, redraw) {
     const left = Math.max(0, rect.left), top = Math.max(0, rect.top);
     const w = Math.max(1, Math.min(rect.right, innerWidth) - left);
     const h = Math.max(1, Math.min(rect.bottom, innerHeight) - top);
-    const stacked = w < 465 && h > 300;
-    const width = Math.min(290, stacked ? w - 24 : w * .44);
+    const surfaceView = model.userData.inspectionPitch != null;
+    const gutter = Math.min(24, w * .035);
+    const stacked = w < (surfaceView ? 620 : 465) && h > 300;
+    const width = Math.min(surfaceView && !stacked ? 252 : 290, stacked ? w - 24 : w * .44);
     const spread = Math.min(w - 26, 680);
-    const endX = left + (stacked ? (w - width) / 2 : (w + spread) / 2 - width);
+    const rightEdge = surfaceView ? w - gutter : (w + spread) / 2;
+    const endX = left + (stacked ? (w - width) / 2 : rightEdge - width);
     panel.style.width = width + 'px';
     panel.style.maxHeight = Math.max(64, stacked ? h * .47 : h - 24) + 'px';
     const panelH = panel.offsetHeight;
     const endY = top + (stacked ? h - panelH - 12 : (h - panelH) / 2);
-    const modelX = stacked ? left + w / 2 : left + (w - width) / 2;
+    const modelRight = surfaceView ? endX : left + w - width;
+    const modelX = stacked ? left + w / 2 : (left + modelRight) / 2;
     const modelY = stacked ? (top + endY) / 2 : top + h / 2;
-    matrix.multiplyMatrices(camera.matrixWorldInverse, model.matrixWorld);
-    const nearestZ = measured.copy(bounds).applyMatrix4(matrix).max.z;
-    measured.copy(bounds).applyMatrix4(matrix.premultiply(camera.projectionMatrix));
-    const modelH = Math.max(1, (measured.max.y - measured.min.y) * rect.height / 2);
-    const modelW = Math.max(1, (measured.max.x - measured.min.x) * rect.width / 2);
+    const targetX = 2 * (modelX - rect.left) / rect.width - 1;
+    const targetY = 1 - 2 * (modelY - rect.top) / rect.height;
     bounds.getCenter(pivot);
-    if (origin) pivot.lerp(origin, .8 * smoothstep(modelH / h, .85, 1.6));
-    pivot.applyMatrix4(model.matrixWorld);
-    local.copy(pivot).applyMatrix4(camera.matrixWorldInverse);
-    ndc.copy(pivot).project(camera);
-    const fit = Math.min((stacked ? endY - top : h) * .78 / modelH,
-      (stacked ? w : spread - width) * .85 / modelW);
-    let magnification = clamp(fit, 1.16, 8);
-    if (camera.isPerspectiveCamera) {
-      // Keep even the nearest corner in front of the close-up camera.
-      magnification = Math.min(magnification, Math.max(1, -local.z / (nearestZ - local.z + camera.near * 2)));
-    }
-    const scale = lerp(1, magnification, p);
     closeUp.copy(camera, false);
-    if (camera.isOrthographicCamera) closeUp.zoom *= scale;
-    closeUp.updateProjectionMatrix();
-    desired.set(lerp(ndc.x, 2 * (modelX - rect.left) / rect.width - 1, p),
-      lerp(ndc.y, 1 - 2 * (modelY - rect.top) / rect.height, p), ndc.z)
-      .applyMatrix4(closeUp.projectionMatrixInverse);
-    if (camera.isPerspectiveCamera) desired.multiplyScalar(local.z / (desired.z * scale));
-    closeUp.position.add(local.sub(desired).applyQuaternion(camera.quaternion));
-    closeUp.updateMatrixWorld();
+    if (surfaceView) {
+      const roomWidth = stacked ? w - 2 * gutter : endX - left - 2 * gutter;
+      const roomHeight = stacked ? endY - top - gutter : h - 2 * gutter;
+      approachSurface(p, rect, targetX, targetY, Math.max(1, roomWidth * .95), Math.max(1, roomHeight * .90));
+    } else {
+      approachFromHere(p, rect, targetX, targetY, (stacked ? w : spread - width) * .85, (stacked ? endY - top : h) * .78, h);
+    }
 
     // The paper unfolds from the projected item. Both motions use this exact p.
     const sourceX = rect.left + (1 + ndc.x) * rect.width / 2;

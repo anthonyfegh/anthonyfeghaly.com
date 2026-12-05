@@ -165,7 +165,11 @@ function loomChart() {
   medallion(0.85, dyes.pine);
   medallion(0.78, dyes.moss);
   medallion(0.7, dyes.ink);
-  // The original Olivio tile's hexagon, tilted olive and pimento, in dyed yarn.
+  // Rotate the complete embroidered mark together within the fixed medallion.
+  pen.save();
+  pen.translate(cx, cy);
+  pen.rotate(Math.PI / 2);
+  pen.translate(-cx, -cy);
   polygon(
     [
       [cx - 24, cy],
@@ -185,6 +189,7 @@ function loomChart() {
   pen.beginPath();
   pen.ellipse(cx + 7, cy - 8, 3.8, 5.6, 0.59, 0, tau);
   pen.fill();
+  pen.restore();
   // Abrash: slight changes in dye strength follow whole passes of the weft.
   const img = pen.getImageData(0, 0, cols, rows),
     random = seeded(9017);
