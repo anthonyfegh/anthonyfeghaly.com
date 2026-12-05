@@ -44,12 +44,12 @@ const pack = force => {
   });
   SK = G.flatMap(q => $$('.sk', q.lines).map(el => SK.find(o => o.el === el)));
   if (cur) cur.el.parentElement.after(band); else if (!band.isConnected) $('.poster').append(band);
-  if (had && had.classList && had.classList.contains('sk')) had.focus({ preventScroll: true });
+  if (had && had !== document.body && had.isConnected && document.activeElement !== had) had.focus({ preventScroll: true }); // a word or the band's link keeps the keyboard
 };
 
 /* playing: a word gets a canvas only while it plays; the rest of the time it is plain text */
 const POS = window.POSTER ? POSTER({ mix, clamp, TAU, disc }) : {};
-let gx = -1e4, gy = -1e4, moved = -1e9;
+let gx = -1e4, gy = -1e4, moved = -1e9; const FAR = { x: -1e4, y: -1e4, you: false, in: false };
 addEventListener('pointermove', e => { gx = e.clientX; gy = e.clientY; moved = performance.now(); }, { passive: true });
 const at = (el, t) => { const r = el.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top, you: t - moved < 3500 }; p.in = p.x >= 0 && p.x <= r.width && p.y >= 0 && p.y <= r.height; return p; };
 const measure = (o, w, h, D) => { // where each letter sits, from the page itself, so the canvas lines up with the text it covers
@@ -79,7 +79,7 @@ const cascade = t => {
 };
 
 /* the band: one, moved under the line of the word that opened it */
-const band = document.createElement('div'); band.className = 'band'; band.id = 'band'; band.setAttribute('role', 'region');
+const band = document.createElement('div'); band.className = 'band'; band.id = 'band'; // a named region only while open (see open and close)
 band.innerHTML = '<div class="clip"><div class="in"><div class="pic"><img alt="" width="1200" height="630"></div><div class="txt"><p class="sn"></p><h3 class="pn"></h3><p class="ln"></p><p class="go"><a class="visit">Open the project</a></p></div><button class="x" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg></button></div></div>';
 const [img, sn, pn, ln, go, shut] = ['img', '.sn', '.pn', '.ln', '.visit', '.x'].map(s => $(s, band));
 let cur = null, rev = 0; $('.poster').append(band); // shut until a word opens it
@@ -90,7 +90,7 @@ const reveal = () => { // scroll just enough to show the band, without losing th
 const open = o => {
   if (cur === o) return close(false);
   const was = cur; if (was) was.el.setAttribute('aria-expanded', 'false'); cur = o; o.el.setAttribute('aria-expanded', 'true');
-  band.className = 'band p-' + o.p + (was ? ' open' : ''); band.setAttribute('aria-label', o.name + ': ' + o.pn);
+  band.className = 'band p-' + o.p + (was ? ' open' : ''); band.setAttribute('role', 'region'); band.setAttribute('aria-label', o.name + ': ' + o.pn);
   img.src = `/play/${o.p}/card.jpg`; sn.textContent = o.name; pn.textContent = o.pn; ln.textContent = o.line; go.href = o.href;
   const line = o.el.parentElement;
   if (band.previousElementSibling !== line) { // a new line: the band leaves the old one, and the word you clicked stays where it was on screen
@@ -102,14 +102,14 @@ const open = o => {
   clearTimeout(rev); rev = setTimeout(reveal, calm ? 0 : 470);
 };
 const close = focus => {
-  if (!cur) return; const o = cur; cur = null; o.el.setAttribute('aria-expanded', 'false'); band.classList.remove('open');
+  if (!cur) return; const o = cur; cur = null; o.el.setAttribute('aria-expanded', 'false'); band.classList.remove('open'); band.removeAttribute('role'); band.removeAttribute('aria-label');
   if (focus) o.el.focus({ preventScroll: true });
   history.replaceState(null, '', location.pathname + location.search);
 };
 shut.addEventListener('click', () => close(true));
 addEventListener('keydown', e => { if (e.key === 'Escape' && cur) close(true); });
-const fromHash = jump => { const id = decodeURIComponent(location.hash.slice(1)), o = id && SK.find(q => q.id === id); if (!o) return; if (o !== cur) open(o); if (jump) o.el.scrollIntoView({ block: 'center', behavior: 'instant' }); };
-addEventListener('hashchange', () => fromHash(true));
+const fromHash = jump => { let id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch {} const o = id && SK.find(q => q.id === id); if (!o) return jump === 'nav' && close(false); if (o !== cur) open(o); if (jump) o.el.scrollIntoView({ block: 'center', behavior: 'instant' }); };
+addEventListener('hashchange', () => fromHash('nav')); // Back to an address with no skill closes the band
 
 /* each word: pointing plays it (and keeps it playing), a tap or the keyboard plays it once, a click opens its band */
 const io = new IntersectionObserver(es => es.forEach(e => { const o = SK.find(q => q.el === e.target); if (o) o.see = e.isIntersecting; }), { threshold: .6 });
@@ -128,7 +128,7 @@ if (title) new IntersectionObserver(([e]) => { title.see = e.isIntersecting; if 
 
 /* one loop: the title, then each word that is playing. A word ends its turn on its plain form, unless you are still pointing at it */
 function frame(t) {
-  if (title && title.see) title.draw(t, at(tel, t));
+  if (title && title.see) title.draw(t, calm ? FAR : at(tel, t));
   cascade(t);
   for (const o of SK) {
     if (!o.on) continue;

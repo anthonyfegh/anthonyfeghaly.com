@@ -117,7 +117,7 @@ window.WORDS = K => {
         let dy = 0;
         if (e < 2800) { const s = clamp((e - q.k * 2100) / 560, 0, 1); if (s <= 0) continue; dy = -(1 - back(s)) * S * .9; }
         else if (e > 8400) { const s = (e - 8400 - q.r * 500) / 1000; if (s > 0) dy = s * s * h * 1.5; }
-        if (p.you && p.in) { const ax = q.x - p.x, ay = q.y + dy - p.y, d = Math.hypot(ax, ay) || 1, R = S * .5; if (d < R) { const f = (1 - d / R) * c * .5; q.vx += ax / d * f; q.vy += ay / d * f; } }
+        if (!calm && p.you && p.in) { const ax = q.x - p.x, ay = q.y + dy - p.y, d = Math.hypot(ax, ay) || 1, R = S * .5; if (d < R) { const f = (1 - d / R) * c * .5; q.vx += ax / d * f; q.vy += ay / d * f; } }
         q.vx = (q.vx - q.ox * .1) * .8; q.vy = (q.vy - q.oy * .1) * .8; q.ox += q.vx; q.oy += q.vy;
         x.beginPath(); if (x.roundRect) x.roundRect(q.x - sz / 2 + q.ox, q.y - sz / 2 + dy + q.oy, sz, sz, rr); else x.rect(q.x - sz / 2 + q.ox, q.y - sz / 2 + dy + q.oy, sz, sz); x.fill();
       }

@@ -123,8 +123,8 @@ window.POSTER = K => {
     const { g, S, w, e } = k, away = w - k.L + S * .4, from = k.L + k.W + S * .3;
     const pos = (i, e) => { // the whole word flies, each letter a touch behind the one before
       const d = i * .025, v1 = clamp((e - .04 - d) / .24, 0, 1), v2 = clamp((e - .36 - d) / .5, 0, 1);
-      if (v1 > 0 && v1 < 1) { const u = v1 * v1; return { dx: u * away, dy: -u * S * .22, r: -.2 * v1 }; }
-      if (v2 > 0 && v2 < 1) { const u = 1 - (1 - v2) ** 3; return { dx: -from * (1 - u), dy: Math.sin(Math.PI * u) * S * .16, r: .2 * Math.cos(Math.PI * u) * (1 - u) }; }
+      if (v1 > 0 && v1 < 1) { const u = v1 * v1; return { dx: u * away, dy: -u * S * .1, r: -.12 * v1 }; }
+      if (v2 > 0 && v2 < 1) { const u = 1 - (1 - v2) ** 3; return { dx: -from * (1 - u), dy: Math.sin(Math.PI * u) * S * .1, r: .12 * Math.cos(Math.PI * u) * (1 - u) }; }
       return v1 >= 1 && v2 <= 0 ? { a: 0 } : {};
     };
     for (let j = 4; j >= 1; j--) g.forEach((q, i) => { const p = pos(i, e - j * .014); if (p.dx || p.dy) L(k, i, { ...p, a: (p.a ?? 1) * (.32 - j * .06), f: '#F05138' }); });
@@ -216,8 +216,9 @@ window.POSTER = K => {
   W.imagegen = () => {
     let M = null;
     return A(3800, k => {
-      const { x, S, e } = k, steps = 12, u = seg(e, .2, .92), sg = e < .2 ? sm(e / .14) : 1 - Math.floor(u * steps) / steps; if (sg <= 0) return plain(k);
-      if (k.fresh || !M) M = mask(k, Math.max(4, Math.round(S * .045)));
+      const { x, S, e } = k, steps = 12, u = seg(e, .2, .92), sg = e < .2 ? sm(e / .14) : 1 - Math.floor(u * steps) / steps;
+      if (k.fresh || !M) M = mask(k, Math.max(4, Math.round(S * .045))); // here, before any early return: a turn's first frame always rebuilds it
+      if (sg <= 0) return plain(k);
       const st = e < .2 ? Math.floor(k.s / 70) : Math.floor(u * steps), { gw, gh, c, a } = M;
       if ('filter' in x && sg > .05) x.filter = `blur(${(sg * S * .05).toFixed(1)}px)`; plain(k, 1 - sg); if ('filter' in x) x.filter = 'none';
       x.fillStyle = '#fff';
@@ -250,7 +251,7 @@ window.POSTER = K => {
 
   /* Reinforcement learning: a letter falls off the line and keeps trying to jump back on; it misses, misses, then lands every time */
   W.rl = () => A(4400, k => {
-    const { x, g, S, B, h, e } = k, i = Math.floor(g.length * .55), low = h - B + S * .9, line = seg(e, .04, .1) * (1 - seg(e, .9, .97)), C = '#3ddc84', jump = (u, peak, end) => mix(low, end, u) - 4 * peak * u * (1 - u);
+    const { x, g, S, B, h, e } = k, i = Math.floor(g.length * .55), low = h - B - 2 + S * .19, line = seg(e, .04, .1) * (1 - seg(e, .9, .97)), C = '#3ddc84', jump = (u, peak, end) => mix(low, end, u) - 4 * peak * u * (1 - u);
     if (line > 0) { x.strokeStyle = `rgba(255,255,255,${.3 * line})`; x.lineWidth = 1; x.beginPath(); x.moveTo(k.L, B + 1); x.lineTo(k.L + k.W, B + 1); x.stroke(); }
     let dy = 0;
     if (e > .06 && e < .16) dy = low * ((e - .06) / .1) ** 2;
@@ -258,7 +259,8 @@ window.POSTER = K => {
     else if (e >= .34 && e < .52) dy = jump((e - .34) / .18, low * .85, low);
     else if (e >= .52 && e < .7) dy = jump((e - .52) / .18, low * .55, 0);
     else if (e >= .7 && e < .9) { const u = ((e - .7) / .1) % 1; dy = -4 * S * .12 * u * (1 - u); }
-    each(k, j => j === i ? { dy } : {});
+    const s = mix(1, .5, clamp(dy / low, 0, 1)); // the lower it is, the smaller: it fell away from the line
+    each(k, j => j === i ? { dy, s } : {});
     if (e >= .7 && e < .995) { const age = ((e - .7) % .1) / .1, fs = Math.max(10, S * .14); x.font = `800 ${fs}px Inter,system-ui,sans-serif`; x.fillStyle = tint(C, 1, 1 - age); x.textAlign = 'center'; x.fillText('+1', cx(k, i) + g[i].w * .5 + fs * .6, B - S * .62 - age * S * .12); }
   });
 
@@ -413,8 +415,10 @@ window.POSTER = K => {
     for (const [u, v] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) { const X = r[0] + r[2] * u - hs / 2, Y = r[1] + r[3] * v - hs / 2; x.fillStyle = '#fff'; x.fillRect(X, Y, hs, hs); x.strokeRect(X, Y, hs, hs); }
     x.restore();
     const lb = seg(e, .18, .22) * (1 - seg(e, .64, .7)), fs = Math.max(11, S * .09), px = r[0] + r[2], py = r[1] + r[3];
-    if (lb > 0) { const lab = `${Math.round(k.W * z)} × ${Math.round(S * .727 * z)}`; x.font = `600 ${fs}px Inter,system-ui,sans-serif`; const lw = x.measureText(lab).width + fs; x.globalAlpha = sel * lb; x.fillStyle = C; rr(x, r[0] + r[2] / 2 - lw / 2, py + hs, lw, fs * 1.5, fs * .3); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(lab, r[0] + r[2] / 2, py + hs + fs * 1.08); }
-    if (drag > 0 || (e > .16 && e < .7)) { x.globalAlpha = sel; x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px, py + fs * 1.6); x.lineTo(px + fs * .45, py + fs * 1.2); x.lineTo(px + fs * 1.1, py + fs * 1.2); x.closePath(); x.fill(); x.stroke(); }
+    const room = k.h - py - hs - 1; // under the selection, inside the word's box: on a small line there is no room for the label
+    if (lb > 0 && room >= fs * 1.5) { const lab = `${Math.round(k.W * z)} × ${Math.round(S * .727 * z)}`; x.font = `600 ${fs}px Inter,system-ui,sans-serif`; const lw = x.measureText(lab).width + fs; x.globalAlpha = sel * lb; x.fillStyle = C; rr(x, r[0] + r[2] / 2 - lw / 2, py + hs, lw, fs * 1.5, fs * .3); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(lab, r[0] + r[2] / 2, py + hs + fs * 1.08); }
+    const cs = Math.min(fs, (k.h - py - 1) / 1.65); // the pointer, as big as fits
+    if (cs >= 5 && (drag > 0 || (e > .16 && e < .7))) { x.globalAlpha = sel; x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px, py + cs * 1.6); x.lineTo(px + cs * .45, py + cs * 1.2); x.lineTo(px + cs * 1.1, py + cs * 1.2); x.closePath(); x.fill(); x.stroke(); }
     x.globalAlpha = 1;
   });
 
@@ -485,7 +489,8 @@ window.POSTER = K => {
       if (k.fresh || !PL) { PL = []; g.forEach(q => { const t = B - S * (tall(q.c) ? .727 : .546), l = PL[PL.length - 1]; if (l && Math.abs(l.top - t) < 1 && q.x - l.b < S * .06) l.b = q.x + q.w; else PL.push({ a: q.x, b: q.x + q.w, top: t }); }); }
       const X = mix(k.L - S * .25, k.L + k.W + S * .35, clamp((e - .06) / .84, 0, 1)); let Y = PL[0].top, on = PL.findIndex(p => X >= p.a + edge && X <= p.b - edge);
       if (on >= 0) Y = PL[on].top;
-      else { const j = PL.findIndex(p => p.a + edge > X), p0 = PL[j - 1], p1 = PL[j]; if (p0 && p1) { const a = p0.b - edge, b = p1.a + edge, v = clamp((X - a) / (b - a), 0, 1); Y = mix(p0.top, p1.top, v) - Math.sin(Math.PI * v) * S * (.08 + Math.abs(p1.top - p0.top) / S * .4); } else if (p0) Y = p0.top; }
+      else { const j = PL.findIndex(p => p.a + edge > X), p0 = j < 0 ? PL[PL.length - 1] : PL[j - 1], p1 = j < 0 ? null : PL[j]; if (p0 && p1) { const a = p0.b - edge, b = p1.a + edge, v = clamp((X - a) / (b - a), 0, 1); Y = mix(p0.top, p1.top, v) - Math.sin(Math.PI * v) * S * (.08 + Math.abs(p1.top - p0.top) / S * .4); } else if (p0) Y = p0.top; }
+      Y = Math.max(Y, sz + 2); // a jump never leaves the top of the box
       const vis = seg(e, .04, .08) * (1 - seg(e, .9, .94)), dip = vis && on >= 0 ? S * .015 : 0;
       each(k, i => { const q = g[i]; return dip && X >= q.x && X <= q.x + q.w ? { dy: dip } : {}; });
       if (vis <= 0) return;

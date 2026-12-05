@@ -71,7 +71,7 @@ a{color:inherit}
 }
 @media(prefers-reduced-motion:reduce){.band,.band .clip,.visit{transition:none}}
 
-/* each project's own colours, from the wall (assets/home.css): --b the background, --f the text, --c a plain colour for the button's text */
+/* each project's own colours, from the wall (assets/home.css; where the wall darkens a colour for text on it, as for blobs and quiz, so does this): --b the background, --f the text, --c a plain colour for the button's text */
 /* the projects whose colour is close to black get a faint white wash, so their band still stands out from the page */
 .p-bondie,.p-jammin,.p-brain,.p-council,.p-robot,.p-openclaw,.p-clones,.p-wrapped,.p-buddy,.p-harmonize,.p-smartpot,.p-office,.p-astronaut{--lift:rgba(255,255,255,.06)}
 .p-balatro{--b:#0F3460;--f:#fff;--c:#0F3460}
@@ -80,7 +80,7 @@ a{color:inherit}
 .p-olivio{--b:#FAFAF7;--f:#2B2B2B;--c:#FAFAF7}
 .p-waveform{--b:#cdd5d1;--f:#12201a;--c:#cdd5d1}
 .p-joker{--b:#16305c;--f:#fff;--c:#16305c}
-.p-blobs{--b:#74bd4c;--f:#fff;--c:#74bd4c}
+.p-blobs{--b:#74bd4c;--f:#0f2a08;--c:#74bd4c}
 .p-bondie{--b:#0B0D12;--f:#fff;--c:#0B0D12}
 .p-jammin{--b:#1A1517;--f:#f3e9ec;--c:#1A1517}
 .p-femme{--b:#c6c6c6;--f:#000;--c:#c6c6c6}
@@ -93,7 +93,7 @@ a{color:inherit}
 .p-clones{--b:#0E1512;--f:#F2F6F1;--c:#0E1512}
 .p-reachy{--b:#0c1f45;--f:#e8edf7;--c:#0c1f45}
 .p-ecomute{--b:#fff;--f:#1a365d;--c:#fff}
-.p-quiz{--b:linear-gradient(135deg,#6C63FF,#8f86ff);--f:#fff;--c:#6C63FF}
+.p-quiz{--b:linear-gradient(135deg,#5147e6,#6a60f0);--f:#fff;--c:#5147e6}
 .p-wrapped{--b:#1a1f16;--f:#f5f4f0;--c:#1a1f16}
 .p-buddy{--b:#1d1a17;--f:#ffe9d9;--c:#1d1a17}
 .p-tones{--b:#10233f;--f:#fff;--c:#10233f}
