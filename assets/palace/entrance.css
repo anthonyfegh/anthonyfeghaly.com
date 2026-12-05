@@ -267,7 +267,9 @@ html[data-blink] #palace {
     system-ui;
   opacity: 0;
 }
-.room-marks button:is(:hover, :focus-visible) span {
+.room-marks button:focus-visible span,
+.room-marks button:not([data-item]):hover span,
+.still .room-marks button:hover span {
   opacity: 1;
 }
 @media (hover: none) {

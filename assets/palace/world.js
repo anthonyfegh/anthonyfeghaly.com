@@ -1,4 +1,6 @@
 import * as T from './vendor/three.module.min.js';
+import { itemHover } from './item-hover.js';
+import { items } from './items/index.js';
 import { beginAssembly } from './assembly.js';
 import { makeHouse, makeBedroom, bedroom, bedroomLamp, frontHinge } from './model.js';
 
@@ -227,6 +229,15 @@ export function createWorld(host, targets) {
     dirty = true,
     frame = 0;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const root = host.parentElement;
+  for (const link of targets) {
+    link.toggleAttribute('data-item', items.some(item => item.id === link.dataset.object));
+  }
+  const hover = itemHover({
+    surface: root, renderer, scene, camera, redraw: requestDraw,
+    enabled: () => visible && !flight && root.dataset.phase === 'ready' &&
+      !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
+  });
   function stop(key) {
     const data = stops[key],
       eye = vector(data.eye),
@@ -311,6 +322,7 @@ export function createWorld(host, targets) {
   let mailPose = 0,
     mailFlight = null;
   function setMailOpen(open) {
+    hover.reset();
     mailFlight = { from: mailPose, to: open ? 1 : 0, start: performance.now() };
     requestDraw();
   }
@@ -334,10 +346,11 @@ export function createWorld(host, targets) {
     aim();
     lightAndLayers(time);
     renderer.render(scene, camera);
+    const flashing = hover.draw(time);
     placeLinks();
     dirty = false;
     clearTimeout(tick);
-    if (flight || mailFlight) requestDraw();
+    if (flight || mailFlight || flashing) requestDraw();
     else if (!previousInside && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, 200);
   }
   function requestDraw() {
@@ -376,6 +389,7 @@ export function createWorld(host, targets) {
   }
   function go(key, instant = false) {
     if (!(key in stops)) return;
+    hover.reset();
     view = key;
     for (const target of targets) target.hidden = true;
     const next = stop(key);
@@ -443,6 +457,7 @@ export function createWorld(host, targets) {
     visible = on;
     if (on) requestDraw();
     else {
+      hover.reset();
       clearTimeout(tick);
       lastOutdoorFrame = null;
       cancelAnimationFrame(frame);

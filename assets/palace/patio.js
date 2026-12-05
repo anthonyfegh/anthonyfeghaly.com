@@ -1,4 +1,4 @@
-import { makeMailbox } from './items/mailbox.js';
+import { items, buildItem } from './items/index.js';
 import { solids, seeded, staticMesh } from './geometry.js';
 
 // A level court faces the facade. The center aisle leads from the lane to the
@@ -49,7 +49,7 @@ export function buildPatio(setting, material) {
   }
 
   setting.add(staticMesh(masonry, material));
-  const mailbox = makeMailbox(material);
+  const mailbox = buildItem(items.find(item => item.id === 'mailbox'), material);
   mailbox.position.set(mailboxPosition.x, 0, mailboxPosition.z);
   setting.add(mailbox);
   return mailbox.getObjectByName('postcard');

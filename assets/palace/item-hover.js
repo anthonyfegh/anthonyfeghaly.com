@@ -1,0 +1,171 @@
+import * as T from './vendor/three.module.min.js';
+
+function itemOf(node) {
+  for (; node; node = node.parent) {
+    if (node.userData.palaceItem) return node;
+  }
+  return null;
+}
+
+// Render the visible silhouette into a mask. Scenery writes black at its
+// actual depth, so an item behind a wall cannot shine through it.
+function outlinePass(renderer, scene, camera) {
+  const size = new T.Vector2(), clear = new T.Color();
+  const mask = new T.WebGLRenderTarget(1, 1, { minFilter: T.LinearFilter, magFilter: T.LinearFilter });
+  const skip = new T.MeshBasicMaterial({ visible: false });
+  const variants = new WeakMap();
+  function maskMaterial(source, selected) {
+    if (!source.visible || (source.transparent && source.opacity === 0) || (!selected && !source.depthWrite)) return skip;
+    let pair = variants.get(source);
+    if (!pair) variants.set(source, pair = []);
+    const key = Number(selected);
+    if (!pair[key]) {
+      pair[key] = new T.MeshBasicMaterial({ color: selected ? 0xffffff : 0, fog: false, toneMapped: false });
+      // Keep cutouts, but ignore the printed colours on the object's surface.
+      pair[key].onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>',
+          '#include <alphatest_fragment>\ndiffuseColor.rgb = diffuse;');
+      };
+    }
+    const material = pair[key];
+    material.side = source.side;
+    material.clippingPlanes = source.clippingPlanes;
+    material.clipIntersection = source.clipIntersection;
+    material.alphaTest = source.alphaTest;
+    material.map = source.alphaTest ? source.map : null;
+    material.alphaMap = source.alphaTest ? source.alphaMap : null;
+    return material;
+  }
+  const ink = new T.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { mask: { value: mask.texture }, pixel: { value: new T.Vector2() }, strength: { value: 0 } },
+    vertexShader: `varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+    fragmentShader: `uniform sampler2D mask;
+      uniform vec2 pixel;
+      uniform float strength;
+      varying vec2 vUv;
+      void main() {
+        float center = texture2D(mask, vUv).r;
+        float outer = 0., inner = 1., halo = 0.;
+        for (int i = 0; i < 8; i++) {
+          float angle = float(i) * 0.78539816;
+          vec2 dir = pixel * vec2(cos(angle), sin(angle));
+          float neighbor = texture2D(mask, vUv + dir * 1.35).r;
+          outer = max(outer, neighbor);
+          inner = min(inner, neighbor);
+          halo += texture2D(mask, vUv + dir * 3.4).r / 8.;
+        }
+        float edge = (1. - center) * (.75 * outer + .26 * halo) + .42 * center * (1. - inner);
+        gl_FragColor = vec4(1., .924, .755, edge * strength);
+      }`
+  });
+  const overlay = new T.Mesh(new T.PlaneGeometry(2, 2), ink);
+  overlay.frustumCulled = false;
+  const overlayCamera = new T.Camera();
+  return (selected, strength) => {
+    renderer.getSize(size);
+    mask.setSize(size.x, size.y);
+    ink.uniforms.pixel.value.set(1 / size.x, 1 / size.y);
+    ink.uniforms.strength.value = strength;
+    const background = scene.background, target = renderer.getRenderTarget();
+    const autoClear = renderer.autoClear, alpha = renderer.getClearAlpha();
+    renderer.getClearColor(clear);
+    const originals = [];
+    try {
+      scene.traverseVisible(node => {
+        if (!node.material) return;
+        const source = node.material;
+        originals.push([node, source]);
+        const belongs = itemOf(node) === selected;
+        const replace = m => maskMaterial(m, belongs);
+        node.material = !node.isMesh ? skip : Array.isArray(source) ? source.map(replace) : replace(source);
+      });
+      scene.background = null;
+      renderer.setRenderTarget(mask);
+      renderer.setClearColor(0, 0);
+      renderer.autoClear = true;
+      renderer.render(scene, camera);
+    } finally {
+      for (const [node, source] of originals) node.material = source;
+      scene.background = background;
+      renderer.setClearColor(clear, alpha);
+      renderer.setRenderTarget(target);
+      renderer.autoClear = autoClear;
+    }
+    renderer.autoClear = false;
+    try { renderer.render(overlay, overlayCamera); }
+    finally { renderer.autoClear = autoClear; }
+  };
+}
+
+// A view supplies its event surface and normal redraw scheduler. All model
+// ownership, mouse entry/exit and the finite pulse live here, once.
+export function itemHover({ surface, renderer, scene, camera, enabled, redraw }) {
+  const desktop = matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const ray = new T.Raycaster(), cursor = new T.Vector2();
+  let current = null, start = null, drawOutline, pickFrame = 0;
+  function change(next) {
+    if (next === current) return;
+    const wasFlashing = start !== null;
+    current = next;
+    start = next ? performance.now() : null;
+    if (next || wasFlashing) redraw();
+  }
+  function reset() {
+    cancelAnimationFrame(pickFrame);
+    pickFrame = 0;
+    change(null);
+  }
+  function hitVisible(hit, isBlocker) {
+    const source = hit.object.material;
+    const mat = Array.isArray(source) ? source[hit.face.materialIndex] : source;
+    if (!mat?.visible || (mat.transparent && mat.opacity === 0) || (isBlocker && !mat.depthWrite)) return false;
+    const planes = mat.clippingPlanes;
+    if (!planes?.length) return true;
+    const clipped = plane => plane.distanceToPoint(hit.point) < 0;
+    return !(mat.clipIntersection ? planes.every(clipped) : planes.some(clipped));
+  }
+  function pick() {
+    pickFrame = 0;
+    if (!enabled()) return reset();
+    ray.layers.mask = camera.layers.mask;
+    ray.setFromCamera(cursor, camera);
+    ray.far = Infinity;
+    const items = [], scenery = [];
+    scene.traverseVisible(node => {
+      if (node.isMesh && camera.layers.test(node.layers)) (itemOf(node) ? items : scenery).push(node);
+    });
+    const first = ray.intersectObjects(items, false).find(hit => hitVisible(hit, false));
+    if (!first) return change(null);
+    ray.far = first.distance - 0.0001;
+    const blocked = ray.intersectObjects(scenery, false).some(hit => hitVisible(hit, true));
+    change(blocked ? null : itemOf(first.object));
+  }
+  surface.addEventListener('pointermove', e => {
+    if (!desktop.matches || e.pointerType !== 'mouse' || e.buttons || !enabled()) return reset();
+    const rect = renderer.domElement.getBoundingClientRect();
+    cursor.set(2 * (e.clientX - rect.left) / rect.width - 1, 1 - 2 * (e.clientY - rect.top) / rect.height);
+    if (!pickFrame) pickFrame = requestAnimationFrame(pick);
+  });
+  for (const type of ['pointerleave', 'pointercancel', 'pointerdown']) surface.addEventListener(type, reset);
+  window.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', reset);
+  return {
+    reset,
+    draw(time) {
+      if (start === null) return false;
+      const age = Math.max(0, time - start);
+      if (age >= 560 || !enabled()) {
+        start = null;
+        return false;
+      }
+      const rise = T.MathUtils.smoothstep(age, 0, 85);
+      const fade = 1 - T.MathUtils.smoothstep(age, 85, 560);
+      drawOutline ??= outlinePass(renderer, scene, camera);
+      drawOutline(current, rise * fade * (calm.matches ? 0.5 : 0.9));
+      return true;
+    }
+  };
+}

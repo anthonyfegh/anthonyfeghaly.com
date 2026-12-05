@@ -1,5 +1,6 @@
 import * as T from '../assets/palace/vendor/three.module.min.js';
-import { items } from './items.js';
+import { items, buildItem } from '../assets/palace/items/index.js';
+import { itemHover } from '../assets/palace/item-hover.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('.stage'), picker = $('#item-picker'), turn = $('.turn');
@@ -56,6 +57,9 @@ try {
 let item, model, targetY = 1, yaw, pitch, zoom = 1, view = 0;
 let spinning = false, previousTime = null, frame = 0;
 let thumbnails = [];
+const hover = renderer && itemHover({
+  surface: stage, renderer, scene, camera, redraw: schedule, enabled: () => interactive
+});
 const clamp = T.MathUtils.clamp;
 const buttons = views.map(({ label }, i) => {
   const button = document.createElement('button');
@@ -90,7 +94,8 @@ function draw(time) {
   previousTime = spinning ? time : null;
   aim(yaw, pitch, stage.clientWidth / stage.clientHeight, zoom);
   renderer.render(scene, camera);
-  if (spinning) schedule();
+  const flashing = hover.draw(time);
+  if (spinning || flashing) schedule();
 }
 function resize() {
   if (!interactive || !stage.clientHeight || !stage.clientWidth) return;
@@ -163,6 +168,7 @@ function orbit(dx, dy) {
 
 function selectItem(next) {
   if (item === next) return;
+  hover?.reset();
   if (model) {
     subject.remove(model);
     model.traverse(node => { if (node.isMesh) node.geometry.dispose(); });
@@ -184,7 +190,7 @@ function selectItem(next) {
     row.append(swatch, name);
     list.append(row);
   }
-  model = item.build(material);
+  model = buildItem(item, material);
   const bounds = new T.Box3().setFromObject(model);
   const center = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3());
   const scale = 2 / (size.length() || 1);
@@ -221,6 +227,7 @@ function displayMode() {
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();
   interactive = false;
+  hover?.reset();
   spinning = false;
   setView(view ?? 0);
   displayMode();

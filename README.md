@@ -78,10 +78,14 @@ provide the same controls when WebGL is unavailable.
 
 Open `/showroom/` from the local server to review palace objects in isolation.
 The collection picker, camera presets, turntable and zoom work from the registry
-in `showroom/items.js`. An entry supplies its id, name, room and a model factory
+in `assets/palace/items/index.js`. An entry supplies its id, name, room and a model factory
 returning a fresh Three.js object. The review camera fits the model automatically.
 A description and named palette are optional. The patio and showroom both build
-the mailbox from `assets/palace/items/mailbox.js`.
+the mailbox from `assets/palace/items/mailbox.js`. Place future room items with
+`buildItem(entry, material)` from the registry. The root and all of its visible
+meshes then participate in the same desktop hover interaction in both views.
+Crossing an item's silhouette produces one brief warm outline. Leaving and
+returning triggers it again. Decorative scenery can block the pointer.
 
 The four angle thumbnails are rendered from the current model. An optional
 `sheet` in `./previews/` provides the same four square views in one horizontal

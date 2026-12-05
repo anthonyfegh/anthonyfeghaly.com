@@ -1,4 +1,4 @@
-import { makeMailbox, mailboxColors } from '../assets/palace/items/mailbox.js';
+import { makeMailbox, mailboxColors } from './mailbox.js';
 
 export const items = [
   {
@@ -16,3 +16,10 @@ export const items = [
     sheet: './previews/mailbox.webp'
   }
 ];
+
+// The root identifies one item even when its model contains several meshes.
+export function buildItem(item, material) {
+  const root = item.build(material);
+  root.userData.palaceItem = item.id;
+  return root;
+}
