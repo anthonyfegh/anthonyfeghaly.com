@@ -31,9 +31,9 @@
 .palace-stage {
   pointer-events: none;
   z-index: 1;
-}
-#palace.still .palace-stage {
-  background: url('./house.webp') center / cover no-repeat;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 #name {
   position: absolute;
@@ -68,12 +68,9 @@
 #palace[data-phase='building'] .letter::after {
   visibility: hidden;
 }
-/* Interior menu shading sits in front of the rendered scene. */
-#palace:not([data-view='outside']) .palace-stage {
-  z-index: 0;
-}
 .sequence {
   position: absolute;
+  z-index: 3;
   right: max(5vw, 20px);
   top: max(5svh, 18px);
   padding: 12px 14px;
@@ -84,79 +81,71 @@
     500 0.84rem/1.2 Manrope,
     system-ui;
 }
-.palace-controls {
-  position: absolute;
-  left: clamp(28px, 6.6vw, 140px);
-  top: 50%;
-  transform: translateY(-46%);
-}
-.palace-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.3em;
-}
-.palace-panel :is(button, a, h2),
-.palace-static {
-  position: relative;
-  color: inherit;
-  font:
-    400 clamp(38px, 4.6vw, 84px) / 1.08 ISerif,
-    Georgia,
-    serif;
-  letter-spacing: -0.03em;
+.mode-switch {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 12;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1px solid #e6d9bb80;
+  border-radius: 24px;
+  background: #2e352bec;
+  color: #fff6de;
+  box-shadow: 0 2px 6px #28241926;
+  font: 600 14px/1 Manrope, system-ui, sans-serif;
   text-decoration: none;
-  text-align: left;
-  padding: 0.06em 0;
+  touch-action: manipulation;
 }
-.palace-panel :is(button, a) {
-  text-shadow: 0 2px 12px #17213477;
-  transition:
-    transform 0.23s,
-    color 0.23s;
+.mode-switch[hidden], body.lock .mode-switch { display: none; }
+.mode-switch:hover { background: #414735; }
+.mode-switch:focus-visible { outline: 3px solid #d99346; outline-offset: 3px; }
+.mode-symbol {
+  width: 16px;
+  height: 13px;
+  position: relative;
+  color: #e4ca94;
+  border: 1.5px solid currentColor;
+  border-radius: 2px 3px 3px 2px;
 }
-.palace-panel :is(button, a):not(:disabled):is(:hover, :focus-visible) {
-  transform: translateX(0.13em);
-  color: #ffca88;
-}
-.palace-panel :is(button, a):not(:disabled)::after {
+.mode-symbol::before {
   content: '';
-  display: block;
   position: absolute;
-  bottom: 0.02em;
-  left: 0;
-  width: 100%;
-  height: 1px;
+  inset: 0 auto 0 3px;
+  border-left: 1px solid currentColor;
+}
+html[data-experience='catalog'] .mode-symbol {
+  width: 14px;
+  height: 14px;
+  margin-inline: 1px;
+  transform: rotate(45deg);
+  border-radius: 76% 10%;
+}
+html[data-experience='catalog'] .mode-symbol::before {
+  inset: 3px;
+  border: 0;
+  border-radius: 100%;
   background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.23s;
 }
-.palace-panel :is(button, a):is(:hover, :focus-visible)::after {
-  transform: scaleX(1);
+html[data-experience='catalog'] .strip {
+  min-height: 68px;
+  padding-right: calc(max(16px, env(safe-area-inset-right)) + 142px);
 }
-.palace-panel h2 {
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid #fff1d788;
-  font:
-    550 clamp(0.97rem, 1.35vw, 1.3rem) / 1.35 Manrope,
-    sans-serif;
-  letter-spacing: 0.015em;
+@media (max-width: 650px) {
+  html[data-experience='catalog'] .strip { padding: 16px; row-gap: 9px; }
+  html[data-experience='catalog'] .strip p { width: 100%; padding-right: 134px; min-height: 36px; }
 }
-#palace[data-view='outside'][data-phase='ready']::before {
-  content: '';
-  position: absolute;
+.mode-curtain {
+  position: fixed;
   inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, #24241fc9, #29282052 27%, transparent 50%),
-    linear-gradient(0deg, #322b207d, transparent 12%);
-}
-.palace-controls,
-.sequence {
-  z-index: 3;
+  z-index: 30;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
 }
 #palace :focus-visible {
   outline: 2px solid #ffc783;
@@ -189,29 +178,6 @@
   color: inherit;
   text-underline-offset: 0.22em;
 }
-.palace-static {
-  top: 40%;
-  text-align: center;
-}
-@media (max-aspect-ratio: 6/5) {
-  #palace[data-view='outside'][data-phase='ready']::before {
-    background: linear-gradient(0deg, #29261ccc, transparent 45%);
-  }
-  .palace-controls {
-    top: auto;
-    bottom: 14svh;
-    left: 8vw;
-    transform: none;
-  }
-  .palace-panel :is(button, a) {
-    font-size: clamp(36px, 6.6svh, 62px);
-  }
-}
-@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  .palace-panel :is(button, a) {
-    font-size: 36px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   #palace *,
   #palace *::after {
@@ -221,22 +187,17 @@
 #palace[data-phase='letters'] .palace-stage {
   visibility: hidden;
 }
-#palace.still[data-view='patio'] .palace-stage {
+#palace[data-view='patio'] .palace-stage:empty {
   background-image: url('./patio.webp');
 }
-#palace.still[data-view='bedroom'] .palace-stage {
+#palace[data-view='bedroom'] .palace-stage:empty {
   background-image: url('./bedroom.webp');
 }
 @media (max-aspect-ratio: 6/5) {
-  #palace.still .palace-stage {
-    background-image: url('./house-portrait.webp');
-    background-size: cover;
-    background-position: center;
-  }
-  #palace.still[data-view='patio'] .palace-stage {
+  #palace[data-view='patio'] .palace-stage:empty {
     background-image: url('./patio-portrait.webp');
   }
-  #palace.still[data-view='bedroom'] .palace-stage {
+  #palace[data-view='bedroom'] .palace-stage:empty {
     background-image: url('./bedroom-portrait.webp');
   }
 }
@@ -512,10 +473,6 @@ html[data-experience='palace'] #palace {
   }
 }
 
-/* The native catalog link also works before JavaScript is available. */
-html:not([data-experience], .direct):not(:has(:target)) #palace {
-  display:block;
-  background:linear-gradient(90deg,#2630279c,transparent 58%), url('./house.webp') center / cover;
-}
-html:not([data-experience], .direct):not(:has(:target)) :is(#catalog,#wall) {display:none;}
-noscript .palace-panel small {display:block;font:500 .85rem/1.3 Manrope,system-ui;}
+/* Without scripting the patio photograph still opens the native catalog anchor. */
+html:not([data-experience], .direct):not(:has(:target)) #palace { display: block; }
+html:not([data-experience], .direct):not(:has(:target)) :is(#catalog, #wall) { display: none; }

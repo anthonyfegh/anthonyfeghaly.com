@@ -44,7 +44,10 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 ## The mental palace entrance
 
 Serve the checkout with `python3 -m http.server 8000` and open the root page.
-The full-screen chooser has two destinations. Immersive opens the patio and Catalog opens the existing wall at `/#catalog`. Project share links open their tile directly.
+The letters assemble the house at the patio gate. The top-right switch dissolves the current
+view into its catalog and opens like eyelids on the way back. Room destinations are mapped
+in `assets/palace/entrance.js`. The Patio and Bedroom currently share the project wall
+at `/#catalog`. Project share links open their tile directly.
 
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
 `assets/palace/model.js` describes the house and its furnishings in a single coordinate system. Fourteen groups of surfaces correspond
@@ -53,11 +56,11 @@ using their measured text baselines, gradients, SVGs and accents. `assembly.js`
 maps that artwork onto the house meshes. Each letter lifts from its tile, folds
 into its part of the model, and takes on the architectural material as it lands.
 
-The opening view is at walking height on a gravel lane. `countryside.js` builds
+The opening view faces the house from the center of the patio gate. `countryside.js` builds
 the terrain, olive groves, terraces, ridges and sky. A six-minute lighting cycle
 starts in late afternoon and runs while the exterior is visible. Reduced motion
 holds the opening light. During assembly a still of that same landscape sits
-behind the letters, so the roadside scene emerges as the tile backgrounds fade.
+behind the letters, so the patio scene emerges as the tile backgrounds fade.
 
 Each selection moves directly from the current camera pose to a fixed destination.
 The patio viewpoint looks straight down the center aisle to the front door.
@@ -67,7 +70,7 @@ before leaving. The door opens directly into the Bedroom. The paving, mailbox
 and object bounds live in `assets/palace/patio.js`. The two object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
-The wider Bedroom is visible through the doorway during travel. Escape or browser
-Back returns to the chooser from the patio or Bedroom. The renderer sleeps while
+The wider Bedroom is visible through the doorway during travel. Browser Back retraces
+navigation, and Escape returns from the Bedroom to the patio. The renderer sleeps while
 the catalog is open, offscreen and in stationary interiors. Still photographs
 provide the same controls when WebGL is unavailable.

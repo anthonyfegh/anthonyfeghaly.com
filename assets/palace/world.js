@@ -14,7 +14,6 @@ const mix = T.MathUtils.lerp;
 // Each selection is a single flight. The patio and Bedroom cameras share
 // the door centerline, leaving the display areas to either side of the walk.
 const stops = {
-  outside: { eye: [8.14, 1.79, 21.05], at: [0, 2.26, 0.1], fov: 40 },
   patio: { eye: [0, 1.84, court.front + 3.8], at: [0, 1.84, 2.26], fov: 47 },
   bedroom: { eye: [0, 2.31, -0.75], at: [0, 3.4, -15.4], fov: 63 }
 };
@@ -218,7 +217,7 @@ export function createWorld(host, targets) {
     hinge = vector(frontHinge);
   let progress = 1,
     angle = 0,
-    view = 'outside',
+    view = 'patio',
     width = 1,
     height = 1;
   let pose,
@@ -229,27 +228,12 @@ export function createWorld(host, targets) {
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   function stop(key) {
     const data = stops[key],
-      portrait = width / height <= 1.2,
-      aspect = width / height;
-    const eye = vector(data.eye),
+      eye = vector(data.eye),
       at = vector(data.at);
-    let offsetX = portrait ? 0 : -0.155,
-      offsetY = portrait ? 0.125 : 0,
-      fov = data.fov;
-    if (key === 'outside') {
-      if (portrait) {
-        fov = Math.max(43, T.MathUtils.radToDeg(2 * Math.atan(0.28 / aspect)));
-        offsetY = 0.11;
-      }
-    } else if (key === 'bedroom' || key === 'patio') {
-      offsetX = 0;
-      offsetY = key === 'patio' ? 0.045 : 0;
-      // Fit both outdoor objects on a narrow phone. Only the lens changes, so
-      // resizing during travel can't send the camera to a different position.
-      const halfWidth = key === 'patio' ? 5.2 : 6.9;
-      fov = Math.max(fov, T.MathUtils.radToDeg(2 * Math.atan(halfWidth / (eye.distanceTo(at) * aspect))));
-    }
-    return { eye, at, fov, offsetX, offsetY };
+    // Keep the doorway and mailbox reachable on narrow displays.
+    const halfWidth = key === 'patio' ? 5.2 : 6.9;
+    const fit = T.MathUtils.radToDeg(2 * Math.atan(halfWidth / (eye.distanceTo(at) * width / height)));
+    return { eye, at, fov: Math.max(data.fov, fit), offsetX: 0, offsetY: key === 'patio' ? 0.045 : 0 };
   }
   function blend(a, b, t) {
     return {
@@ -486,5 +470,10 @@ export function createWorld(host, targets) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && (dirty || flight)) requestDraw();
   });
-  return { assemble, setGlyphs, go, setMailOpen, setVisible, resize };
+  // Copy in the same frame as the render. WebGL can discard its buffer after presentation.
+  function capture(context, w, h) {
+    renderer.render(scene, camera);
+    context.drawImage(renderer.domElement, 0, 0, w, h);
+  }
+  return { capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize };
 }

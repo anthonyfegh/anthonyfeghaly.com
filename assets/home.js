@@ -217,10 +217,10 @@ const morph = (el, fn, now) => { if (!document.startViewTransition || calm || no
 const put = id => { const k = tiles[id]; k.tile.classList.remove('open'); ['role', 'aria-modal', 'aria-labelledby'].forEach(n => k.tile.removeAttribute(n)); document.body.classList.remove('lock'); quiet(k.toy, true); if (k.toy.sleep) k.toy.sleep(); cur = null; };
 function open(id, replace, now) {
   const k = tiles[id]; if (!k || cur === id) return; const from = cur;
-  if (replace) history.replaceState(history.state, '', addr(id)); else history.pushState({ tile: id }, '', addr(id)); titled(id);
+  if (replace) history.replaceState(history.state, '', addr(id)); else history.pushState({ ...history.state, tile: id }, '', addr(id)); titled(id);
   morph(k.tile, () => { if (from) put(from); cur = id; k.tile.classList.add('open'); k.tile.setAttribute('role', 'dialog'); k.tile.setAttribute('aria-modal', 'true'); k.tile.setAttribute('aria-labelledby', 'h-' + id); document.body.classList.add('lock'); quiet(k.toy, false); $$('img[data-src]', k.m).forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); k.m.scrollTop = 0; k.m.focus({ preventScroll: true }); if (k.toy.wake) k.toy.wake(); }, now || !!from);
 }
-function shut() { if (!cur) return; const id = cur, k = tiles[id], r = k.a.getBoundingClientRect(); if (r.bottom < 60 || r.top > innerHeight - 60) k.a.scrollIntoView({ block: 'center' }); morph(k.tile, () => { put(id); k.nm.focus({ preventScroll: true }); }); if (here()) history.replaceState(null, '', addr()); titled(); }
+function shut() { if (!cur) return; const id = cur, k = tiles[id], r = k.a.getBoundingClientRect(); if (r.bottom < 60 || r.top > innerHeight - 60) k.a.scrollIntoView({ block: 'center' }); morph(k.tile, () => { put(id); k.nm.focus({ preventScroll: true }); }); if (here()) { const { tile, ...state } = history.state || {}; history.replaceState(state, '', addr()); } titled(); }
 addEventListener('popstate', () => { const id = here(); id ? open(id, true) : shut(); });
 addEventListener('keydown', e => { if (!cur) return; const k = tiles[cur]; if (e.key === 'Escape') $('.x', k.tile).click(); if (e.key === 'Tab') { const f = $$('button,a,[contenteditable]', k.tile).filter(n => n.offsetParent && n.tabIndex >= 0), i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } });
 if (here()) open(here(), true, true); document.documentElement.classList.remove('direct');

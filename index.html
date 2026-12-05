@@ -22,20 +22,15 @@
 <script src="/assets/home.js" defer></script>
 </head>
 <body>
+<button class="mode-switch" type="button" id="mode-switch" hidden>
+  <span class="mode-symbol" aria-hidden="true"></span><span class="mode-label">Catalog</span>
+</button>
 <header>
-  <div id="palace" data-view="outside" role="region" aria-label="Mental palace" tabindex="-1">
+  <div id="palace" data-view="patio" role="region" aria-label="Mental palace" tabindex="-1">
     <h1 class="palace-sr">Anthony Feghaly</h1>
     <div class="palace-stage" aria-hidden="true"></div>
     <div id="name" aria-hidden="true"></div>
     <button class="sequence" type="button" hidden>Skip intro</button>
-    <div class="palace-controls" hidden>
-      <nav class="palace-panel" aria-labelledby="experience-title">
-        <h2 id="experience-title">Choose your experience</h2>
-        <button type="button" data-go="patio">Immersive</button>
-        <a href="#catalog">Catalog</a>
-      </nav>
-    </div>
-    <span class="palace-sr" id="room-exit-hint">Press Escape or use your browser’s Back button to return to the experience chooser.</span>
     <div class="room-marks" hidden>
       <button type="button" data-object="mailbox" aria-label="Open mailbox" aria-haspopup="dialog"><span>Mailbox</span></button>
       <button type="button" data-object="door" aria-label="Enter house"><span>Enter house</span></button>
@@ -47,13 +42,7 @@
         <a data-social="LinkedIn" href="https://www.linkedin.com/in/anthony-el-feghaly-897638295"><i class="stamp" aria-hidden="true">in</i><strong>LinkedIn</strong><small>Anthony El Feghaly</small></a>
       </div>
     </dialog>
-    <noscript>
-      <nav class="palace-controls palace-panel" aria-label="Choose your experience">
-        <h2>Choose your experience</h2>
-        <button disabled>Immersive <small>Requires JavaScript</small></button>
-        <a href="#catalog">Catalog</a>
-      </nav>
-    </noscript>
+    <noscript><a class="mode-switch" href="#catalog">Catalog</a></noscript>
     <dialog class="leave-palace" aria-labelledby="leave-title">
       <h2 id="leave-title"></h2>
       <form method="dialog"><button autofocus>Stay here</button><a class="visit-profile">Visit profile ↗</a></form>

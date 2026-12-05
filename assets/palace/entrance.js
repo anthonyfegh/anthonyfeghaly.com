@@ -1,9 +1,11 @@
+import { cancelTransition, changeExperience } from './mode-transition.js';
 import { letterArtwork } from './letter-art.js';
 
 const root = document.querySelector('#palace'),
   stage = root.querySelector('.palace-stage');
-const namePlate = root.querySelector('#name'),
-  controls = root.querySelector('.palace-controls');
+const namePlate = root.querySelector('#name');
+const modeSwitch = document.querySelector('#mode-switch');
+const modeLabel = modeSwitch.querySelector('.mode-label');
 const sequence = root.querySelector('.sequence');
 const leave = root.querySelector('.leave-palace'),
   profile = leave.querySelector('.visit-profile');
@@ -76,16 +78,39 @@ let world = null,
   seen = false,
   skipped = false,
   animation = 0,
-  active = 'outside';
+  active = 'patio';
 const roomMarks = root.querySelector('.room-marks');
-const catalog = document.querySelector('#catalog');
 const mailbag = root.querySelector('.mailbag');
 const targets = [...roomMarks.querySelectorAll('[data-object]')];
 const mailbox = targets.find((button) => button.dataset.object === 'mailbox');
-const isRoom = (key) => key === 'patio' || key === 'bedroom';
+// Give a room its own catalog anchor here once its companion page is ready.
+const rooms = {
+  patio: { title: 'Patio', catalog: '#catalog' },
+  bedroom: { title: 'Bedroom', catalog: '#catalog' }
+};
 const isCatalog = () => document.documentElement.dataset.experience === 'catalog';
-function focusFirst(key) {
-  (key === 'outside' ? controls.querySelector('button') : root).focus({ preventScroll: true });
+function savedRoom() {
+  const saved = history.state?.palaceRoom;
+  if (Object.hasOwn(rooms, saved)) return saved;
+  return Object.keys(rooms).find((key) => rooms[key].catalog === location.hash) || 'patio';
+}
+let stillFrame;
+function prepareStill() {
+  if (!root.classList.contains('still') || isCatalog()) return;
+  const src = getComputedStyle(stage).backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+  if (src && stillFrame?.src !== src) {
+    stillFrame = new Image();
+    stillFrame.src = src;
+  }
+}
+function snapshot(ctx, w, h) {
+  if (world) world.capture(ctx, w, h);
+  else if (stillFrame?.naturalWidth) {
+    const scale = Math.max(w / stillFrame.width, h / stillFrame.height);
+    const sw = stillFrame.width * scale, sh = stillFrame.height * scale;
+    ctx.drawImage(stillFrame, (w - sw) / 2, (h - sh) / 2, sw, sh);
+  } else return false;
+  return true;
 }
 function closeDialogs() {
   if (leave.open) leave.close();
@@ -95,24 +120,16 @@ function showView(key, instant = false) {
   closeDialogs();
   active = key;
   root.dataset.view = key;
-  roomMarks.hidden = key !== 'patio';
-  root.setAttribute('aria-label', { outside: 'Mental palace', patio: 'Patio', bedroom: 'Bedroom' }[key]);
-  if (isRoom(key)) root.setAttribute('aria-describedby', 'room-exit-hint');
-  else root.removeAttribute('aria-describedby');
+  root.setAttribute('aria-label', rooms[key].title);
   finish();
   world?.go(key, instant);
-  if (!isCatalog()) focusFirst(key);
+  prepareStill();
 }
-function go(key) {
-  if (key === active) return;
-  // A visit occupies one history entry, so Back can exit from any room.
-  const state = { ...history.state, palaceRoom: key };
-  if (isRoom(active)) history.replaceState(state, '');
-  else history.pushState(state, '');
-  showView(key);
-}
-controls.querySelector('[data-go]').onclick = () => go('patio');
-roomMarks.querySelector('[data-object=door]').onclick = () => go('bedroom');
+roomMarks.querySelector('[data-object=door]').onclick = () => {
+  history.pushState({ ...history.state, palaceRoom: 'bedroom', fromPatio: true }, '');
+  showView('bedroom');
+  root.focus({ preventScroll: true });
+};
 mailbox.onclick = () => {
   mailbag.showModal();
   mailbag.querySelector('[data-social]').focus();
@@ -121,29 +138,56 @@ mailbox.onclick = () => {
 mailbag.querySelector('.close-mail').onclick = () => mailbag.close();
 mailbag.addEventListener('close', () => world?.setMailOpen(false));
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !e.repeat && !leave.open && !mailbag.open && !isCatalog() && isRoom(active)) {
+  if (e.key === 'Escape' && !e.repeat && !leave.open && !mailbag.open && !isCatalog() && active === 'bedroom') {
     e.preventDefault();
-    history.back();
+    if (history.state?.fromPatio) history.back();
+    else {
+      history.replaceState({ ...history.state, palaceRoom: 'patio' }, '');
+      showView('patio');
+      root.focus({ preventScroll: true });
+    }
   }
 });
 function syncLocation() {
   const wantsCatalog = Boolean(location.hash || location.pathname.startsWith('/play/'));
   const changed = isCatalog() !== wantsCatalog;
-  document.documentElement.dataset.experience = wantsCatalog ? 'catalog' : 'palace';
-  if (wantsCatalog) {
-    closeDialogs();
-    skipped = true;
-    finish();
-    world?.setVisible(false);
-    if (changed && location.hash === '#catalog') catalog.focus({ preventScroll: true });
-  } else {
-    // Older builds stored the social close-up as a room. It now lives on the patio.
-    const saved = history.state?.palaceRoom;
-    const dest = isRoom(saved) ? saved : saved === 'socials' ? 'patio' : 'outside';
-    if (changed || dest !== active) showView(dest, true);
-    if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
+  const dest = savedRoom();
+  function apply() {
+    document.documentElement.dataset.experience = wantsCatalog ? 'catalog' : 'palace';
+    modeLabel.textContent = wantsCatalog ? 'Immersive' : 'Catalog';
+    if (wantsCatalog) {
+      skipped = true;
+      closeDialogs();
+      finish();
+      world?.setVisible(false);
+      if (changed) {
+        const section = document.getElementById(location.hash.slice(1));
+        if (history.state?.catalogY != null) window.scrollTo(0, history.state.catalogY);
+        else section?.scrollIntoView();
+      }
+    } else {
+      showView(dest, true);
+      if (changed) {
+        window.scrollTo(0, 0);
+        world?.resize();
+        world?.setVisible(!document.hidden);
+      }
+    }
+    if (changed) modeSwitch.focus({ preventScroll: true });
   }
+  if (changed) changeExperience(wantsCatalog, snapshot, apply, motion.matches || document.hidden);
+  else if (wantsCatalog || active !== dest || history.state?.palaceRoom) apply();
 }
+modeSwitch.onclick = () => {
+  if (document.querySelector('.mode-curtain')) return;
+  const catalogMode = isCatalog();
+  const room = catalogMode ? savedRoom() : active;
+  const state = { palaceRoom: room, catalogY: catalogMode ? scrollY : history.state?.catalogY };
+  history.replaceState({ ...history.state, ...state }, '');
+  const path = location.pathname.startsWith('/play/') ? '/' : location.pathname;
+  history.pushState(state, '', path + location.search + (catalogMode ? '' : rooms[room].catalog));
+  syncLocation();
+};
 window.addEventListener('popstate', syncLocation);
 window.addEventListener('hashchange', syncLocation);
 function confirmProfile(link) {
@@ -165,7 +209,8 @@ function finish() {
   animation = 0;
   if (root.dataset.phase !== 'ready') world?.assemble(1);
   root.dataset.phase = 'ready';
-  controls.hidden = isRoom(active);
+  roomMarks.hidden = active !== 'patio';
+  modeSwitch.hidden = false;
   sequence.hidden = true;
 }
 function intro() {
@@ -174,12 +219,13 @@ function intro() {
     return;
   }
   skipped = false;
-  world.go('outside', true);
+  world.go('patio', true);
   world.resize();
   world.assemble(0);
   world.setVisible(false);
   root.dataset.phase = 'letters';
-  controls.hidden = true;
+  roomMarks.hidden = true;
+  modeSwitch.hidden = true;
   sequence.hidden = false;
   sequence.textContent = 'Skip intro';
   paint(0);
@@ -230,7 +276,7 @@ sequence.onclick = () => {
   skipped = true;
   world?.setVisible(seen);
   finish();
-  focusFirst(active);
+  modeSwitch.focus({ preventScroll: true });
 };
 function still() {
   world?.setVisible(false);
@@ -238,6 +284,7 @@ function still() {
   stage.replaceChildren();
   root.querySelector('.palace-landscape-plate')?.remove();
   root.classList.add('still');
+  prepareStill();
   for (const link of targets) {
     link.hidden = false;
     link.removeAttribute('style');
@@ -259,7 +306,7 @@ async function load() {
       { once: true }
     );
     world.setVisible(seen);
-    if (skipped || motion.matches || !seen || active !== 'outside') {
+    if (skipped || motion.matches || !seen || isCatalog() || active !== 'patio') {
       world.go(active, true);
       world.assemble(1);
       finish();
@@ -288,6 +335,7 @@ observer.observe(root);
 new MutationObserver(visibility).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 document.addEventListener('visibilitychange', visibility);
 motion.addEventListener('change', () => {
+  cancelTransition();
   if (motion.matches) {
     skipped = true;
     finish();
@@ -305,10 +353,11 @@ new ResizeObserver(() => {
     finish();
     world?.setVisible(seen);
   }
+  prepareStill();
   oldWidth = root.clientWidth;
   oldHeight = root.clientHeight;
 }).observe(root);
-// Keyboard and catalog navigation are available even during a slow first load.
+root.setAttribute('aria-label', rooms[active].title);
 if (isCatalog() || history.state?.palaceRoom || motion.matches) {
   skipped = true;
   syncLocation();
