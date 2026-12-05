@@ -6,7 +6,7 @@ import { itemInspection } from '../assets/palace/item-inspect.js';
 const $ = selector => document.querySelector(selector);
 const stage = $('.stage'), picker = $('#item-picker'), turn = $('.turn');
 const still = $('.static-frame'), help = $('#gesture-help');
-const views = [
+const standardViews = [
   { label: '¾ view', yaw: 0.52, pitch: 0.16 },
   { label: 'Front', yaw: 0, pitch: 0 },
   { label: 'Side', yaw: Math.PI / 2, pitch: 0 },
@@ -55,6 +55,7 @@ try {
   // The saved camera views also work on machines without a WebGL context.
 }
 
+let views = standardViews, focusX = 0, fitZoom = 0, maxZoom = 2.8;
 let item, model, targetY = 1, yaw, pitch, zoom = 1, view = 0;
 let spinning = false, previousTime = null, frame = 0;
 let thumbnails = [];
@@ -79,13 +80,15 @@ const buttons = views.map(({ label }, i) => {
   return button;
 });
 
-function aim(angle, elevation, aspect, scale) {
-  const half = 1.13 / (Math.min(1, aspect) * scale);
+function aim(angle, elevation, aspect, scale, x = focusX, fit = fitZoom) {
+  // The normalized model fits inside a unit sphere. Leave room for its
+  // silhouette on a square contact sheet while allowing manual zoom beyond it.
+  const half = Math.max(1.13 / Math.min(1, aspect), 1.06 * fit / aspect) / scale;
   Object.assign(camera, { left: -half * aspect, right: half * aspect, top: half, bottom: -half });
   camera.updateProjectionMatrix();
   const reach = 5 * Math.cos(elevation);
-  camera.position.set(reach * Math.sin(angle), targetY + 5 * Math.sin(elevation), reach * Math.cos(angle));
-  camera.lookAt(0, targetY, 0);
+  camera.position.set(x + reach * Math.sin(angle), targetY + 5 * Math.sin(elevation), reach * Math.cos(angle));
+  camera.lookAt(x, targetY, 0);
   floor.visible = camera.position.y > 0.05;
 }
 
@@ -116,7 +119,7 @@ function previewViews() {
   renderer.setPixelRatio(1);
   renderer.setSize(256, 256, false);
   thumbnails = views.map(v => {
-    aim(v.yaw, v.pitch, 1, 1);
+    aim(v.yaw, v.pitch, 1, v.zoom ?? 1, v.focusX ?? 0, v.fitWidth ? v.zoom : 0);
     renderer.render(scene, camera);
     return canvas.toDataURL('image/webp');
   });
@@ -141,7 +144,7 @@ function sync() {
   turn.setAttribute('aria-pressed', String(spinning));
   $('.scale').textContent = Math.round(100 * zoom) + '%';
   $('.less').disabled = !interactive || zoom <= 0.65;
-  $('.more').disabled = !interactive || zoom >= 2.8;
+  $('.more').disabled = !interactive || zoom >= maxZoom;
   turn.disabled = !interactive;
   for (const [i, button] of buttons.entries()) {
     button.setAttribute('aria-pressed', String(view === i));
@@ -153,13 +156,16 @@ function setView(i) {
   view = i;
   yaw = views[i].yaw;
   pitch = views[i].pitch;
+  focusX = views[i].focusX ?? 0;
+  fitZoom = views[i].fitWidth ? views[i].zoom : 0;
+  if (views[i].zoom) zoom = views[i].zoom;
   spinning = false;
   previousTime = null;
   sync();
   schedule();
 }
 function setZoom(value) {
-  zoom = clamp(value, 0.65, 2.8);
+  zoom = clamp(value, 0.65, maxZoom);
   sync();
   schedule();
 }
@@ -183,6 +189,9 @@ function selectItem(next) {
     model.traverse(node => { if (node.isMesh) node.geometry.dispose(); });
   }
   item = next;
+  views = item.views ?? standardViews;
+  maxZoom = Math.max(2.8, ...views.map(v => v.zoom ?? 1));
+  for (const [i, button] of buttons.entries()) button.lastChild.textContent = views[i].label;
   picker.value = item.id;
   document.title = item.name + ' · Item showroom';
   $('#item-name').textContent = item.name;
@@ -319,7 +328,7 @@ document.addEventListener('visibilitychange', () => { previousTime = null; sched
 new ResizeObserver(resize).observe(stage);
 for (const item of items) picker.add(new Option(item.name, item.id));
 function fromHash() {
-  selectItem(items.find(entry => entry.id === location.hash.slice(1)) || items[0]);
+  selectItem(items.find(entry => entry.id === (location.hash.slice(1) || document.body.dataset.startItem)) || items[0]);
 }
 picker.onchange = () => { location.hash = picker.value; };
 window.addEventListener('hashchange', fromHash);

@@ -132,7 +132,9 @@ roomMarks.querySelector('[data-object=door]').onclick = () => {
   root.focus({ preventScroll: true });
 };
 // The flat patio and touch controls lead to the corresponding catalog project.
-roomMarks.querySelector('[data-object=forge]').onclick = () => { location.hash = 'forge'; };
+for (const id of ['forge', 'olivio']) {
+  roomMarks.querySelector(`[data-object=${id}]`).onclick = () => { location.hash = id; };
+}
 mailbox.onclick = () => {
   mailbag.showModal();
   mailbag.querySelector('[data-social]').focus();

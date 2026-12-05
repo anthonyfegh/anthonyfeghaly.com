@@ -67,7 +67,9 @@ Both sides of the courtyard have space for exhibits. The mailbox opens
 Socials with GitHub and LinkedIn. Each profile asks for confirmation
 before leaving. Across the aisle, the IE Forge globe carries the catalog toy’s
 dotted map and eight raised routes from Madrid. Drag it to spin, or click it
-to inspect the project. The door opens directly into the Bedroom. The patio layout
+to inspect the project. The Olivio Labs rug lies across the entry paving.
+Its woven pattern carries a thread from the Olivio mark to a member and back.
+The door opens directly into the Bedroom. The patio layout
 and object bounds live in `assets/palace/patio.js`. The object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
@@ -83,7 +85,7 @@ The collection picker, camera presets, turntable and zoom work from the registry
 in `assets/palace/items/index.js`. An entry supplies its id, name, room and a model factory
 returning a fresh Three.js object. The review camera fits the model automatically.
 A description and named palette are optional. The patio and showroom both build
-the same models. Open `/showroom/#forge` for the globe. Place future room items with
+the same models. Open `/showroom/#forge` for the globe or `/showroom/#olivio` for the rug. Place future room items with
 `buildItem(entry, material)` from the registry. The root and all of its visible
 meshes then participate in the same desktop hover interaction in both views.
 Crossing an item's silhouette produces one brief warm outline. Holding the
@@ -106,7 +108,7 @@ disables automatic spin while preserving direct manipulation.
 
 The four angle thumbnails are rendered from the current model. An optional
 `sheet` in `./previews/` provides the same four square views in one horizontal
-strip when WebGL is unavailable. Use the preset order in `showroom/showroom.js`.
+strip when WebGL is unavailable. The order matches the four camera presets. An item can supply its own `views` for material details or overhead views.
 
 With esbuild on PATH, `python3 tools/showroom.py` exports the self-contained HTML
-to Downloads. An output path and `--esbuild` executable can also be supplied.
+to Downloads. An output path and `--esbuild` executable can also be supplied. Use `--item olivio` to open the export on the rug.

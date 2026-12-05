@@ -1,4 +1,5 @@
 import { items, buildItem } from './items/index.js';
+import { rugSize } from './items/olivio-rug.js';
 import { solids, seeded, staticMesh } from './geometry.js';
 
 // A level court faces the facade. The center aisle leads from the lane to the
@@ -6,9 +7,11 @@ import { solids, seeded, staticMesh } from './geometry.js';
 export const court = { left: -7.65, right: 7.65, back: 2.31, front: 12.51, gateHalfWidth: 1.7 };
 export const mailboxPosition = { x: -2.25, z: 6.6 };
 const forgePosition = { x: -mailboxPosition.x, z: mailboxPosition.z };
+const rugPosition = { x: 0, y: .164, z: 9.40 };
 export const patioTargets = {
   mailbox: { x: mailboxPosition.x, y: 1.06, z: mailboxPosition.z + 0.21, width: 0.82, height: 1.55 },
   forge: { x: forgePosition.x, y: 1.15, z: forgePosition.z, width: 1.36, height: 1.98 },
+  olivio: { ...rugPosition, width: rugSize.width + 2 * rugSize.fringe, height: .09, depth: rugSize.depth },
   door: { x: 0, y: 1.49, z: 2.26, width: 1.05, height: 2.08 }
 };
 
@@ -55,6 +58,8 @@ export function buildPatio(setting, material) {
   mailbox.position.set(mailboxPosition.x, 0, mailboxPosition.z);
   const forge = buildItem(items.find(item => item.id === 'forge'), material);
   forge.position.set(forgePosition.x, 0, forgePosition.z);
-  setting.add(mailbox, forge);
-  return { letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge] };
+  const rug = buildItem(items.find(item => item.id === 'olivio'), material);
+  rug.position.set(rugPosition.x, rugPosition.y, rugPosition.z);
+  setting.add(mailbox, forge, rug);
+  return { letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge, rug] };
 }

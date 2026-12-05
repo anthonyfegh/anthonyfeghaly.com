@@ -1,6 +1,7 @@
 import { makeMailbox, mailboxColors } from './mailbox.js';
 
 import { makeForge, forgeColors } from './forge.js';
+import { makeOlivioRug, dyes } from './olivio-rug.js';
 
 export const items = [
   {
@@ -37,6 +38,25 @@ export const items = [
     build: makeForge,
     palette: [['Midnight', forgeColors.ocean], ['Land', forgeColors.land], ['Routes', forgeColors.routes]],
     sheet: './previews/forge.webp'
+  },
+  {
+    id: 'olivio',
+    name: 'Olivio Labs',
+    room: 'Patio',
+    description: 'A wool rug with the Olivio mark at its heart. Follow the rust thread out to a member and the olive thread home.',
+    menu: {
+      description: 'Olivio spots changes in gym attendance and helps the team reach out.',
+      links: [{ name: 'Olivio Labs', detail: 'oliviolabs.com', href: 'https://oliviolabs.com' }]
+    },
+    build: makeOlivioRug,
+    palette: [['Pine', dyes.pine], ['Olive', dyes.olive], ['Madder', dyes.madder], ['Flax', dyes.flax]],
+    views: [
+      { label: 'Oblique', yaw: -.22, pitch: .93, zoom: 1.58, fitWidth: true },
+      { label: 'Overhead', yaw: 0, pitch: 1.56, zoom: 1.25 },
+      { label: 'Weave', yaw: -.20, pitch: .83, zoom: 8.6, focusX: .13 },
+      { label: 'Fringe', yaw: -.55, pitch: .60, zoom: 3.8, focusX: -.75 }
+    ],
+    sheet: './previews/olivio.webp'
   }
 ];
 

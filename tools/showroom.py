@@ -2,6 +2,7 @@
 """Export the item showroom, including its models and saved views, as one offline HTML file."""
 import argparse
 import base64
+import html as markup
 import mimetypes
 from pathlib import Path
 import re
@@ -16,8 +17,10 @@ def data_url(path):
     return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
 
 
-def export(output, esbuild):
+def export(output, esbuild, item=None):
     html = (SHOWROOM / "index.html").read_text()
+    if item:
+        html = html.replace("<body>", f'<body data-start-item="{markup.escape(item, quote=True)}">', 1)
     css = (SHOWROOM / "showroom.css").read_text()
     css = re.sub(r"url\('([^']+)'\)", lambda match: f"url('{data_url(SHOWROOM / match[1])}')", css)
     js = subprocess.check_output([
@@ -39,5 +42,6 @@ if __name__ == "__main__":
     parser.add_argument("output", nargs="?", type=Path,
                         default=Path.home() / "Downloads" / "mental-palace-item-showroom.html")
     parser.add_argument("--esbuild", default="esbuild", help="Path to the esbuild executable")
+    parser.add_argument("--item", help="Item to show when the file opens without a hash")
     args = parser.parse_args()
-    export(args.output, args.esbuild)
+    export(args.output, args.esbuild, args.item)

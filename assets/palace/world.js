@@ -429,14 +429,16 @@ export function createWorld(host, targets) {
       if (!flight) {
         for (const x of [-0.5, 0.5])
           for (const y of [-0.5, 0.5]) {
-            projected.set(mark.x + x * mark.width, mark.y + y * mark.height, mark.z).project(camera);
-            if (Math.abs(projected.z) > 1) continue;
-            const px = ((projected.x + 1) * width) / 2,
-              py = ((1 - projected.y) * height) / 2;
-            left = Math.min(left, px);
-            right = Math.max(right, px);
-            top = Math.min(top, py);
-            bottom = Math.max(bottom, py);
+            for (const z of mark.depth ? [-mark.depth / 2, mark.depth / 2] : [0]) {
+              projected.set(mark.x + x * mark.width, mark.y + y * mark.height, mark.z + z).project(camera);
+              if (Math.abs(projected.z) > 1) continue;
+              const px = ((projected.x + 1) * width) / 2,
+                py = ((1 - projected.y) * height) / 2;
+              left = Math.min(left, px);
+              right = Math.max(right, px);
+              top = Math.min(top, py);
+              bottom = Math.max(bottom, py);
+            }
           }
       }
       if (right > left && bottom > top) {
