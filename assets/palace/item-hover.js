@@ -162,22 +162,47 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
     });
   }
   let press = null, pointerType;
+  function endSpin() {
+    if (!press?.spinning) return;
+    press.item.endSpin(performance.now() - press.time);
+    press.spinning = false;
+    redraw();
+  }
+  function cancelPress() { endSpin(); press = null; reset(); }
   surface.addEventListener('pointerdown', e => {
-    reset();
+    cancelPress();
     pointerType = e.pointerType;
-    press = null;
     if (!activate || e.pointerType !== 'mouse' || !desktop.matches || e.button !== 0 || !enabled()) return;
-    press = { x: e.clientX, y: e.clientY, item: itemAtPointer(e.clientX, e.clientY) };
+    const item = itemAtPointer(e.clientX, e.clientY);
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, item };
+    if (item?.spinBy) e.target.setPointerCapture(e.pointerId);
   });
   surface.addEventListener('pointermove', e => {
-    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 5) press = null;
+    if (press?.id === e.pointerId && e.buttons) {
+      if (!enabled()) return cancelPress();
+      const dx = e.clientX - press.x, dy = e.clientY - press.y;
+      if (!press.spinning && Math.hypot(dx, dy) <= 5) return;
+      if (press.item?.spinBy) {
+        if (!press.spinning) press.item.beginSpin();
+        press.spinning = press.dragged = true;
+        press.item.spinBy(dx, e.timeStamp - press.time);
+        Object.assign(press, { x: e.clientX, y: e.clientY, time: e.timeStamp });
+        redraw();
+        return;
+      }
+      press = null;
+    }
     if (!desktop.matches || e.pointerType !== 'mouse' || e.buttons || !enabled()) return reset();
     pointer.set(e.clientX, e.clientY);
     tracking = true;
     queuePick();
   });
-  for (const type of ['pointerleave', 'pointercancel'])
-    surface.addEventListener(type, () => { press = null; reset(); });
+  surface.addEventListener('pointerup', e => { if (press?.id === e.pointerId) endSpin(); });
+  surface.addEventListener('pointerleave', e => {
+    if (!e.buttons || !press?.item?.spinBy) cancelPress();
+  });
+  surface.addEventListener('lostpointercapture', endSpin);
+  surface.addEventListener('pointercancel', cancelPress);
   surface.addEventListener('click', e => {
     if (!activate || !enabled() || !desktop.matches || (e.detail && (e.pointerType || pointerType) !== 'mouse')) return;
     const button = e.target.closest('[data-item]');
@@ -185,7 +210,7 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
     let item;
     if (e.detail === 0 && button) {
       scene.traverseVisible(node => { if (node.userData.palaceItem === button.dataset.object) item = node; });
-    } else if (press?.item) {
+    } else if (press?.item && !press.dragged) {
       const hit = itemAtPointer(e.clientX, e.clientY, point);
       if (hit === press.item) item = hit;
     }
@@ -197,14 +222,15 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
     e.preventDefault();
     if (item) { reset(); activate(item, button || surface, e.detail ? point : undefined); }
   }, true);
-  window.addEventListener('blur', reset);
+  window.addEventListener('blur', cancelPress);
   document.addEventListener('scroll', () => {
     if (current) redraw();
     else queuePick();
   }, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', reset);
+  document.addEventListener('visibilitychange', cancelPress);
   return {
-    reset,
+    reset: cancelPress,
+    ownsDrag: id => press?.id === id && Boolean(press.item?.spinBy),
     draw(time) {
       if (!tracking) return false;
       if (!enabled()) { reset(); return false; }

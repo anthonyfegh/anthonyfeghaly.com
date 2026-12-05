@@ -470,6 +470,12 @@ html[data-blink] #palace {
   width: 6.20%;
   height: 18.76%;
 }
+.still [data-object='forge'] {
+  left: 61.62%;
+  top: 41.95%;
+  width: 10.07%;
+  height: 23.45%;
+}
 .still [data-object='door'] {
   left: 47.31%;
   top: 39.85%;
@@ -482,6 +488,12 @@ html[data-blink] #palace {
     top: 45.53%;
     width: 11.66%;
     height: 10.52%;
+  }
+  .still [data-object='forge'] {
+    left: 71.84%;
+    top: 43.51%;
+    width: 18.92%;
+    height: 13.15%;
   }
   .still [data-object='door'] {
     left: 44.76%;

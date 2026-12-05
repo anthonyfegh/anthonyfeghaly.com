@@ -1,5 +1,7 @@
 import { makeMailbox, mailboxColors } from './mailbox.js';
 
+import { makeForge, forgeColors } from './forge.js';
+
 export const items = [
   {
     id: 'mailbox',
@@ -22,6 +24,19 @@ export const items = [
       ['Sage grey', mailboxColors.post]
     ],
     sheet: './previews/mailbox.webp'
+  },
+  {
+    id: 'forge',
+    name: 'IE Forge',
+    room: 'Patio',
+    description: 'Eight gold routes connect Madrid to IE entrepreneurs around the world.',
+    menu: {
+      description: 'A home for IE’s entrepreneurs, one city at a time.',
+      links: [{ name: 'IE Forge', detail: 'iealumni.eu', href: 'https://iealumni.eu' }]
+    },
+    build: makeForge,
+    palette: [['Midnight', forgeColors.ocean], ['Land', forgeColors.land], ['Routes', forgeColors.routes]],
+    sheet: './previews/forge.webp'
   }
 ];
 

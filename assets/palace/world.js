@@ -227,7 +227,6 @@ export function createWorld(host, targets) {
   let pose,
     flight = null;
   let visible = false,
-    dirty = true,
     frame = 0;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   const root = host.parentElement;
@@ -348,16 +347,20 @@ export function createWorld(host, targets) {
     }
     aim();
     lightAndLayers(time);
+    let itemsMoving = false;
+    if (!previousInside) {
+      for (const item of setting.items) {
+        if (item.advance?.(time, !calm.matches)) itemsMoving = true;
+      }
+    }
     renderer.render(scene, inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
-    dirty = false;
     clearTimeout(tick);
     if (flight || mailFlight || flashing || inspection.moving) requestDraw();
-    else if (!previousInside && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, 200);
+    else if (!previousInside && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, itemsMoving ? 24 : 200);
   }
   function requestDraw() {
-    dirty = true;
     if (visible && !document.hidden && !frame) frame = requestAnimationFrame(draw);
   }
   function resize() {
@@ -470,9 +473,8 @@ export function createWorld(host, targets) {
   }
   const observer = new ResizeObserver(resize);
   observer.observe(host);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && (dirty || flight)) requestDraw();
-  });
+  document.addEventListener('visibilitychange', requestDraw);
+  calm.addEventListener('change', requestDraw);
   // Copy in the same frame as the render. WebGL can discard its buffer after presentation.
   function capture(context, w, h) {
     renderer.render(scene, camera);

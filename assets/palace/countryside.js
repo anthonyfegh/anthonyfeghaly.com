@@ -489,8 +489,8 @@ export function countryside() {
   bulb.position.set(-0.88, 2.35, 2.663);
   lamps.add(bulb);
   group.add(lamps);
-  const letter = buildPatio(group, mat);
-  return { group, sky, lamps, glow, ridgeMaterial, letter };
+  const patio = buildPatio(group, mat);
+  return { group, sky, lamps, glow, ridgeMaterial, ...patio };
 }
 
 const daylight = new T.Color('#fff1d7'),

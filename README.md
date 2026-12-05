@@ -65,8 +65,10 @@ Each selection moves directly from the current camera pose to a fixed destinatio
 The patio viewpoint looks straight down the center aisle to the front door.
 Both sides of the courtyard have space for exhibits. The mailbox opens
 Socials with GitHub and LinkedIn. Each profile asks for confirmation
-before leaving. The door opens directly into the Bedroom. The patio layout
-and object bounds live in `assets/palace/patio.js`. The two object buttons are
+before leaving. Across the aisle, the IE Forge globe carries the catalog toy’s
+dotted map and eight raised routes from Madrid. Drag it to spin, or click it
+to inspect the project. The door opens directly into the Bedroom. The patio layout
+and object bounds live in `assets/palace/patio.js`. The object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
 The wider Bedroom is visible through the doorway during travel. Browser Back retraces
@@ -81,7 +83,7 @@ The collection picker, camera presets, turntable and zoom work from the registry
 in `assets/palace/items/index.js`. An entry supplies its id, name, room and a model factory
 returning a fresh Three.js object. The review camera fits the model automatically.
 A description and named palette are optional. The patio and showroom both build
-the mailbox from `assets/palace/items/mailbox.js`. Place future room items with
+the same models. Open `/showroom/#forge` for the globe. Place future room items with
 `buildItem(entry, material)` from the registry. The root and all of its visible
 meshes then participate in the same desktop hover interaction in both views.
 Crossing an item's silhouette produces one brief warm outline. Holding the
@@ -97,7 +99,10 @@ is already interactive during the wipe. Reduced motion skips it.
 An entry can supply `menu.description` and `menu.links`; the default menu uses
 the item's description. The mailbox uses the postcard appearance and confirms
 before following a profile link. A model can optionally implement
-`setInspection(progress)` to animate a moving part with the camera.
+`setInspection(progress)` to animate a moving part with the camera. For a hand-spun part, implement
+`beginSpin()`, `spinBy(deltaX, elapsedMs)` and `endSpin(idleMs)` on the model.
+Both views call `advance(time, animate)` for animated items. Reduced motion
+disables automatic spin while preserving direct manipulation.
 
 The four angle thumbnails are rendered from the current model. An optional
 `sheet` in `./previews/` provides the same four square views in one horizontal

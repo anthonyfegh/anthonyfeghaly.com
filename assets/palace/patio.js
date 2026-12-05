@@ -5,8 +5,10 @@ import { solids, seeded, staticMesh } from './geometry.js';
 // door. Either side is usable floor for Anthony's rotating selection of work.
 export const court = { left: -7.65, right: 7.65, back: 2.31, front: 12.51, gateHalfWidth: 1.7 };
 export const mailboxPosition = { x: -2.25, z: 6.6 };
+const forgePosition = { x: -mailboxPosition.x, z: mailboxPosition.z };
 export const patioTargets = {
   mailbox: { x: mailboxPosition.x, y: 1.06, z: mailboxPosition.z + 0.21, width: 0.82, height: 1.55 },
+  forge: { x: forgePosition.x, y: 1.15, z: forgePosition.z, width: 1.36, height: 1.98 },
   door: { x: 0, y: 1.49, z: 2.26, width: 1.05, height: 2.08 }
 };
 
@@ -51,6 +53,8 @@ export function buildPatio(setting, material) {
   setting.add(staticMesh(masonry, material));
   const mailbox = buildItem(items.find(item => item.id === 'mailbox'), material);
   mailbox.position.set(mailboxPosition.x, 0, mailboxPosition.z);
-  setting.add(mailbox);
-  return mailbox.getObjectByName('postcard');
+  const forge = buildItem(items.find(item => item.id === 'forge'), material);
+  forge.position.set(forgePosition.x, 0, forgePosition.z);
+  setting.add(mailbox, forge);
+  return { letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge] };
 }

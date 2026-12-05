@@ -58,6 +58,8 @@ try {
 let item, model, targetY = 1, yaw, pitch, zoom = 1, view = 0;
 let spinning = false, previousTime = null, frame = 0;
 let thumbnails = [];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+calm.addEventListener('change', schedule);
 const inspection = renderer && itemInspection(canvas, camera, schedule);
 const hover = renderer && itemHover({
   surface: stage, renderer, scene, camera, redraw: schedule,
@@ -97,9 +99,10 @@ function draw(time) {
   previousTime = spinning ? time : null;
   aim(yaw, pitch, stage.clientWidth / stage.clientHeight, zoom);
   camera.updateMatrixWorld();
+  const animating = model.advance?.(time, !calm.matches);
   renderer.render(scene, inspection.frame(time));
   const flashing = hover.draw(time);
-  if (spinning || flashing || inspection.moving) schedule();
+  if (spinning || animating || flashing || inspection.moving) schedule();
 }
 function resize() {
   if (!interactive || !stage.clientHeight || !stage.clientWidth) return;
@@ -176,6 +179,7 @@ function selectItem(next) {
   hover?.reset();
   if (model) {
     subject.remove(model);
+    model.dispose?.();
     model.traverse(node => { if (node.isMesh) node.geometry.dispose(); });
   }
   item = next;
@@ -224,7 +228,8 @@ function displayMode() {
   help.textContent = interactive ? 'Drag to rotate. Scroll or pinch to zoom.'
     : item.sheet || thumbnails.length ? 'Choose a saved camera view.' : 'Enable WebGL to inspect this model.';
   if (interactive && matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)
-    help.textContent = 'Click to inspect. Drag to rotate. Scroll to zoom.';
+    help.textContent = model.spinBy ? 'Drag the globe to spin. Drag the background to orbit. Click the globe to inspect.'
+      : 'Click to inspect. Drag to rotate. Scroll to zoom.';
   $('.zoom').hidden = !interactive;
   turn.hidden = !interactive;
   $('.reset').hidden = !interactive;
@@ -264,7 +269,7 @@ function separation() {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 stage.addEventListener('pointerdown', e => {
-  if (!interactive || e.button !== 0 || pointers.size >= 2) return;
+  if (!interactive || e.button !== 0 || pointers.size >= 2 || hover.ownsDrag(e.pointerId)) return;
   stage.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   spinning = false;
