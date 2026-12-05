@@ -38,14 +38,6 @@ header{height:74vh;height:74svh;min-height:380px;display:flex;flex-direction:col
 .b-clones{--b:#0E1512;--f:#3E8FE8;font-family:Bricolage;font-weight:800}
 .b-femme{--b:#FF94A6;--f:#000;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:700}
 
-/* the strip: the parts of the site on the left, the socials on the right. It stays at the top while you scroll. */
-.strip{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:4px 28px;flex-wrap:wrap;background:#fff;color:#000;padding:8px var(--pad);font-size:clamp(1rem,1.3vw,1.2rem);font-weight:600;letter-spacing:-.02em}
-.strip nav{display:flex;flex-wrap:wrap;gap:2px clamp(16px,1.8vw,28px)}
-.strip a,.strip .soon{display:inline-flex;align-items:center;gap:.42em;padding:7px 0;text-underline-offset:.22em;text-decoration-thickness:1.5px}
-.menu a{text-decoration:none}.menu a:hover{text-decoration:underline}
-.strip .soon{opacity:.38;cursor:default}
-.strip svg{width:1em;height:1em;fill:currentColor;flex:none}
-
 /* my favorites: one line about me, then the two projects side by side */
 .fav{padding-top:clamp(36px,6vw,96px)}
 .me{font-size:clamp(32px,4.5vw,76px);font-weight:800;line-height:1;letter-spacing:-.05em;max-width:15.5em;padding:0 var(--pad);text-wrap:balance}
@@ -119,8 +111,6 @@ a.room:focus-visible{outline-offset:-8px}
 /* phones: the name as it is on the wall's phone layout, the projects one under the other, and the words a little smaller */
 @media(max-aspect-ratio:4/5){header{height:auto;min-height:0}#name{flex:none;aspect-ratio:7/5}}
 @media(max-width:760px){
-  .strip{position:relative;font-size:15px;gap:0 20px}
-  .strip nav.menu{gap:0 14px}
   .pair{grid-template-columns:1fr}
   .toy{height:60vh;height:60svh;min-height:360px}
   .say{font-size:clamp(28px,8.4vw,38px)}

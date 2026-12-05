@@ -43,8 +43,6 @@ below is one of its rooms.
 
 - **The name:** the wall's fourteen letters, each dressed as a project. They shuffle in, a hover changes one, and each
   opens its project's page, `/play/<id>/`. The letters and their looks are copied from `assets/home.js` and `home.css`.
-- **The strip:** the parts of the site on the left and the socials on the right. It stays at the top while you scroll
-  (not on phones).
 - **My favorites:** one line about me, then Olivio Labs and IE Forge as full-bleed panels in their own colours and type,
   with the same live toys and moving borders as on the wall (on phones, the border goes round the one in the middle of
   the screen). A tap on the toy or on "Open the project" goes to its page; a drag or a press on a button inside the toy
@@ -63,7 +61,7 @@ below is one of its rooms.
   category titles, each moving like what is behind it. Projects (the wall, `/#catalog`) changes letters through the projects'
   looks. People have eyes. Resumé types itself. Skills is built from blocks. Music keeps time. Only Projects has a page
   so far; the others say "Soon". When a page is ready, turn its `<div class="room">` into `<a class="room" href="…">`,
-  replace "Soon" with a line about it, and turn its `<span class="soon">` in the strip into a link.
+  and replace "Soon" with a line about it. `/catalog/#pages` lands on these words, for a link from somewhere else.
 
 ## The AI for Founders workbooks
 
