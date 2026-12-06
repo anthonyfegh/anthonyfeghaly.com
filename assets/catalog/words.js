@@ -103,7 +103,7 @@ window.WORDS = K => {
     return (k, t, p) => {
       const { x, w, h, S, B } = k;
       if (k.fresh || !P.length) {
-        c = Math.max(5, S / 11); const o = document.createElement('canvas'); o.width = Math.ceil(w); o.height = Math.ceil(h); const ox = o.getContext('2d', { willReadFrequently: true }); ox.font = type(S); ox.fillStyle = '#fff'; P = [];
+        c = Math.max(1.7, S / 11); const o = document.createElement('canvas'); o.width = Math.ceil(w); o.height = Math.ceil(h); const ox = o.getContext('2d', { willReadFrequently: true }); ox.font = type(S); ox.fillStyle = '#fff'; P = [];
         const y0 = (B - c / 2) % c; // every letter on its own grid, so neighbours never merge; the rows line up on the baseline
         k.g.forEach(q => {
           const m = ox.measureText(q.c), a = Math.floor(q.x - m.actualBoundingBoxLeft), z = Math.ceil(q.x + m.actualBoundingBoxRight), lw = z - a; if (lw < 1) return;

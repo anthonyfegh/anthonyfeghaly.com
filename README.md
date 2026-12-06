@@ -37,12 +37,10 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
 
 ## The landing page (`/catalog/`)
 
-`catalog/index.html`, with `assets/catalog/catalog.css`, `catalog.js` and `words.js`. The website's front page, in the
-wall's black, white and Inter. The immersive view has the same places: this page is its patio, and each part of the site
-below is one of its rooms.
+`catalog/index.html` is the patio. Its favorites and social stickers use `assets/catalog/catalog.css` and `catalog.js`. The door leads to the bedroom, where each key represents a destination.
 
 - **The name:** the wall's fourteen letters, each dressed as a project. They shuffle in, a hover changes one, and each
-  opens its project's page, `/play/<id>/`. The letters and their looks are copied from `assets/home.js` and `home.css`.
+  opens its project's page, `/play/<id>/`. `assets/catalog/masthead.js` and `masthead.css` supply the letters to the patio, bedroom, Skills page, project wall and stories.
 - **My favorites:** one line about me, then Olivio Labs and IE Forge as full-bleed panels in their own colours and type,
   with the same live toys and moving borders as on the wall (on phones, the border goes round the one in the middle of
   the screen). A tap on the toy or on "Open the project" goes to its page; a drag or a press on a button inside the toy
@@ -57,11 +55,11 @@ below is one of its rooms.
   a throw or a long press doesn't. With reduced motion they just stand there. To add one, copy an `<a class="stk">` in
   `.pit` and give it its own class and colours in `catalog.css`; add the class to the `sq` test in `catalog.js` if it's
   square.
-- **The rest of the site:** one big word per part, drawn by `words.js` the way `assets/titles.js` draws the wall's
+- **Enter the house:** the door after Find me opens the bedroom at `/catalog/bedroom/`. Its key rack has one moving word per part, drawn by `words.js` the way `assets/titles.js` draws the wall's
   category titles, each moving like what is behind it. Projects (the wall, `/#catalog`) changes letters through the projects'
   looks. People have eyes. Resumé types itself. Skills is built from blocks. Music keeps time. Projects and Skills have
-  pages so far; the others say "Soon". When a page is ready, turn its `<div class="room">` into `<a class="room" href="…">`,
-  and replace "Soon" with a line about it. `/catalog/#pages` lands on these words, for a link from somewhere else.
+  pages so far; the others say "Soon". When a page is ready, make its key in `catalog/bedroom/index.html` a link,
+  and replace "Soon" with a line about it. Older `/catalog/#pages` links also open the bedroom. The shared catalog masthead folds into two compact lines on the patio and stays at the top inside the house.
 
 ## The Skills page (`/catalog/skills/`)
 
@@ -102,7 +100,7 @@ Serve the checkout with `python3 -m http.server 8000` and open the root page.
 The letters assemble the house as the camera approaches the patio gate from the lane. The top-right switch dissolves the current
 view into its catalog and opens like eyelids on the way back. Room destinations are mapped
 in `assets/palace/catalog-location.js`. The patio opens `/catalog/`, the bedroom opens
-`/catalog/#pages`, and the mailbox opens Find me. The Olivio rug and Forge globe
+`/catalog/bedroom/`, and the mailbox opens Find me. The Olivio rug and Forge globe
 open their respective `/play/` stories. A catalog page without a 3D counterpart
 returns to the bedroom and remembers the selection and reading position for the return trip.
 The project wall keeps its `/#catalog` address. Run `python3 tools/entrance.py` with

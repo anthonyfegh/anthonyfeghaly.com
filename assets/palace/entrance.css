@@ -530,4 +530,9 @@ html[data-catalog-reader] body { overflow: hidden; }
 }
 .tile .project-mode { display: none; }
 .tile.open .project-mode { display: inline-flex; }
-.tile.open.read .project-mode { top: calc(var(--bar) + max(8px, env(safe-area-inset-top))); }
+html:not([data-experience='catalog']):not([data-blink]) .catalog-masthead,
+html[data-catalog-reader] body > .catalog-masthead { display: none; }
+.tile.open .do { top: var(--mast-height); }
+.tile.open .toy { height: calc(100svh - var(--bar) - var(--mast-height)); }
+.tile.open .project-mode { z-index: 10; }
+html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }

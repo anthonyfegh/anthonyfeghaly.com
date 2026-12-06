@@ -1,5 +1,5 @@
 // Catalog addresses are shared by the standalone preview and the hosted site.
-const patio = '/catalog/', directory = patio + '#pages', skills = patio + 'skills/';
+const patio = '/catalog/', directory = patio + 'bedroom/', skills = patio + 'skills/';
 const wall = '/#catalog';
 const counterparts = { mailbox: patio + '#find', forge: '/play/forge/', olivio: '/play/olivio/' };
 const roomCatalog = { patio, bedroom: directory };
@@ -10,13 +10,17 @@ export function palaceFor(path) {
   for (const [item, story] of Object.entries(counterparts)) {
     if (path === story || path === patio + '#' + item) return { room: 'patio', item };
   }
-  return { room: path.startsWith(patio) && !path.startsWith(skills) && path !== directory ? 'patio' : 'bedroom', item: null };
+  return { room: path.split('#')[0] === patio ? 'patio' : 'bedroom', item: null };
 }
 export function isCatalogPage(path) { return path.startsWith(patio); }
 export function projectId(path) { return path.match(/^\/play\/([\w-]+)\/$/)?.[1]; }
 export function supported(path) {
-  return /^\/catalog\/(?:skills\/)?(?:#[\w-]+)?$/.test(path) || path === wall ||
+  return /^\/catalog\/(?:(?:skills|bedroom)\/)?(?:#[\w-]+)?$/.test(path) || path === wall ||
     Boolean(projectId(path) && document.getElementById(projectId(path))?.matches('#wall article'));
+}
+export function catalogAlias(path) {
+  if (/^\/catalog\/#(?:pages|projects|people|resume|skills|music)$/.test(path)) return directory;
+  return path;
 }
 export function currentPath() {
   const { pathname, hash } = location;
@@ -43,10 +47,15 @@ export function catalogReader(host, navigate, select) {
     }
     route = path;
     const [page, anchor = ''] = path.split('#');
+    const movedFromReader = frame && document.activeElement === frame;
     const next = document.createElement('iframe');
-    next.title = page === skills ? 'Skills catalog' : 'Personal catalog';
+    const key = page === skills ? 'skills' : page === directory ? 'bedroom' : 'patio';
+    next.title = { skills: 'Skills catalog', bedroom: 'Bedroom catalog', patio: 'Patio catalog' }[key];
     next.catalogPage = {
-      anchor, navigate, savedY: y,
+      anchor, savedY: y,
+      navigate(href) {
+        return next === frame && document.documentElement.dataset.experience === 'catalog' && navigate(href);
+      },
       select(id) {
         if (frame !== next) return;
         this.anchor = id;
@@ -58,6 +67,7 @@ export function catalogReader(host, navigate, select) {
       if (frame !== next) return;
       const doc = next.contentDocument;
       document.title = doc.title;
+      if (movedFromReader && page === directory) doc.querySelector('h1')?.focus({ preventScroll: true });
       if (page === patio) {
         const remember = event => {
           const favorite = event.target.closest?.('.pj');
@@ -71,7 +81,7 @@ export function catalogReader(host, navigate, select) {
       if (y != null) next.contentWindow.scrollTo(0, y);
       else if (anchor && page !== skills) doc.getElementById(anchor)?.scrollIntoView();
     }, { once: true });
-    const offline = document.getElementById(page === skills ? 'offline-skills' : 'offline-patio');
+    const offline = document.getElementById('offline-' + key);
     if (offline) next.srcdoc = offline.content.textContent;
     else next.src = path;
     lastFavorite = null;
@@ -87,7 +97,9 @@ export function catalogReader(host, navigate, select) {
       // an explicit focus or anchor distinguishes the two at desktop widths.
       const probe = win.innerHeight * .42;
       const visible = el => { const r = el?.getBoundingClientRect(); return r && r.top <= probe && r.bottom > 0; };
-      if (visible(doc.querySelector('#pages'))) path = directory;
+      const threshold = doc.querySelector('.threshold');
+      const atEnd = win.scrollY + win.innerHeight >= doc.documentElement.scrollHeight - 2;
+      if (visible(threshold) || atEnd || threshold?.contains(doc.activeElement)) path = patio;
       else if (visible(doc.querySelector('.find'))) path = counterparts.mailbox;
       else {
         const inView = [...doc.querySelectorAll('.pj')].filter(visible);

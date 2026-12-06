@@ -227,7 +227,8 @@ async function share(id, mouse) {
 /* ---------- open a project ---------- */
 let cur = null;
 const morph = (el, fn, now, by) => { if (!document.startViewTransition || calm || now) return fn(); const was = by || el; was.style.viewTransitionName = 'opened'; const v = document.startViewTransition(() => { was.style.viewTransitionName = ''; fn(); el.style.viewTransitionName = 'opened'; }); v.ready.catch(() => {}); v.finished.catch(() => {}).then(() => el.style.viewTransitionName = ''); };
-const put = id => { const k = tiles[id]; k.tile.scrollTop = 0; k.read = false; k.tile.classList.remove('open', 'read'); $('span', k.st).textContent = 'The story'; ['role', 'aria-modal', 'aria-labelledby', 'tabindex'].forEach(n => k.tile.removeAttribute(n)); document.body.classList.remove('lock'); quiet(k.toy, true); if (k.toy.sleep) k.toy.sleep(); cur = null; };
+const masthead = document.querySelector('.catalog-masthead'), wallHeader = document.querySelector('#palace').parentElement;
+const put = id => { wallHeader.before(masthead); const k = tiles[id]; k.tile.scrollTop = 0; k.read = false; k.tile.classList.remove('open', 'read'); $('span', k.st).textContent = 'The story'; ['role', 'aria-modal', 'aria-labelledby', 'tabindex'].forEach(n => k.tile.removeAttribute(n)); document.body.classList.remove('lock'); quiet(k.toy, true); if (k.toy.sleep) k.toy.sleep(); cur = null; };
 /* the story under a toy lives in stories.js and goes in the first time you open the project */
 const tell = k => { if (k.told) return; k.told = true; const s = (window.STORIES || {})[k.id]; if (s) k.nx.insertAdjacentHTML('beforebegin', s()); const c = getComputedStyle(k.next); ['--b', '--f', '--bb', '--bf', '--ff', '--fw', '--ls', '--fz', '--fst'].forEach(n => { k.nx.style.setProperty(n, c.getPropertyValue(n) || 'initial'); }); const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); } }), { root: k.tile, rootMargin: '0px 0px -22% 0px' }); $$('.band', k.m).forEach(b => io.observe(b)); };
 function open(id, replace, now, by, syncOnly = false) {
@@ -240,7 +241,7 @@ function open(id, replace, now, by, syncOnly = false) {
     }
   }
   titled(id);
-  morph(k.tile, () => { if (from) put(from); cur = id; tell(k); k.tile.classList.add('open'); k.tile.tabIndex = -1; k.tile.setAttribute('role', 'dialog'); k.tile.setAttribute('aria-modal', 'true'); k.tile.setAttribute('aria-labelledby', 'h-' + id); document.body.classList.add('lock'); quiet(k.toy, false); k.tile.scrollTop = 0; k.tile.focus({ preventScroll: true }); if (k.toy.wake) k.toy.wake(); }, now || from && !by, by);
+  morph(k.tile, () => { if (from) put(from); cur = id; k.tile.prepend(masthead); tell(k); k.tile.classList.add('open'); k.tile.tabIndex = -1; k.tile.setAttribute('role', 'dialog'); k.tile.setAttribute('aria-modal', 'true'); k.tile.setAttribute('aria-labelledby', 'h-' + id); document.body.classList.add('lock'); quiet(k.toy, false); k.tile.scrollTop = 0; k.tile.focus({ preventScroll: true }); if (k.toy.wake) k.toy.wake(); }, now || from && !by, by);
 }
 function shut() { if (!cur) return; const id = cur, k = tiles[id], r = k.a.getBoundingClientRect(); if (r.bottom < 60 || r.top > innerHeight - 60) k.a.scrollIntoView({ block: 'center' }); morph(k.tile, () => { put(id); k.nm.focus({ preventScroll: true }); }); if (here()) { const { tile, ...state } = history.state || {}; history.replaceState(state, '', addr()); } titled(); }
 window.addEventListener('palace:project', ({ detail: { id, y } }) => {

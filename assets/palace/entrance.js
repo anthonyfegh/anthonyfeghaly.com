@@ -1,4 +1,4 @@
-import { address, catalogFor, catalogReader, currentPath, isCatalogPage, palaceFor, projectId, supported } from './catalog-location.js';
+import { address, catalogAlias, catalogFor, catalogReader, currentPath, isCatalogPage, palaceFor, projectId, supported } from './catalog-location.js';
 import { cancelTransition, changeExperience } from './mode-transition.js';
 import { letterArtwork } from './letter-art.js';
 
@@ -181,7 +181,9 @@ function goCatalog(path, fromPage = false, y) {
   syncLocation();
 }
 function syncLocation() {
-  const path = currentPath();
+  const previous = currentPath();
+  const path = catalogAlias(previous);
+  if (path !== previous) history.replaceState({ ...history.state, catalogY: undefined }, '', address(path));
   const wantsCatalog = Boolean(path);
   const changed = isCatalog() !== wantsCatalog;
   const state = history.state || {};
@@ -244,6 +246,15 @@ function toggleMode(explicitItem) {
     else goCatalog(catalogFor(active, item));
   }
 }
+// The project wall and its stories live in the shell. Their catalog links use
+// the same history and offline addresses as links inside the catalog reader.
+document.addEventListener('click', event => {
+  const link = event.target.closest('.catalog-masthead a, .wall-bedroom');
+  if (!link || !isCatalog() || event.defaultPrevented || event.button || event.ctrlKey ||
+      event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  goCatalog(link.getAttribute('href'), true);
+});
 modeSwitch.onclick = () => toggleMode();
 window.addEventListener('popstate', syncLocation);
 function confirmProfile(link) {

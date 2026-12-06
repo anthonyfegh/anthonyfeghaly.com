@@ -1,24 +1,9 @@
-// The landing page: your name in fourteen project letters, my two favorites with the wall's own toys, and the rest of the site as moving words.
+// Patio favorites and social stickers, and the bedroom’s animated room names.
 (() => {
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const board = el => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.setAttribute('aria-hidden', 'true'); el.prepend(c); let w = 0, h = 0, d = 0; return { c, x, fit(keep) { const D = Math.min(2, devicePixelRatio || 1), W = el.clientWidth, H = el.clientHeight; if (W !== w || H !== h || D !== d) { w = W; h = H; d = D; c.width = W * D; c.height = H * D; } x.setTransform(D, 0, 0, D, 0, 0); if (!keep) x.clearRect(0, 0, w, h); return [w, h]; } }; };
 const disc = (x, a, b, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(a, b, Math.max(0, r), 0, TAU); x.fill(); };
-
-/* the name: the wall's fourteen letters (home.js), each in one project's colours and type. They shuffle in, a hover changes one, and each opens its project's page. */
-const PX = { A: '7C1211127C', N: '7F0408107F', T: '03017F0103', H: '7F0808087F', O: '3E4141413E', Y: '0304780403', F: '7F09090901', E: '7F49494941', G: '3E41415173', L: '7F40404040' };
-const pixels = (ch, col) => { let h = ''; for (let i = 0; i < 5; i++) { const v = parseInt(PX[ch].substr(i * 2, 2), 16); for (let r = 0; r < 7; r++) if (v >> r & 1) h += `<rect x="${i + .06}" y="${r + .06}" width=".88" height=".88" rx=".2"/>`; } return `<svg viewBox="0 0 5 7" fill="${col}" aria-hidden="true">${h}</svg>`; };
-const OLI = $('#olivio .oli').outerHTML.replace(' class="oli"', '');
-const BR = ['jammin', 'co', 'hedit', 'observatory', 'olivio', 'quiz', 'robot', 'forge', 'studio', 'harmonize', 'brain', 'founders', 'clones', 'femme'];
-const NAMES = { jammin: 'Jammin’', co: 'co', hedit: 'hedit', observatory: 'Blueprint Observatory', olivio: 'Olivio', quiz: 'QuizMaster', robot: 'The robot', forge: 'IE Forge', studio: 'The Studio', harmonize: 'Harmonize', brain: 'The Brain', founders: 'AI for Founders', clones: 'The Clone Diaries', femme: 'FemmeDyptique' };
-const name = $('#name');
-name.textContent = '';
-const paint = (a, b) => { const ch = a.dataset.c, k = BR[b]; a.className = 'b-' + k; a.dataset.b = b; a.href = `/play/${k}/`; a.setAttribute('aria-label', NAMES[k]); a.innerHTML = k === 'robot' ? pixels(ch, '#EEFF00') : k === 'olivio' && ch === 'O' ? OLI : `<span aria-hidden="true">${k === 'co' ? ch.toLowerCase() : ch}</span>`; };
-[...'ANTHONYFEGHALY'].forEach((c, i) => {
-  const a = document.createElement('a'); a.dataset.c = c; paint(a, i); name.append(a);
-  a.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') paint(a, (+a.dataset.b + 1 + Math.floor(Math.random() * 12)) % 14); });
-  if (!calm) for (let n = 0, last = 3 + i; n < last; n++) setTimeout(() => paint(a, n === last - 1 ? i : (i + n * 5 + 3) % 14), 90 * n + 200);
-});
 
 /* the toys, copied from home.js as they are: change them there first */
 const TOY = {};
@@ -76,7 +61,7 @@ function border(k, t) {
 /* the rest of the site: words.js draws each word, the way titles.js draws the wall's category titles */
 let gx = -1e4, gy = -1e4, moved = -1e9;
 addEventListener('pointermove', e => { gx = e.clientX; gy = e.clientY; moved = performance.now(); }, { passive: true });
-const words = window.WORDS ? $$('.w').map(WORDS({ board, mix, clamp, TAU, calm, disc })) : [];
+const words = !calm && window.WORDS ? $$('.w').map(WORDS({ board, mix, clamp, TAU, calm, disc })) : [];
 const io = new IntersectionObserver(es => es.forEach(e => { const k = words.find(q => q.el === e.target); k.see = e.isIntersecting; if (!k.see) k.on = false; }));
 words.forEach(k => io.observe(k.el));
 
@@ -135,7 +120,8 @@ function frame(t) {
   }
   if (touch.matches && best !== hot && performance.now() - swap > 500) { hot = best; swap = performance.now(); }
   if (awake) step(Math.min(.033, (t - (last || t)) / 1000)); last = t;
-  for (const k of words) { if (!k.see) continue; const r = k.el.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top, you: t - moved < 3500 }; p.in = p.y >= 0 && p.y <= r.height; k.draw(t, p); }
+  for (const k of words) { if (!k.see || !k.el.closest('.room-key').matches(':hover, :focus-visible')) { k.on = false; continue; }
+    const r = k.el.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top, you: t - moved < 3500 }; p.in = p.y >= 0 && p.y <= r.height; k.draw(t, p); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

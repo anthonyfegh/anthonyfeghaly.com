@@ -16,17 +16,16 @@
 <link rel="preload" href="/assets/fonts/Inter-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/catalog/catalog.css">
 <script src="/assets/edges.js" defer></script>
-<script src="/assets/catalog/words.js" defer></script>
 <script src="/assets/catalog/catalog.js" defer></script>
+<link rel="stylesheet" href="/assets/catalog/masthead.css">
+<script src="/assets/catalog/masthead.js" defer></script>
 </head>
 <body>
 
-<!-- Your name: fourteen letters, each dressed as one of the projects. They shuffle in, change when you hover, and open their project. -->
-<header>
-  <h1 id="name" aria-label="Anthony Feghaly">Anthony Feghaly</h1>
-</header>
+<nav class="catalog-masthead masthead-hero" aria-label="Anthony Feghaly projects"><span class="catalog-letters">Anthony Feghaly</span></nav>
 
 <main>
+<h1 class="catalog-sr">Anthony Feghaly</h1>
 
 <!-- My favorites. Each is the same toy as on the wall, and opens that project's page.
      To add one, copy an <article class="pj">; its id picks the toy and the moving border (the README has the details). -->
@@ -71,16 +70,12 @@
   </div>
 </section>
 
-<!-- The rest of the site: one big word each, moving like what is behind it (words.js).
-     A part that is ready is a link; the others say "Soon". When a page is ready, turn its <div class="room"> into an <a class="room" href="…">.
-     /catalog/#pages lands here. -->
-<section class="rooms" id="pages" aria-label="The rest of the site">
-  <a class="room" href="/#catalog"><h2 class="w" id="projects">Projects</h2><p class="note">Everything I’ve built: 42 things you can play with</p></a>
-  <div class="room"><h2 class="w" id="people">People</h2><p class="note">Soon</p></div>
-  <div class="room"><h2 class="w" id="resume">Resumé</h2><p class="note">Soon</p></div>
-  <a class="room" href="/catalog/skills/"><h2 class="w" id="skills">Skills</h2><p class="note">42 things I can do, and the project that shows each</p></a>
-  <div class="room"><h2 class="w" id="music">Music</h2><p class="note">Soon</p></div>
-</section>
+<div class="threshold">
+  <a class="enter-house" href="/catalog/bedroom/">
+    <span class="door-frame" aria-hidden="true"><span class="door-leaf"></span></span>
+    <span class="enter-label">Enter the house <i aria-hidden="true">→</i></span>
+  </a>
+</div>
 
 </main>
 </body>
