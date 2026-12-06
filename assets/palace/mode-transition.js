@@ -76,7 +76,7 @@ function eyelids(ctx, w, h) {
   page.style.setProperty('--blink-top', -window.scrollY + 'px');
   page.style.setProperty('--blink-width', page.clientWidth + 'px');
   page.setAttribute('data-blink', '');
-  const panels = [room, document.querySelector('#catalog'), document.querySelector('#wall')].filter(el => !el.inert);
+  const panels = [room, document.querySelector('#catalog'), document.querySelector('#wall'), document.querySelector('#catalog-reader')].filter(el => !el.inert);
   for (const panel of panels) panel.inert = true;
 
   // This is a soft shadow in the visitor's peripheral vision. A small raster
@@ -127,9 +127,10 @@ export function cancelTransition() {
   stopCurtain?.();
 }
 
-export function changeExperience(toCatalog, snapshot, navigate, reducedMotion) {
+export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, finished = () => {}) {
   cancelTransition();
-  if (reducedMotion) return navigate();
+  function instant() { navigate(); finished(); }
+  if (reducedMotion) return instant();
   const longestSide = toCatalog ? 1500 : 360;
   const scale = Math.min(1.5, devicePixelRatio || 1, longestSide / Math.max(innerWidth, innerHeight));
   const w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
@@ -137,11 +138,11 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion) {
   curtain.className = 'mode-curtain';
   curtain.setAttribute('aria-hidden', 'true');
   const ctx = curtain.getContext('2d');
-  if (!ctx) return navigate();
+  if (!ctx) return instant();
   let draw, release;
   if (toCatalog) {
     const source = surface(w, h);
-    if (!snapshot(source.getContext('2d'), w, h)) return navigate();
+    if (!snapshot(source.getContext('2d'), w, h)) return instant();
     draw = dissolve(ctx, source);
   } else {
     ({ draw, release } = eyelids(ctx, w, h));
@@ -154,6 +155,7 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion) {
     curtain.remove();
     release?.();
     stopCurtain = null;
+    finished();
   };
   navigate();
   const duration = toCatalog ? 940 : 820;

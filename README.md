@@ -2,15 +2,25 @@
 
 `index.html` is the front page: the name (fourteen letters, each in one project's brand) and a wall of small live toys,
 one per project (42), in eight categories: Products, AI, Teaching, Design, Sound and Hardware first, then Just for fun
-and Games, because Anthony wants the serious work seen before anything that looks like a game. Plain HTML, CSS and JavaScript, no build step except `play/` (below): `assets/home.css`, `assets/home.js`, `assets/more.js`, `assets/titles.js`,
+and Games, because Anthony wants the serious work seen before anything that looks like a game. Plain HTML, CSS and JavaScript, no build step except `play/` (below): `assets/home.css`, `assets/home.js`, `assets/more.js`, `assets/titles.js`, `assets/stories.js`,
 fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a minute after a push.
 
 - **Add a project:** one `<article>` in `index.html` (`id`, `data-name`, a size class `s11` to `s32` = columns by rows, and an
-  `.about` block: one sentence, two or three facts, links, pictures from `assets/shots/` with `data-src`), its colours in
-  `home.css` (`--b`, `--f` for the tile, `--p`, `--q` for its page), and a toy that returns its draw
+  `.about` block: one sentence, two or three facts, links), its story in `stories.js` (below), its colours in
+  `home.css` (`--b`, `--f` for the tile, `--p`, `--q` for its page, and `--bb`, `--bf` if the tile's colours are hard to read
+  behind a story), its lettering (`--ff --fw --ls --fst --fz`), and a toy that returns its draw
   function: `T.<id>` in `more.js` (the first 23 are `TOY.<id>` in `home.js`, which also runs the page). Each category is its own
   grid, 6 columns on a laptop and 2 on a phone: keep the sizes in it adding up to full rows on both (`m21` and `m22` change a
   tile's size on phones only).
+- **An open project** is the toy on the whole screen with a bar under it, and the story when you scroll down. The bar has the
+  name, The story (it says Play once you are reading), Share and Close. The story ends with the next project.
+- **Stories:** `S.<id>` in `stories.js` returns `bt(heading, paragraphs)` for what happened, `band(thing, caption)` for something
+  real from the project across the whole screen (a chart, a log, a drawing, a few lines of code) and `shot(caption, file)` for
+  pictures from `assets/shots/` (put the size in `SIZE` if it isn't 1280 by 800). Every date, number and quote comes from the
+  project's own files and commits, and anything invented says so. No client names, member data or private details.
+- **Toys on the whole screen:** a toy is drawn at any size, from a small tile to a tall phone, so size things by the smaller side.
+  Toys that use keys ask `isPlaying(id)`, so typing while reading does nothing. Toys you drag set `el.held = () => true` while
+  something is in your hand, so a finger anywhere else still scrolls. `p.you` is true when a person moved the pointer lately.
 - **Category titles:** `assets/titles.js` draws one moving title per category, over the real `<h2>` text: blocks you can look
   around (Products), a word that forms out of noise (AI), a red pen (Teaching), live outlines (Design), a waveform (Sound), a
   split-flap board (Hardware), hopping letters (Just for fun), a ball and bat (Games). With reduced motion they hold still.
@@ -24,6 +34,51 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
 - **`play/` is written by a script, don't edit it.** After any change to `index.html` run `python3 tools/play.py`
   (`--check` only says what is out of date). For a new project, or a new look, take its preview picture first:
   `NODE_OPTIONS=--experimental-websocket node tools/cards.mjs jammin` (needs Google Chrome; no name does all of them).
+
+## The landing page (`/catalog/`)
+
+`catalog/index.html`, with `assets/catalog/catalog.css`, `catalog.js` and `words.js`. The website's front page, in the
+wall's black, white and Inter. The immersive view has the same places: this page is its patio, and each part of the site
+below is one of its rooms.
+
+- **The name:** the wall's fourteen letters, each dressed as a project. They shuffle in, a hover changes one, and each
+  opens its project's page, `/play/<id>/`. The letters and their looks are copied from `assets/home.js` and `home.css`.
+- **My favorites:** one line about me, then Olivio Labs and IE Forge as full-bleed panels in their own colours and type,
+  with the same live toys and moving borders as on the wall (on phones, the border goes round the one in the middle of
+  the screen). A tap on the toy or on "Open the project" goes to its page; a drag or a press on a button inside the toy
+  is play, and stays put. To add one, copy an `<article class="pj">` and give it the id of a project on the wall: that
+  id picks its border from `assets/edges.js` and its link. Give it its colours in `catalog.css` (`--b` background,
+  `--f` text, `--k` and `--kf` for the button). If its toy should move here too, copy `TOY.<id>` from `assets/home.js`
+  into `catalog.js`, with any markup it needs inside `.toy`. The toys in `catalog.js` are copies: change them in
+  `home.js` first.
+- **Find me:** the socials as two big stickers, GitHub as a round one and LinkedIn as a square one, in their own
+  colours. They drop in the first time you scroll to them; you can pick one up and throw it, and they bounce off the
+  walls and each other. A circle rolls and rocks back upright, a square tips onto a side. A tap opens the profile, but
+  a throw or a long press doesn't. With reduced motion they just stand there. To add one, copy an `<a class="stk">` in
+  `.pit` and give it its own class and colours in `catalog.css`; add the class to the `sq` test in `catalog.js` if it's
+  square.
+- **The rest of the site:** one big word per part, drawn by `words.js` the way `assets/titles.js` draws the wall's
+  category titles, each moving like what is behind it. Projects (the wall, `/#catalog`) changes letters through the projects'
+  looks. People have eyes. Resumé types itself. Skills is built from blocks. Music keeps time. Projects and Skills have
+  pages so far; the others say "Soon". When a page is ready, turn its `<div class="room">` into `<a class="room" href="…">`,
+  and replace "Soon" with a line about it. `/catalog/#pages` lands on these words, for a link from somewhere else.
+
+## The Skills page (`/catalog/skills/`)
+
+`catalog/skills/index.html`, with `assets/catalog/skills.css`, `skills.js` and `poster.js` (and `words.js` for the
+title). 42 skills, in nine groups, as a poster of big words: each line of words is sized to run edge to edge, and the
+lines are re-packed when the width changes. One word plays at a time, in reading order, among the words on screen;
+pointing at a word plays it too. A word that plays takes its project's colour and fades back to white over about
+half a minute; the word whose band is open stays in colour, and the group names are always in colour. Clicking a word opens a band under its line with the project that shows the skill
+best: its picture (the left part of its `card.jpg`), its name, one line, and a link. `/catalog/skills/#python` opens
+Python's band. Without JavaScript, the words are plain links to the projects.
+
+- **Add a skill:** copy an `<li>` in `catalog/skills/index.html`. Its `id` is the address and picks the animation,
+  `href` and `data-p` name the project, `data-name` is the project's name and `data-line` is the line in the band.
+  Give the project its colours in `skills.css` if it doesn't have them yet (`.p-<id>`: `--b`, `--f` and `--c` copied
+  from `assets/home.css`, and `--v`, the bright colour its word takes, one of the nine in the comment above them).
+- **Its animation:** `W.<id>` in `poster.js`, with the same `draw(k, t, p)` as `words.js`, plus `k.e`, how far the
+  word is through its turn (0 to 1). It must draw the plain word at 0 and at 1, in `k.ink` (the word's colour), and stay inside the word's own box.
 
 ## The AI for Founders workbooks
 
@@ -46,8 +101,12 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 Serve the checkout with `python3 -m http.server 8000` and open the root page.
 The letters assemble the house as the camera approaches the patio gate from the lane. The top-right switch dissolves the current
 view into its catalog and opens like eyelids on the way back. Room destinations are mapped
-in `assets/palace/entrance.js`. The Patio and Bedroom currently share the project wall
-at `/#catalog`. Project share links open their tile directly.
+in `assets/palace/catalog-location.js`. The patio opens `/catalog/`, the bedroom opens
+`/catalog/#pages`, and the mailbox opens Find me. The Olivio rug and Forge globe
+open their respective `/play/` stories. A catalog page without a 3D counterpart
+returns to the bedroom and remembers the selection and reading position for the return trip.
+The project wall keeps its `/#catalog` address. Run `python3 tools/entrance.py` with
+esbuild on PATH to export the palace and these catalog pages together for offline use.
 
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
 `assets/palace/model.js` describes the house and its furnishings in a single coordinate system. Fourteen groups of surfaces correspond

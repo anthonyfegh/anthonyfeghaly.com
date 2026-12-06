@@ -144,7 +144,7 @@ html:is([data-experience='catalog'], [data-blink]) .strip {
 .mode-curtain {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 70;
   width: 100%;
   height: 100%;
   touch-action: none;
@@ -235,7 +235,7 @@ html[data-blink][data-experience='palace'] body {
 html[data-blink] #palace {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 60;
   opacity: var(--room-opacity, 0);
   -webkit-mask-image: radial-gradient(ellipse 104% var(--room-aperture, 1%) at 50% 55.5%, black 69%, transparent);
   mask-image: radial-gradient(ellipse 104% var(--room-aperture, 1%) at 50% 55.5%, black 69%, transparent);
@@ -518,3 +518,16 @@ html[data-blink] #palace {
 /* Without scripting the patio photograph still opens the native catalog anchor. */
 html:not([data-experience], .direct):not(:has(:target)) #palace { display: block; }
 html:not([data-experience], .direct):not(:has(:target)) :is(#catalog, #wall) { display: none; }
+
+#catalog-reader { position: fixed; inset: 0; background: #fff; }
+#catalog-reader iframe { display: block; width: 100%; height: 100%; border: 0; }
+html[data-catalog-reader] :is(#catalog, #wall),
+html[data-experience='palace']:not([data-blink]) #catalog-reader { display: none; }
+html[data-catalog-reader] body { overflow: hidden; }
+.mail-catalog {
+  border: 1px solid currentColor; border-radius: 2em; padding: 8px 12px;
+  color: inherit; background: transparent; font: 600 14px/1.2 system-ui; cursor: pointer;
+}
+.tile .project-mode { display: none; }
+.tile.open .project-mode { display: inline-flex; }
+.tile.open.read .project-mode { top: calc(var(--bar) + max(8px, env(safe-area-inset-top))); }

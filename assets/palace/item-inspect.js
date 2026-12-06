@@ -11,7 +11,7 @@ function element(tag, className, text) {
 
 // The scene keeps its normal camera. A temporary copy holds the close-up,
 // so dismissal can return the original framing on the very next draw.
-export function itemInspection(canvas, camera, redraw) {
+export function itemInspection(canvas, camera, redraw, viewCatalog) {
   const closeUp = camera.clone(), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dialog = element('dialog', 'item-inspection');
   const exitPlane = element('div', 'inspect-exit-plane');
@@ -24,6 +24,12 @@ export function itemInspection(canvas, camera, redraw) {
   header.append(title, cross);
   panel.append(header, contents);
   dialog.append(panel);
+  if (viewCatalog) {
+    const switcher = element('button', 'mode-switch', 'Catalog');
+    switcher.type = 'button';
+    switcher.onclick = () => viewCatalog(model?.userData.palaceItem);
+    dialog.append(switcher);
+  }
   document.body.append(dialog);
 
   let model = null, menu, origin, trigger, since = 0, departure = null, exitFrom = null;
@@ -293,5 +299,5 @@ export function itemInspection(canvas, camera, redraw) {
     model.setInspection?.(p);
     return closeUp;
   }
-  return { open, reset, frame, get active() { return Boolean(model); }, get moving() { return moving; } };
+  return { open, reset, frame, get id() { return model?.userData.palaceItem; }, get active() { return Boolean(model); }, get moving() { return moving; } };
 }

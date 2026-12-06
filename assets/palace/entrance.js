@@ -1,3 +1,4 @@
+import { address, catalogFor, catalogReader, currentPath, isCatalogPage, palaceFor, projectId, supported } from './catalog-location.js';
 import { cancelTransition, changeExperience } from './mode-transition.js';
 import { letterArtwork } from './letter-art.js';
 
@@ -83,16 +84,28 @@ const roomMarks = root.querySelector('.room-marks');
 const mailbag = root.querySelector('.mailbag');
 const targets = [...roomMarks.querySelectorAll('[data-object]')];
 const mailbox = targets.find((button) => button.dataset.object === 'mailbox');
-// Give a room its own catalog anchor here once its companion page is ready.
-const rooms = {
-  patio: { title: 'Patio', catalog: '#catalog' },
-  bedroom: { title: 'Bedroom', catalog: '#catalog' }
-};
+const rooms = { patio: { title: 'Patio' }, bedroom: { title: 'Bedroom' } };
 const isCatalog = () => document.documentElement.dataset.experience === 'catalog';
-function savedRoom() {
-  const saved = history.state?.palaceRoom;
-  if (Object.hasOwn(rooms, saved)) return saved;
-  return Object.keys(rooms).find((key) => rooms[key].catalog === location.hash) || 'patio';
+const readerHost = document.getElementById('catalog-reader');
+const reader = catalogReader(readerHost, path => {
+  if (!supported(path)) return false;
+  goCatalog(path, true);
+  return true;
+}, path => {
+  if (isCatalog() && path !== currentPath() && isCatalogPage(currentPath() || '')) {
+    history.replaceState({ ...history.state, catalogY: undefined }, '', address(path));
+  }
+});
+let pendingItem = null;
+function restoreItem() {
+  if (!pendingItem || isCatalog() || active !== 'patio' || document.querySelector('.mode-curtain')) return;
+  if (world) {
+    world.inspect(pendingItem);
+  } else if (root.classList.contains('still')) {
+    if (pendingItem === 'mailbox') mailbox.click();
+    else targets.find(button => button.dataset.object === pendingItem)?.focus({ preventScroll: true });
+  } else return;
+  pendingItem = null;
 }
 let stillFrame;
 function prepareStill() {
@@ -127,19 +140,20 @@ function showView(key, instant = false) {
   prepareStill();
 }
 roomMarks.querySelector('[data-object=door]').onclick = () => {
-  history.pushState({ ...history.state, palaceRoom: 'bedroom', fromPatio: true }, '');
+  history.pushState({ palaceRoom: 'bedroom', fromPatio: true }, '');
   showView('bedroom');
   root.focus({ preventScroll: true });
 };
 // The flat patio and touch controls lead to the corresponding catalog project.
 for (const id of ['forge', 'olivio']) {
-  roomMarks.querySelector(`[data-object=${id}]`).onclick = () => { location.hash = id; };
+  roomMarks.querySelector(`[data-object=${id}]`).onclick = () => goCatalog(catalogFor(active, id));
 }
 mailbox.onclick = () => {
-  mailbag.showModal();
+  if (!mailbag.open) mailbag.showModal();
   mailbag.querySelector('[data-social]').focus();
   world?.setMailOpen(true);
 };
+mailbag.querySelector('.mail-catalog').onclick = () => toggleMode('mailbox');
 mailbag.querySelector('.close-mail').onclick = () => mailbag.close();
 mailbag.addEventListener('close', () => world?.setMailOpen(false));
 window.addEventListener('keydown', (e) => {
@@ -147,54 +161,91 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (history.state?.fromPatio) history.back();
     else {
-      history.replaceState({ ...history.state, palaceRoom: 'patio' }, '');
+      history.replaceState({ palaceRoom: 'patio' }, '');
       showView('patio');
       root.focus({ preventScroll: true });
     }
   }
 });
+function rememberCatalog() {
+  const path = currentPath();
+  if (isCatalogPage(path)) return reader.position();
+  return { path, y: document.querySelector('.tile.open')?.scrollTop ?? scrollY };
+}
+function goCatalog(path, fromPage = false, y) {
+  if (fromPage) {
+    const current = rememberCatalog();
+    history.replaceState({ ...history.state, catalogY: current.y }, '', address(current.path));
+  }
+  history.pushState({ catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
+  syncLocation();
+}
 function syncLocation() {
-  const wantsCatalog = Boolean(location.hash || location.pathname.startsWith('/play/'));
+  const path = currentPath();
+  const wantsCatalog = Boolean(path);
   const changed = isCatalog() !== wantsCatalog;
-  const dest = savedRoom();
+  const state = history.state || {};
   function apply() {
     document.documentElement.dataset.experience = wantsCatalog ? 'catalog' : 'palace';
     modeLabel.textContent = wantsCatalog ? 'Immersive' : 'Catalog';
     if (wantsCatalog) {
       skipped = true;
+      pendingItem = null;
       closeDialogs();
       finish();
       world?.setVisible(false);
-      if (changed) {
-        const section = document.getElementById(location.hash.slice(1));
-        if (history.state?.catalogY != null) window.scrollTo(0, history.state.catalogY);
-        else section?.scrollIntoView();
+      const article = supported(path) ? projectId(path) : null;
+      const page = isCatalogPage(path);
+      document.documentElement.toggleAttribute('data-catalog-reader', page);
+      readerHost.hidden = !page;
+      window.dispatchEvent(new CustomEvent('palace:project', { detail: { id: article, y: state.catalogY } }));
+      if (!page) reader.unload();
+      if (page) reader.show(path, state.catalogY);
+      else if (!article) {
+        const anchor = document.getElementById(path.split('#')[1]);
+        if (state.catalogY != null) scrollTo(0, state.catalogY);
+        else anchor?.scrollIntoView();
       }
     } else {
-      showView(dest, true);
-      if (changed) {
-        window.scrollTo(0, 0);
-        world?.resize();
-        world?.setVisible(!document.hidden);
-      }
+      const room = Object.hasOwn(rooms, state.palaceRoom) ? state.palaceRoom : 'patio';
+      document.title = 'Anthony Feghaly';
+      showView(room, true);
+      window.scrollTo(0, 0);
+      world?.resize();
+      world?.setVisible(!document.hidden);
+      pendingItem = state.palaceItem;
     }
-    if (changed) modeSwitch.focus({ preventScroll: true });
+    if (changed && !document.querySelector('dialog[open]')) modeSwitch.focus({ preventScroll: true });
   }
-  if (changed) changeExperience(wantsCatalog, snapshot, apply, motion.matches || document.hidden);
-  else if (wantsCatalog || active !== dest || history.state?.palaceRoom) apply();
+  function settle() {
+    if (isCatalog()) return;
+    reader.unload();
+    window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
+    world?.setVisible(!document.hidden);
+    restoreItem();
+  }
+  if (changed) changeExperience(wantsCatalog, snapshot, apply, motion.matches || document.hidden, settle);
+  else { apply(); settle(); }
 }
-modeSwitch.onclick = () => {
+function toggleMode(explicitItem) {
   if (document.querySelector('.mode-curtain')) return;
-  const catalogMode = isCatalog();
-  const room = catalogMode ? savedRoom() : active;
-  const state = { palaceRoom: room, catalogY: catalogMode ? scrollY : history.state?.catalogY };
-  history.replaceState({ ...history.state, ...state }, '');
-  const path = location.pathname.startsWith('/play/') ? '/' : location.pathname;
-  history.pushState(state, '', path + location.search + (catalogMode ? '' : rooms[room].catalog));
-  syncLocation();
-};
+  if (isCatalog()) {
+    const catalog = rememberCatalog();
+    const { room, item } = palaceFor(catalog.path);
+    history.replaceState({ ...history.state, catalogY: catalog.y }, '', address(catalog.path));
+    history.pushState({ palaceRoom: room, palaceItem: item, catalog }, '', address(null));
+    syncLocation();
+  } else {
+    const item = explicitItem || world?.inspectedItem || null;
+    const saved = history.state?.catalog;
+    const match = saved && palaceFor(saved.path);
+    history.replaceState({ ...history.state, palaceRoom: active, palaceItem: item }, '');
+    if (match?.room === active && match.item === item) goCatalog(saved.path, false, saved.y);
+    else goCatalog(catalogFor(active, item));
+  }
+}
+modeSwitch.onclick = () => toggleMode();
 window.addEventListener('popstate', syncLocation);
-window.addEventListener('hashchange', syncLocation);
 function confirmProfile(link) {
   leave.querySelector('h2').textContent = 'Leave for ' + link.dataset.social + '?';
   profile.href = link.href;
@@ -305,7 +356,7 @@ async function load() {
   loading = true;
   try {
     const { createWorld } = await import('./world.js');
-    world = createWorld(stage, targets);
+    world = createWorld(stage, targets, toggleMode);
     stage.querySelector('canvas').addEventListener(
       'webglcontextlost',
       (e) => {
@@ -319,16 +370,18 @@ async function load() {
       world.go(active, true);
       world.assemble(1);
       finish();
+      restoreItem();
     } else intro();
   } catch (error) {
     console.warn('Using the still house views.', error);
     still();
+    restoreItem();
   } finally {
     loading = false;
   }
 }
 function visibility() {
-  const on = !isCatalog() && seen && !document.body.classList.contains('lock') && !document.hidden;
+  const on = !isCatalog() && seen && !document.hidden;
   if (!on && animation) {
     skipped = true;
     finish();
@@ -341,7 +394,6 @@ const observer = new IntersectionObserver(([entry]) => {
   visibility();
 });
 observer.observe(root);
-new MutationObserver(visibility).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 document.addEventListener('visibilitychange', visibility);
 motion.addEventListener('change', () => {
   cancelTransition();

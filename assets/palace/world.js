@@ -166,7 +166,7 @@ function roomMaterial(base) {
   return material;
 }
 
-export function createWorld(host, targets) {
+export function createWorld(host, targets, viewCatalog) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.localClippingEnabled = true;
@@ -235,7 +235,7 @@ export function createWorld(host, targets) {
     link.toggleAttribute('data-item', Boolean(item));
     if (item?.hoverLabel) link.setAttribute('aria-description', item.hoverLabel);
   }
-  const inspection = itemInspection(renderer.domElement, camera, requestDraw);
+  const inspection = itemInspection(renderer.domElement, camera, requestDraw, viewCatalog);
   const hover = itemHover({
     surface: root, renderer, scene, camera, redraw: requestDraw,
     activate: inspection.open,
@@ -479,8 +479,14 @@ export function createWorld(host, targets) {
   calm.addEventListener('change', requestDraw);
   // Copy in the same frame as the render. WebGL can discard its buffer after presentation.
   function capture(context, w, h) {
-    renderer.render(scene, camera);
+    renderer.render(scene, inspection.frame(performance.now()));
     context.drawImage(renderer.domElement, 0, 0, w, h);
   }
-  return { capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
+  function inspect(id) {
+    const item = setting.items.find(object => object.userData.palaceItem === id);
+    if (!item) return;
+    scene.updateMatrixWorld(true);
+    inspection.open(item, targets.find(button => button.dataset.object === id));
+  }
+  return { inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
 }

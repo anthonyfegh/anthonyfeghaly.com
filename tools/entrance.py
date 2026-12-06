@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Bundle the palace, catalog, skills poster and project wall into one offline preview."""
+import argparse
+import base64
+import html
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from showroom import ROOT, data_url
+
+
+def css(path):
+    text = re.sub(r"@import url\(['\"]?([^)'\"]+)['\"]?\);",
+                  lambda m: css(path.parent / m[1]), path.read_text())
+    return re.sub(r"url\((?!['\"]?data:)([^)]+)\)",
+                  lambda m: 'url("' + data_url(path.parent / m[1].strip("'\042")) + '")', text)
+
+
+def bundle(path, esbuild):
+    def script(match):
+        source = ROOT / match[1].lstrip("/")
+        if source.name == "entrance.js":
+            js = subprocess.check_output([esbuild, str(source), "--bundle", "--minify",
+                                          "--format=iife", "--log-level=error"], text=True)
+        else:
+            js = source.read_text()
+        js = js.replace("fetch('/assets/dots.json')", "fetch('" + data_url(ROOT / "assets/dots.json") + "')")
+        if source.name == "stories.js":
+            shots = {p.stem: data_url(p) for p in (ROOT / "assets/shots").glob("*.jpg")}
+            js = 'const offlineShots = ' + json.dumps(shots) + ';\n' + js.replace('/assets/shots/${n}.jpg', '${offlineShots[n]}')
+        if source.name == "skills.js":
+            cards = {p.parent.name: data_url(p) for p in (ROOT / "play").glob("*/card.jpg")}
+            js = 'const offlineCards = ' + json.dumps(cards) + ';\n' + js.replace('`/play/${o.p}/card.jpg`', 'offlineCards[o.p]')
+        code = base64.b64encode(js.encode()).decode()
+        defer = ' defer' if source.name != 'catalog-entry.js' else ''
+        return f'<script{defer} src="data:text/javascript;base64,{code}"></script>'
+
+    page = path.read_text()
+    page = re.sub(r'<link rel="stylesheet" href="([^"]+)">',
+                  lambda m: '<style>' + css(ROOT / m[1].lstrip('/')) + '</style>', page)
+    page = re.sub(r'<script (?:type="module" )?src="([^"]+)"(?: defer)?></script>', script, page)
+    page = re.sub(r'((?:src|href)=")(/assets/[^"]+)"',
+                  lambda m: m[1] + data_url(ROOT / m[2].lstrip('/')) + '"', page)
+    return page.replace('href="/workbooks/"', 'href="https://anthonyfeghaly.com/workbooks/"')
+
+
+def export(output, esbuild):
+    page = bundle(ROOT / "index.html", esbuild)
+    templates = []
+    for key, path in [('patio', 'catalog/index.html'), ('skills', 'catalog/skills/index.html')]:
+        markup = html.escape(bundle(ROOT / path, esbuild), quote=False)
+        templates.append(f'<template id="offline-{key}">{markup}</template>')
+    notices = '\n\n'.join(p.read_text() for p in sorted((ROOT / "assets/palace/vendor").glob("*LICENSE.txt")))
+    page = page.replace('</body>', '\n'.join(templates) + '\n</body>')
+    output.write_text(page.replace('</html>', f'<!-- Third-party notices\n{notices}\n-->\n</html>'))
+    print(output)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', nargs='?', type=Path, default=Path.home() / "Downloads/mental-palace-entrance.html")
+    parser.add_argument('--esbuild', default='esbuild')
+    args = parser.parse_args()
+    export(args.output, args.esbuild)
