@@ -15,6 +15,7 @@
   const page = window.frameElement?.catalogPage;
   if (!page) return;
   window.catalogPage = page;
+  if (page.inWalk) document.documentElement.classList.add('in-patio-walk');
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
     if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||

@@ -18,7 +18,7 @@ def bundle(path, esbuild):
             js = subprocess.check_output([esbuild, str(source), "--bundle", "--minify",
                                           "--inject:" + str(ROOT / "tools/preview-location.js"), "--loader:.css=text",
                                           "--format=iife", "--log-level=error"], text=True)
-            for film in ("oli.mp4", "oli-portrait.mp4", "passage.mp4", "passage-portrait.mp4", "walk.mp4", "walk-portrait.mp4", "footpath.mp4", "footpath-portrait.mp4"):
+            for film in ("oli.mp4", "oli-portrait.mp4", "walk.mp4", "walk-portrait.mp4", "footpath.mp4", "footpath-portrait.mp4"):
                 asset = "assets/palace/" + film
                 js = js.replace("/" + asset, data_url(ROOT / asset))
         else:

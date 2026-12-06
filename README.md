@@ -128,13 +128,10 @@ The front door uses the same hinged planks and working brass lever as the courty
 The outdoor route and item positions live in `assets/palace/garden-path.js`. The object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
-Once the front door swings clear, the rug curls, flagstones lift, and the porch furniture spirals into the doorway on staggered 3D paths. The patio camera
-stays in place while its lens magnifies the opening. A view of the entrance hall sits
-behind the moving objects and fills the screen as the jamb passes out of sight.
-`door-passage.js` handles the choreography and restores each object on exit.
-Escape or Browser Back returns to the patio, including mid-transition. Reduced motion
-enters the room immediately. Browsers without WebGL use the same controls and a
-prerendered passage matched to their landscape or portrait stills.
+The last patio viewpoint (`walk=1`) is the camera cutoff. Continuing to scroll lifts the
+live Catalog Index over the patio. Wheel, touch and keyboard use the same scroll
+surface all the way through the menu. Scrolling up brings the patio back and then
+retraces the garden path. The door is part of the scenery.
 The Bedroom route opens on an unfurnished vestibule with a recessed plaster niche.
 A single walk bends through the offset arch into a barrel-vaulted hall and ends
 at the three moonlit windows. Its floor plan and eye-height path are in

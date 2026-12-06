@@ -18,10 +18,8 @@ const route = new T.CatmullRomCurve3(
 export const exhibits = {
   // The bottom of the stone footing is .15 above the model origin.
   mailbox: { x: -2.586, z: 18.637, base: .025 - .15, y: .91, yaw: .62, width: .82, height: 1.74, depth: .55 },
-  olivio: { x: 0, z: 7.84, base: 0.164, y: 0.208, width: 3.22, height: 0.09, depth: 9.28 },
-  door: { x: 0, z: 2.26, y: 1.49, width: 1.05, height: 2.08, depth: 0.12 }
+  olivio: { x: 0, z: 7.84, base: 0.164, y: 0.208, width: 3.22, height: 0.09, depth: 9.28 }
 };
-export const doorApproach = 0.9;
 export const greetingGate = .82;
 export const patioArrival = .32;
 export function gardenPose(t, aspect) {
@@ -60,7 +58,7 @@ export function aimGardenCamera(camera, pose, width, height) {
 }
 const projected = new T.Vector3();
 // Both the live camera and the saved walk use the same accessible targets.
-export function gardenTargets(buttons, camera, width, height, position, doorAt = doorApproach) {
+export function gardenTargets(buttons, camera, width, height) {
   for (const link of buttons) {
     const id = link.dataset.object,
       mark = exhibits[id];
@@ -78,15 +76,13 @@ export function gardenTargets(buttons, camera, width, height, position, doorAt =
       top = Math.min(top, py);
       bottom = Math.max(bottom, py);
     }
-    if (id !== 'door' || position >= doorAt) {
-      const cos = Math.cos(mark.yaw || 0), sin = Math.sin(mark.yaw || 0);
-      for (const x of [-0.5, 0.5])
-        for (const y of [-0.5, 0.5])
-          for (const z of [-0.5, 0.5]) {
-            const across = x * mark.width, depth = z * mark.depth;
-            project(mark.x + across * cos + depth * sin, mark.y + y * mark.height, mark.z - across * sin + depth * cos);
-          }
-    }
+    const cos = Math.cos(mark.yaw || 0), sin = Math.sin(mark.yaw || 0);
+    for (const x of [-0.5, 0.5])
+      for (const y of [-0.5, 0.5])
+        for (const z of [-0.5, 0.5]) {
+          const across = x * mark.width, depth = z * mark.depth;
+          project(mark.x + across * cos + depth * sin, mark.y + y * mark.height, mark.z - across * sin + depth * cos);
+        }
     if (right > left && bottom > top) {
       const px = Math.max(0, (44 - (right - left)) / 2),
         py = Math.max(0, (44 - (bottom - top)) / 2);
@@ -112,7 +108,6 @@ export function stillGardenTargets(marks, buttons) {
       height = marks.clientHeight;
     if (!width || !height) return;
     aimGardenCamera(camera, gardenPose(position, width / height), width, height);
-    // The recorded doorway transition starts at the last flagstone.
-    gardenTargets(buttons, camera, width, height, position, 0.995);
+    gardenTargets(buttons, camera, width, height);
   };
 }

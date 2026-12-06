@@ -39,6 +39,10 @@
 .index-open:focus-visible { outline:3px solid #213eab; outline-offset:6px; }
 
 .index-page { min-height:100vh; min-height:100svh; color:#1e2049; background:#eceeff; }
+/* The shared header and native scroll surface belong to the patio in this view. */
+html.in-patio-walk, .in-patio-walk .index-page { overflow: clip; min-height: 0; background: #eceeff; }
+html.in-patio-walk .catalog-masthead { display: none; }
+.in-patio-walk .index-page { padding-top: var(--mast-height); }
 .index-spread { max-width:1700px; margin:0 auto; padding:0 clamp(16px,5.6vw,96px) clamp(28px,4vw,70px); }
 .index-heading { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:clamp(20px,3vw,40px) 0 18px; }
 .index-heading h1 { font:italic 400 clamp(75px,9vw,146px)/.9 ISerif,Georgia,serif; letter-spacing:-.055em; }
@@ -49,7 +53,7 @@
 .index-row {
   --sample-width:clamp(126px,23vw,410px);
   position:relative; display:grid; grid-template-columns:var(--sample-width) minmax(0,1fr) max-content;
-  align-items:center; min-height:clamp(83px,11.6svh,148px); overflow:hidden; color:inherit; text-decoration:none;
+  align-items:center; min-height:clamp(83px,var(--walk-row-height,11.6svh),148px); overflow:hidden; color:inherit; text-decoration:none;
 }
 .ink-sample { position:absolute; inset:0 auto 0 0; width:var(--sample-width); overflow:hidden; background:var(--stock); }
 .index-row .w {

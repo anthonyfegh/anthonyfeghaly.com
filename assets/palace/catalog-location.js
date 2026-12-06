@@ -63,6 +63,12 @@ function capturePrints(frame) {
   return prints;
 }
 
+export function loadCatalogFrame(frame, path, key) {
+  const offline = document.getElementById('offline-' + key);
+  if (offline) frame.srcdoc = offline.content.textContent;
+  else frame.src = path;
+}
+
 // A separate document keeps each catalog page's styles, artwork and controls intact.
 export function catalogReader(host, navigate, select, immersive) {
   let frame, route;
@@ -109,9 +115,7 @@ export function catalogReader(host, navigate, select, immersive) {
       next.addEventListener('load', resolve, { once: true });
       next.addEventListener('error', resolve, { once: true });
     });
-    const offline = document.getElementById('offline-' + key);
-    if (offline) next.srcdoc = offline.content.textContent;
-    else next.src = path;
+    loadCatalogFrame(next, path, key);
     frame = next;
     host.replaceChildren(next);
     return loaded;

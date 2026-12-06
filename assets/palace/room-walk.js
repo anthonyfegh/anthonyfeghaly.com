@@ -1,5 +1,6 @@
 import { oliCameraLock } from './oli-camera.js';
 import { greetingGate, patioArrival } from './garden-path.js';
+import { walkIndex } from './walk-index.js';
 import { oliFilm } from './oli-film.js';
 
 // Saved views, review pins and film frames use positions on the original camera path.
@@ -10,12 +11,12 @@ export function entryPosition(room, saved) {
 
 export function positionAtScroll(room, track) {
   const start = entryPosition(room);
-  const fraction = Math.min(1, Math.max(0, track.scrollTop / Math.max(1, track.scrollHeight - track.clientHeight)));
+  const fraction = Math.min(1, Math.max(0, track.scrollTop / Math.max(1, track.querySelector('.walk-length').offsetHeight)));
   return start + fraction * (1 - start);
 }
 
 // Native scroll zero always corresponds to the first reachable camera position.
-export function roomWalk(root, move, showFrame, playLive, stopLive) {
+export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, reached) {
   const track = document.createElement('div'),
     hint = document.createElement('p');
   track.className = 'walk-track';
@@ -35,6 +36,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
   }
   track.hidden = hint.hidden = true;
   root.append(track, hint);
+  const index = walkIndex(track, spacer, navigate, reached);
   const portrait = matchMedia('(max-aspect-ratio: 6/5)');
   let room, position = 0,
     film = null, greeting = null,
@@ -42,6 +44,13 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
     localFilm = null;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const guard = oliCameraLock(root);
+  track.addEventListener('keydown', event => {
+    if (!motion.matches || event.target !== track || (event.key !== 'Home' && event.key !== 'End')) return;
+    // Some browsers animate these jumps even with reduced motion, and keep
+    // seeking the old end if the viewport rotates during the jump.
+    event.preventDefault();
+    track.scrollTo({ top: event.key === 'Home' ? 0 : track.scrollHeight, behavior: 'instant' });
+  });
   const seenKey = 'palace.oliEntrance.seen';
   let seenOnPage = false, placedTop = null;
   function hasSeenOli() {
@@ -54,9 +63,9 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
     try { sessionStorage.setItem(seenKey, '1'); }
     catch { /* The in-memory flag covers this page when storage is disabled. */ }
   }
-  function placeTrack() {
+  function placeTrack(offset = 0) {
     const start = entryPosition(room);
-    track.scrollTop = Math.round((position - start) / (1 - start) * range());
+    track.scrollTop = Math.round((position - start) / (1 - start) * range() + offset * track.clientHeight);
     placedTop = track.scrollTop;
   }
   function unlock() {
@@ -71,7 +80,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancelGreeting(); });
   motion.addEventListener('change', () => { if (motion.matches) cancelGreeting(); });
-  const range = () => track.scrollHeight - track.clientHeight;
+  const range = () => spacer.offsetHeight;
   // Both walk films run at 30 fps. Seek inside the intended frame so browser
   // timestamp rounding can't land one frame behind the opening poster.
   const fps = 30;
@@ -131,10 +140,10 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
       const crossing = room === 'patio' && position < greetingGate && next >= greetingGate;
       const play = crossing && !hasSeenOli() && !motion.matches && !document.hidden &&
         !document.querySelector('dialog[open], .mode-curtain');
+      const previous = position;
       position = play ? greetingGate : next;
       if (Math.abs(position - entryPosition(room)) > .008) hint.hidden = true;
-      move(position);
-      seek();
+      if (position !== previous) { move(position); seek(); }
       if (play) {
         root.dataset.followingOli = '';
         placeTrack();
@@ -142,11 +151,13 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
         if (greeting) greeting.play(unlock, markOliSeen);
         else if (!playLive(unlock, markOliSeen)) unlock();
       }
+      index.update();
     },
     { passive: true }
   );
   function hide() {
     cancelGreeting();
+    index.hide();
     track.hidden = hint.hidden = true;
     greeting?.remove();
     greeting = null;
@@ -160,6 +171,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
     }
   }
   return {
+    index,
     focus() { track.focus({preventScroll:true}); },
     get active() {
       return !track.hidden;
@@ -171,7 +183,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
       return film;
     },
     hide,
-    show(value, still, key) {
+    show(value, still, key, offset = 0) {
       if (guard.open) return;
       room = key;
       const place = key === 'patio' ? 'along the garden path' : 'through the entrance hall';
@@ -179,7 +191,10 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
       position = entryPosition(room, value);
       track.style.setProperty('--walk-span', 1 - entryPosition(room));
       track.hidden = false;
-      placeTrack();
+      if (key === 'patio') index.show(offset);
+      else index.hide();
+      placeTrack(key === 'patio' ? offset : 0);
+      index.update();
       hint.hidden = Math.abs(position - entryPosition(room)) > .008;
       if (still && !film) {
         film = document.createElement('video');

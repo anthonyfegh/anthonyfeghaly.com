@@ -120,8 +120,8 @@ function positionPanel() {
 function number(value, digits = 3) { return String(Number(value.toFixed(digits))); }
 root.addEventListener('contextmenu', async event => {
   const track = root.querySelector('.walk-track:not([hidden])');
-  if (!track || document.documentElement.dataset.experience !== 'palace' || root.dataset.phase !== 'ready' ||
-      document.querySelector('dialog[open], .mode-curtain, .door-passage-film')) return;
+  if (!track || document.documentElement.dataset.experience !== 'palace' || root.dataset.phase !== 'ready' || root.hasAttribute('data-index-reveal') ||
+      document.querySelector('dialog[open], .mode-curtain')) return;
   const bounds = root.querySelector('.palace-stage').getBoundingClientRect();
   const x = (event.clientX - bounds.left) / bounds.width, y = (event.clientY - bounds.top) / bounds.height;
   if (x < 0 || y < 0 || x > 1 || y > 1) return;
