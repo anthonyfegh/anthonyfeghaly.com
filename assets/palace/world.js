@@ -7,7 +7,7 @@ import { makeHouse } from './model.js';
 import { makeInterior, entranceLight, portalFocus, walkPose } from './interior.js';
 
 import { seeded, staticMesh } from './geometry.js';
-import { gardenPose, aimGardenCamera, oliveLift, gardenTargets } from './garden-path.js';
+import { gardenPose, aimGardenCamera, distanceToRug, gardenTargets } from './garden-path.js';
 import { countryside, lightCountry } from './countryside.js';
 import { courtyardDoor, fitHouseDoor } from './courtyard-door.js';
 import { doorPassage, takeFrame } from './door-passage.js';
@@ -397,7 +397,7 @@ export function createWorld(host, targets, arrived) {
         if (item.advance?.(time, !calm.matches)) itemsMoving = true;
       }
     }
-    if (!previousInside) setting.rug.setOliveLift(oliveLift(camera.position));
+    if (!previousInside) setting.rug.setViewingDistance(distanceToRug(camera.position));
     renderer.render(scene, inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
@@ -458,7 +458,7 @@ export function createWorld(host, targets, arrived) {
     aim();
     passage.effect = doorPassage({
       renderer, scene, camera, opening, room, focusUV, interior,
-      items: [setting.rug], flagstones: setting.flagstones, fittings, porch: packets[11]
+      items: setting.passageItems, flagstones: setting.flagstones, fittings, porch: packets[11]
     });
   }
   function finishPassage() {

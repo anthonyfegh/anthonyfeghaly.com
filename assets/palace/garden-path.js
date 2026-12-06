@@ -13,20 +13,34 @@ const route = new T.CatmullRomCurve3(
   [[4.15, 31.25], ...pathPoints, [0, 10.1]].map(([x, z]) => new T.Vector3(x, 0, z))
 );
 export const exhibits = {
-  mailbox: { x: -0.98, z: 24.05, base: -0.108, y: 0.99, width: 0.82, height: 1.65, depth: 0.55 },
-  forge: { x: 0.86, z: 17.92, base: -0.107, y: 1.04, width: 1.36, height: 1.98, depth: 1.1 },
+  mailbox: { x: 0.64, z: 24.05, base: -0.055, y: 0.98, yaw: 0.49, width: 0.82, height: 1.74, depth: 0.55 },
+  forge: { x: 2.25, z: 6.6, base: 0, y: 1.15, width: 1.36, height: 1.98, depth: 1.1 },
   olivio: { x: 0, z: 6.95, base: 0.164, y: 0.208, width: 1.8, height: 0.09, depth: 3.36 },
   door: { x: 0, z: 2.26, y: 1.49, width: 1.05, height: 2.08, depth: 0.12 }
 };
 export const doorApproach = 0.9;
 export function gardenPose(t, aspect) {
   const eye = route.getPointAt(t);
+  // Step around the post along the right half of the same gravel path.
+  const pass = T.MathUtils.smoothstep(eye.z, 20.7, 23.6) * (1 - T.MathUtils.smoothstep(eye.z, 24.9, 28.1));
+  eye.x += 0.74 * pass;
+  eye.z -= 0.34 * pass;
   const narrow = 1 - T.MathUtils.smoothstep(aspect, 0.46, 1.5);
+  const terrace = T.MathUtils.smoothstep(t, 0.73, 1);
+  // Give the globe and the near edge of the runner space together in portrait.
+  eye.z += 1.15 * narrow * terrace;
   eye.y = 1.67 + 0.13 * T.MathUtils.smoothstep(t, 0.84, 0.97);
   const towards = route.getPointAt(Math.min(1, t + 0.18));
   const lead = 1 - T.MathUtils.smoothstep(t, 0.68, 0.9);
   const at = new T.Vector3(towards.x * lead * 0.66, eye.y - 0.38 - 0.77 * (1 - lead), eye.z - 6.1);
-  return { eye, at, fov: 51 + 24 * narrow, offsetX: 0, offsetY: 0 };
+  // Meet the envelope face-on, then look down the path as the post passes.
+  const mailbox = exhibits.mailbox;
+  const greeting = 1 - T.MathUtils.smoothstep(t, 0.12, 0.32);
+  const mailboxHeading = (mailbox.x - eye.x) / Math.max(1, eye.z - mailbox.z);
+  at.x = T.MathUtils.lerp(at.x, eye.x + mailboxHeading * (eye.z - at.z), greeting);
+  const pathFov = 51 + 24 * narrow;
+  const terraceFov = Math.max(pathFov + 7, T.MathUtils.radToDeg(2 * Math.atan(0.56 / aspect)));
+  return { eye, at, fov: T.MathUtils.lerp(pathFov, terraceFov, terrace), offsetX: (0.035 + 0.115 * narrow) * terrace, offsetY: 0 };
 }
 export function aimGardenCamera(camera, pose, width, height) {
   camera.aspect = width / height;
@@ -37,9 +51,15 @@ export function aimGardenCamera(camera, pose, width, height) {
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }
-export function oliveLift(eye) {
+export function oliveLiftAtDistance(distance) {
+  const approach = 1 - T.MathUtils.smoothstep(distance, 8.3, 14);
+  const settle = T.MathUtils.smoothstep(distance, 4.4, 8);
+  return approach * settle;
+}
+
+export function distanceToRug(eye) {
   const rug = exhibits.olivio;
-  return T.MathUtils.smoothstep(Math.hypot(eye.x - rug.x, eye.z - rug.z), 3.6, 18);
+  return Math.hypot(eye.x - rug.x, eye.z - rug.z);
 }
 const projected = new T.Vector3();
 // Both the live camera and the saved walk use the same accessible targets.
@@ -62,13 +82,15 @@ export function gardenTargets(buttons, camera, width, height, position, doorAt =
       bottom = Math.max(bottom, py);
     }
     if (id !== 'door' || position >= doorAt) {
+      const cos = Math.cos(mark.yaw || 0), sin = Math.sin(mark.yaw || 0);
       for (const x of [-0.5, 0.5])
         for (const y of [-0.5, 0.5])
           for (const z of [-0.5, 0.5]) {
-            project(mark.x + x * mark.width, mark.y + y * mark.height, mark.z + z * mark.depth);
+            const across = x * mark.width, depth = z * mark.depth;
+            project(mark.x + across * cos + depth * sin, mark.y + y * mark.height, mark.z - across * sin + depth * cos);
           }
       if (id === 'olivio') {
-        const rise = oliveLift(camera.position);
+        const rise = oliveLiftAtDistance(distanceToRug(camera.position));
         project(mark.x, mark.y + 2.03 * rise, mark.z);
       }
     }

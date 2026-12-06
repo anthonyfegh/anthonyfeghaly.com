@@ -16,7 +16,7 @@ export const items = [
       ]
     },
     room: 'Garden path',
-    description: 'The red mailbox beside the garden path holds postcards for GitHub and LinkedIn.',
+    description: 'The red mailbox facing the road on the garden path holds postcards for GitHub and LinkedIn.',
     build: makeMailbox,
     palette: [
       ['Oxide red', mailboxColors.metal],
@@ -29,7 +29,7 @@ export const items = [
   {
     id: 'forge',
     name: 'IE Forge',
-    room: 'Garden path',
+    room: 'Patio',
     description: 'Eight gold routes connect Madrid to IE entrepreneurs around the world.',
     menu: {
       description: 'A home for IE’s entrepreneurs, one city at a time.',
@@ -43,7 +43,7 @@ export const items = [
     id: 'olivio',
     name: 'Olivio Labs',
     room: 'Patio',
-    description: 'The olive rises out of this wool runner. Move closer and it settles back into the weave.',
+    description: 'As you approach, the olive lifts out of the woven runner, then settles back into the wool at your feet.',
     menu: {
       description: 'Olivio spots changes in gym attendance and helps the team reach out.',
       links: [{ name: 'Olivio Labs', detail: 'oliviolabs.com', href: 'https://oliviolabs.com' }]

@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import { oliveLiftAtDistance } from '../garden-path.js';
 import { seeded } from '../geometry.js';
 import logo from './olivio-logo.json' with { type: 'json' };
 
@@ -593,13 +594,16 @@ export function makeOlivioRug(shared) {
     looseWool(shared, pixels)
   );
   root.add(runner,lifted.raised);
-  let distant = 0, inspected = 0;
+  let viewingDistance = 0, inspected = 0;
   function settle() {
-    const amount = distant * (1-inspected);
+    const amount = oliveLiftAtDistance(viewingDistance * (1 - inspected));
     lifted.update(amount);
     uncovered.value = T.MathUtils.smoothstep(amount,.001,.09);
   }
-  root.setOliveLift = amount => { distant = amount; settle(); };
+  root.setViewingDistance = distance => {
+    viewingDistance = distance;
+    settle();
+  };
   root.setInspection = progress => { inspected = progress; settle(); };
   settle();
   root.setPassageBend = amount => {
