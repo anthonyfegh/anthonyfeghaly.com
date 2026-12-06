@@ -8,6 +8,7 @@ import { makeHouse, makeBedroom, bedroom, bedroomLamp, frontHinge } from './mode
 import { seeded, staticMesh } from './geometry.js';
 import { court, patioTargets } from './patio.js';
 import { countryside, lightCountry } from './countryside.js';
+import { nightClock } from './night.js';
 
 const vector = (values) => new T.Vector3(...values);
 const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
@@ -131,11 +132,12 @@ function surfacePackets() {
   });
 }
 
-// Soft daylight from the high side windows falls across the floor. All
+// Moonlight from the high side windows falls across the floor. All
 // distances use room coordinates so the light stays put during travel.
-function roomMaterial(base) {
+function roomMaterial(base, elapsed) {
   const material = base.clone();
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.nightTime = elapsed;
     shader.vertexShader =
       'varying vec3 roomPosition;\n' +
       shader.vertexShader.replace(
@@ -143,7 +145,7 @@ function roomMaterial(base) {
         '#include <begin_vertex>\nroomPosition=position;'
       );
     shader.fragmentShader =
-      'varying vec3 roomPosition;\n' +
+      'uniform float nightTime; varying vec3 roomPosition;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -155,10 +157,10 @@ function roomMaterial(base) {
       diffuseColor.rgb*=1.+wash*.023;
       if(p.y<.69){
         float reach=clamp(1.-abs(p.x-5.0)/7.,0.,1.);
-        float u=mod(p.z-.47*p.x+20.,5.8)-2.9;
+        float u=mod(p.z-.47*p.x+20.+.65*sin(nightTime*.012),5.8)-2.9;
         float shaft=(1.-smoothstep(.59,1.13,abs(u)))*reach;
         float bar=.52+.48*smoothstep(.015,.13,abs(abs(u)-.28));
-        diffuseColor.rgb+=vec3(.32,.23,.13)*shaft*bar;
+        diffuseColor.rgb+=vec3(.12,.23,.46)*shaft*bar;
       }
     `
       );
@@ -177,25 +179,25 @@ export function createWorld(host, targets) {
   host.append(renderer.domElement);
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(36, 1, 0.045, 260);
-  const sky = new T.HemisphereLight('#fff0d9', '#948fa1', 1.72);
-  const sun = new T.DirectionalLight('#fff0d8', 2.45);
-  sun.position.set(-7, 15, 10);
-  sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.5, far: 51 });
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.normalBias = 0.027;
-  sun.shadow.bias = -0.00015;
+  const sky = new T.HemisphereLight('#a1b4d7', '#796d70', .5);
+  const keyLight = new T.DirectionalLight('#b6c9eb', .8);
+  keyLight.position.set(-7, 15, 10);
+  keyLight.castShadow = true;
+  Object.assign(keyLight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.5, far: 51 });
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.normalBias = 0.027;
+  keyLight.shadow.bias = -0.00015;
   const rim = new T.DirectionalLight('#a5c4dc', 0.72);
   rim.position.set(6, 7, -7);
-  const lamp = new T.PointLight('#ffd397', 5.5, 6, 2);
+  const lamp = new T.PointLight('#ffcb88', 14, 9, 2);
   lamp.position.set(...bedroomLamp);
-  scene.add(sky, sun, rim, lamp);
+  scene.add(sky, keyLight, rim, lamp);
   const packets = surfacePackets();
   const exterior = new T.Group(),
     interior = new T.Group(),
     setting = countryside();
-  const haze = new T.Fog('#d7c6b5', 29, 151);
-  interior.add(staticMesh(makeBedroom(), roomMaterial(packets[3].material)));
+  const haze = new T.Fog('#323748', 29, 151);
+  interior.add(staticMesh(makeBedroom(), roomMaterial(packets[3].material, setting.sky.uniforms.elapsed)));
   exterior.add(...packets);
   scene.add(exterior, interior, setting.group);
   // While approaching the open door, only the part of the larger room
@@ -278,16 +280,14 @@ export function createWorld(host, targets) {
     door.position.copy(hinge).sub(hinge.clone().applyQuaternion(door.quaternion));
     renderer.shadowMap.needsUpdate = true;
   }
-  let countrySeconds = 0,
-    lastOutdoorFrame = null,
-    tick = 0,
-    shadowTime = -10;
+  const nightTime = nightClock();
+  let tick = 0, shadowTime = -10;
   let previousInside = null;
   const interiorLight = {
-    sky: new T.Color('#fff3df'),
-    bounce: new T.Color('#c7c5bd'),
-    sun: new T.Color('#fff0d8'),
-    fill: new T.Color('#b5c8d1'),
+    sky: new T.Color('#b6c1dc'),
+    bounce: new T.Color('#887b70'),
+    keyLight: new T.Color('#a6bfe6'),
+    fill: new T.Color('#e6bc9d'),
     direction: vector([7, 13, 9]),
     fillDirection: vector([-7, 5, -4])
   };
@@ -299,25 +299,26 @@ export function createWorld(host, targets) {
     setting.group.visible = !inside;
     scene.fog = haze;
     lamp.visible = interior.visible;
-    if (!inside && !calm.matches && lastOutdoorFrame !== null && progress === 1)
-      countrySeconds += Math.min(1, Math.max(0, time - lastOutdoorFrame) / 1000);
-    lastOutdoorFrame = inside ? null : time;
-    const seconds = calm.matches ? 0 : countrySeconds;
-    lightCountry(setting, scene, sky, sun, rim, seconds);
+    const seconds = calm.matches ? 0 : nightTime(time);
+    lightCountry(setting, scene, sky, keyLight, rim, seconds);
+    const assembled = T.MathUtils.smoothstep(progress, .8, 1);
+    setting.lamps.visible = assembled > 0;
+    setting.glow.opacity *= assembled;
+    setting.porchLight.intensity = 7.8 * assembled;
     const indoor = ease(clamp((2.85 - pose.eye.z) / 1.65));
     if (indoor > 0) {
       sky.color.lerp(interiorLight.sky, indoor);
       sky.groundColor.lerp(interiorLight.bounce, indoor);
-      sky.intensity = mix(sky.intensity, 1.92, indoor);
-      sun.color.lerp(interiorLight.sun, indoor);
-      sun.position.lerp(interiorLight.direction, indoor);
-      sun.intensity = mix(sun.intensity, 1.95, indoor);
+      sky.intensity = mix(sky.intensity, .53, indoor);
+      keyLight.color.lerp(interiorLight.keyLight, indoor);
+      keyLight.position.lerp(interiorLight.direction, indoor);
+      keyLight.intensity = mix(keyLight.intensity, .52, indoor);
       rim.color.lerp(interiorLight.fill, indoor);
       rim.position.lerp(interiorLight.fillDirection, indoor);
-      rim.intensity = mix(rim.intensity, 0.85, indoor);
+      rim.intensity = mix(rim.intensity, .24, indoor);
     }
     if (inside) scene.fog = null;
-    if (previousInside !== inside || Math.abs(seconds - shadowTime) > 1 || (indoor > 0 && indoor < 1)) {
+    if (previousInside !== inside || (!inside && Math.abs(seconds - shadowTime) > .75) || (indoor > 0 && indoor < 1)) {
       renderer.shadowMap.needsUpdate = true;
       shadowTime = seconds;
     }
@@ -358,7 +359,7 @@ export function createWorld(host, targets) {
     placeLinks();
     clearTimeout(tick);
     if (flight || mailFlight || flashing || inspection.moving) requestDraw();
-    else if (!previousInside && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, itemsMoving ? 24 : 200);
+    else if (progress === 1 && !calm.matches) tick = setTimeout(requestDraw, previousInside ? 360 : itemsMoving ? 24 : 65);
   }
   function requestDraw() {
     if (visible && !document.hidden && !frame) frame = requestAnimationFrame(draw);
@@ -468,7 +469,6 @@ export function createWorld(host, targets) {
     else {
       hover.reset();
       clearTimeout(tick);
-      lastOutdoorFrame = null;
       cancelAnimationFrame(frame);
       frame = 0;
     }

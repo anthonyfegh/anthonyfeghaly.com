@@ -1,6 +1,7 @@
 import { buildPatio, court } from './patio.js';
 import * as T from './vendor/three.module.min.js';
 import { solids, seeded, staticMesh } from './geometry.js';
+import { nightSky, windThroughTrees } from './night.js';
 import { windows } from './model.js';
 
 const smooth = T.MathUtils.smoothstep;
@@ -154,47 +155,6 @@ function makeRoad(group, points, width, random, material, footpath = false) {
   return curve.getSpacedPoints(Math.ceil(curve.getLength() * 2));
 }
 
-function skyDome() {
-  const uniforms = {
-    sun: { value: new T.Vector3() },
-    light: { value: 1 },
-    afterglow: { value: 0 },
-    elapsed: { value: 0 }
-  };
-  const mesh = new T.Mesh(
-    new T.SphereGeometry(195, 48, 20),
-    new T.ShaderMaterial({
-      uniforms,
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader: `varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `
-    varying vec3 dir; uniform vec3 sun; uniform float light,afterglow,elapsed;
-    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-    float noise2(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-    void main(){vec3 d=normalize(dir);float h=max(d.y,0.);
-      vec3 horizon=mix(vec3(.105,.134,.217),mix(vec3(.99,.82,.65),vec3(.99,.62,.48),afterglow),light);
-      vec3 zenith=mix(vec3(.035,.058,.119),vec3(.34,.62,.75),light);
-      vec3 col=mix(horizon,zenith,smoothstep(-.05,.78,pow(h,.78)));
-      vec2 uv=d.xz/(.12+h)*vec2(1.7,3.8); uv.x+=elapsed*.00065;
-      float n=.54*noise2(uv)+.28*noise2(uv*2.08)+.13*noise2(uv*4.3)+.05*noise2(uv*9.);
-      float cloud=smoothstep(.53,.71,n)*smoothstep(.012,.14,h);
-      col=mix(col,mix(vec3(.20,.223,.285),vec3(1.,.918,.803),light),cloud*.54);
-      float s=length(d-sun),m=length(d+sun);
-      col+=vec3(.16,.095,.025)*exp(-s*6.)*light;
-      col=mix(col,vec3(1.,.954,.774),1.-smoothstep(.023,.026,s));
-      col=mix(col,vec3(.91,.929,.84),1.-smoothstep(.017,.019,m));
-      vec2 spherical=vec2(atan(d.z,d.x),asin(d.y));vec2 stars=spherical*310.;
-      float star=step(.992,hash(floor(stars)))*(1.-smoothstep(.07,.28,length(fract(stars)-.5)));
-      col+=star*(1.-light)*smoothstep(.03,.25,h)*.76;
-      gl_FragColor=vec4(col,1.);}
-    `
-    })
-  );
-  mesh.renderOrder = -10;
-  return { mesh, uniforms };
-}
-
 export function countryside() {
   const group = new T.Group(),
     random = seeded(70821),
@@ -203,7 +163,7 @@ export function countryside() {
   const palette = solids(),
     trees = solids(),
     brush = solids();
-  const sky = skyDome();
+  const sky = nightSky();
   group.add(sky.mesh, meadow(random, mat));
   const ridgeMaterial = mountains(group, random);
   const roadMat = new T.MeshLambertMaterial({ vertexColors: true, map: gravel(random), side: T.DoubleSide });
@@ -368,6 +328,7 @@ export function countryside() {
     [-28, -19, 5.7],
     [12, -25, 4.3]
   ].forEach((args) => cypress(...args));
+  const valleyWindows = [];
   // Tiny neighboring homes establish the scale of the valley.
   for (const [x, z, s] of [
     [-19, -19, 0.72],
@@ -386,6 +347,11 @@ export function countryside() {
       ]);
     for (const dx of [-0.97, 0.9])
       palette.box(x + dx * s, y + 1.07 * s, z + 1.21 * s, 0.46 * s, 0.71 * s, 0.04, '#787d6c');
+    const pane = new T.Mesh(new T.PlaneGeometry(.42*s,.67*s),
+      new T.MeshBasicMaterial({ color: '#ffc286', transparent: true, depthWrite: false }));
+    pane.position.set(x + .9*s, y + 1.07*s, z + 1.21*s + .021);
+    group.add(pane);
+    valleyWindows.push(pane);
   }
   // The wheel-worn lane breaks up into loose limestone at the edge.
   for (let i = 0; i < 1760; i++) {
@@ -470,6 +436,7 @@ export function countryside() {
     }
   for (const batch of [palette, trees, brush]) {
     const mesh = staticMesh(batch, mat);
+    if (batch === trees) windThroughTrees(mesh, elevation, sky.uniforms.elapsed);
     mesh.castShadow = batch !== brush;
     group.add(mesh);
   }
@@ -489,43 +456,48 @@ export function countryside() {
   bulb.position.set(-0.88, 2.35, 2.663);
   lamps.add(bulb);
   group.add(lamps);
+  const porchLight = new T.PointLight('#ffbb78', 7.8, 8, 2);
+  porchLight.position.set(-.88, 2.30, 2.96);
+  group.add(porchLight);
+  // A pair of pale moths circle the light in uneven, crossing orbits.
+  const moths = new T.Group();
+  const wings = new T.MeshBasicMaterial({ color: '#f0d7a2' });
+  for (let i = 0; i < 2; i++) {
+    moths.add(new T.Mesh(new T.OctahedronGeometry(.021), wings));
+  }
+  moths.position.copy(porchLight.position);
+  lamps.add(moths);
   const patio = buildPatio(group, mat);
-  return { group, sky, lamps, glow, ridgeMaterial, ...patio };
+  return { group, sky, lamps, glow, ridgeMaterial, moths, porchLight, valleyWindows, ...patio };
 }
 
-const daylight = new T.Color('#fff1d7'),
-  night = new T.Color('#a5b7df');
-const groundDay = new T.Color('#ad9b7c'),
-  groundNight = new T.Color('#6e7690');
-const hazeDay = new T.Color('#d7c6b5'),
-  hazeNight = new T.Color('#505675');
-const ridgeDark = new T.Color('#626c91'),
-  ridgeLight = new T.Color('#fff5ef');
-const sunDay = new T.Color('#ffdcad'),
-  moon = new T.Color('#bdcef5');
+const moonColor = new T.Color('#b6c9eb'), nightAir = new T.Color('#a1b4d7'),
+  groundNight = new T.Color('#796d70'), hazeNight = new T.Color('#323748'),
+  ridgeDark = new T.Color('#535773');
 
 export function lightCountry(setting, scene, hemi, key, fill, seconds) {
-  const phase = 2.78 + tau * (seconds / 360);
-  const height = Math.sin(phase),
-    sun = setting.sky.uniforms.sun.value;
-  sun.set(0.67 * Math.cos(phase), height, -0.75 * Math.abs(Math.cos(phase)) - 0.19).normalize();
-  const light = smooth(height, -0.32, 0.27),
-    afterglow = 1 - smooth(Math.abs(height), 0.08, 0.56);
-  setting.sky.uniforms.light.value = light;
-  setting.sky.uniforms.afterglow.value = afterglow;
-  setting.sky.uniforms.elapsed.value = seconds;
-  scene.fog.color.copy(hazeNight).lerp(hazeDay, light);
-  hemi.color.copy(night).lerp(daylight, light);
-  hemi.groundColor.copy(groundNight).lerp(groundDay, light);
-  hemi.intensity = 0.53 + 1.23 * light;
-  setting.ridgeMaterial.color.copy(ridgeDark).lerp(ridgeLight, light);
-  key.color.copy(moon).lerp(sunDay, light);
-  key.intensity = 0.31 + 1.38 * light;
-  key.position.copy(sun).multiplyScalar(height < 0 ? -24 : 24);
-  key.position.y = Math.max(3, Math.abs(sun.y) * 24);
-  fill.color.copy(night).lerp(daylight, light);
+  const clear = setting.sky.advance(seconds);
+  scene.fog.color.copy(hazeNight);
+  setting.ridgeMaterial.color.copy(ridgeDark);
+  hemi.color.copy(nightAir);
+  hemi.groundColor.copy(groundNight);
+  hemi.intensity = .45 + .08 * clear;
+  key.color.copy(moonColor);
+  key.intensity = .44 + .48 * clear;
+  key.position.copy(setting.sky.uniforms.moon.value).multiplyScalar(23);
+  fill.color.copy(nightAir);
   fill.position.set(-5, 7, 11);
-  fill.intensity = 0.21 + 1.32 * light;
-  setting.glow.opacity = (1 - smooth(height, -0.18, 0.19)) * 0.88;
-  setting.lamps.visible = setting.glow.opacity > 0.002;
+  fill.intensity = .19 + .08 * clear;
+  setting.glow.opacity = .77;
+  setting.valleyWindows.forEach((pane, i) => {
+    const phase = (seconds + i * 19) % (67 + i * 11);
+    pane.material.opacity = .83 * smooth(phase, 0, 1.4) * (1 - smooth(phase, 32, 34));
+  });
+  setting.moths.children.forEach((moth, i) => {
+    const t = seconds * (1.13 + i * .17) + i * 3;
+    moth.position.set(.32 * Math.sin(t) + .09 * Math.cos(2.4*t),
+      .04 + .14 * Math.sin(1.7*t), .11 + .16 * Math.cos(.87*t));
+    moth.scale.set(.55 + .3*Math.sin(t*9), .45, 1);
+    moth.rotation.y = -t;
+  });
 }

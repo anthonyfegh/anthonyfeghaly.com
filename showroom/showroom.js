@@ -1,11 +1,14 @@
 import * as T from '../assets/palace/vendor/three.module.min.js';
 import { items, buildItem } from '../assets/palace/items/index.js';
+import { doors } from './doors.js';
 import { itemHover } from '../assets/palace/item-hover.js';
 import { itemInspection } from '../assets/palace/item-inspect.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('.stage'), picker = $('#item-picker'), turn = $('.turn');
 const still = $('.static-frame'), help = $('#gesture-help');
+const doorPlay = $('.door-play'), doorPosition = $('#door-position');
+const collection = [...items, ...doors];
 const standardViews = [
   { label: '¾ view', yaw: 0.52, pitch: 0.16 },
   { label: 'Front', yaw: 0, pitch: 0 },
@@ -15,7 +18,8 @@ const standardViews = [
 const scene = new T.Scene(), camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 30);
 const subject = new T.Group();
 const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
-scene.add(subject, new T.HemisphereLight('#fff8e6', '#b7c2b5', 1.65));
+const sky = new T.HemisphereLight('#fff8e6', '#b7c2b5', 1.65);
+scene.add(subject, sky);
 const key = new T.DirectionalLight('#fff3da', 2.15);
 key.position.set(-2.8, 5, 3.9);
 key.castShadow = true;
@@ -58,13 +62,15 @@ try {
 let views = standardViews, framing = standardViews[0], maxZoom = 2.8;
 let item, model, targetY = 1, yaw, pitch, zoom = 1, view = 0;
 let spinning = false, previousTime = null, frame = 0;
+let opening = 0, travel = null;
 let thumbnails = [];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 calm.addEventListener('change', schedule);
 const inspection = renderer && itemInspection(canvas, camera, schedule);
 const hover = renderer && itemHover({
   surface: stage, renderer, scene, camera, redraw: schedule,
-  activate: inspection.open, enabled: () => interactive && !inspection.active
+  activate: (object, trigger) => model.setOpening ? toggleDoor() : inspection.open(object, trigger),
+  enabled: () => interactive && !inspection.active
 });
 const clamp = T.MathUtils.clamp;
 const buttons = views.map(({ label }, i) => {
@@ -102,13 +108,49 @@ function draw(time) {
   if (!interactive || document.hidden) return;
   if (spinning && previousTime !== null) yaw += Math.min(80, time - previousTime) * 0.00042;
   previousTime = spinning ? time : null;
+  if (travel) {
+    const fraction = calm.matches ? 1 : Math.min(1, (time - travel.start) / travel.duration);
+    setOpening(T.MathUtils.lerp(travel.from, travel.to, fraction));
+    if (fraction === 1) travel = null;
+    doorLabel();
+  }
   aim(yaw, pitch, stage.clientWidth / stage.clientHeight, zoom);
   camera.updateMatrixWorld();
   const animating = model.advance?.(time, !calm.matches);
   renderer.render(scene, inspection.frame(time));
   const flashing = hover.draw(time);
-  if (spinning || animating || flashing || inspection.moving) schedule();
+  if (spinning || animating || flashing || inspection.moving || travel) schedule();
 }
+function setOpening(value) {
+  opening = value;
+  model.setOpening(value);
+  renderer.shadowMap.needsUpdate = true;
+  const percent = Math.round(value * 100);
+  doorPosition.value = String(percent);
+  doorPosition.setAttribute('aria-valuetext', percent + '% open');
+}
+function doorLabel() {
+  const closingNext = travel ? travel.to === 1 : opening >= .995;
+  doorPlay.textContent = closingNext ? 'Close door' : 'Open door';
+}
+function toggleDoor() {
+  if (!interactive || !model.setOpening) return;
+  const to = travel ? 1 - travel.to : opening >= .995 ? 0 : 1;
+  travel = { from: opening, to, start: performance.now(), duration: Math.max(1, item.duration * Math.abs(to - opening)) };
+  view = null;
+  doorLabel();
+  sync();
+  schedule();
+}
+doorPlay.onclick = toggleDoor;
+doorPosition.oninput = () => {
+  travel = null;
+  view = null;
+  setOpening(Number(doorPosition.value) / 100);
+  doorLabel();
+  sync();
+  schedule();
+};
 function resize() {
   if (!interactive || !stage.clientHeight || !stage.clientWidth) return;
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
@@ -121,10 +163,15 @@ function previewViews() {
   renderer.setPixelRatio(1);
   renderer.setSize(256, 256, false);
   thumbnails = views.map(v => {
+    if (model.setOpening) {
+      model.setOpening(v.opening);
+      renderer.shadowMap.needsUpdate = true;
+    }
     aim(v.yaw, v.pitch, 1, v.zoom ?? 1, v);
     renderer.render(scene, camera);
     return canvas.toDataURL('image/webp');
   });
+  if (model.setOpening) setOpening(opening);
   resize();
 }
 
@@ -155,10 +202,15 @@ function sync() {
   if (!interactive) picture(still, view ?? 0);
 }
 function setView(i) {
+  travel = null;
   view = i;
   yaw = views[i].yaw;
   pitch = views[i].pitch;
   framing = views[i];
+  if (model.setOpening && interactive) {
+    setOpening(framing.opening);
+    doorLabel();
+  }
   if (views[i].zoom) zoom = views[i].zoom;
   spinning = false;
   previousTime = null;
@@ -182,6 +234,8 @@ function orbit(dx, dy) {
 
 function selectItem(next) {
   if (item === next) return;
+  const compare = model?.setOpening && doors.includes(next)
+    ? { opening, view, yaw, pitch, zoom, framing } : null;
   inspection?.reset();
   hover?.reset();
   if (model) {
@@ -190,6 +244,15 @@ function selectItem(next) {
     model.traverse(node => { if (node.isMesh) node.geometry.dispose(); });
   }
   item = next;
+  travel = null;
+  opening = compare?.opening ?? 0;
+  const doorStudy = doors.includes(next);
+  document.body.classList.toggle('door-study', doorStudy);
+  sky.color.set(doorStudy ? '#b9c9e6' : '#fff8e6');
+  sky.intensity = doorStudy ? .90 : 1.65;
+  key.color.set(doorStudy ? '#ffe0b1' : '#fff3da');
+  key.intensity = doorStudy ? 1.92 : 2.15;
+  fill.color.set(doorStudy ? '#b2c7ee' : '#d4e4ee');
   views = item.views ?? standardViews;
   maxZoom = Math.max(2.8, ...views.map(v => v.zoom ?? 1));
   for (const [i, button] of buttons.entries()) button.lastChild.textContent = views[i].label;
@@ -225,6 +288,11 @@ function selectItem(next) {
   for (const [i, button] of buttons.entries()) picture(button.firstElementChild, i);
   zoom = 1;
   setView(0);
+  if (interactive && compare) {
+    ({ view, yaw, pitch, zoom, framing } = compare);
+    setOpening(compare.opening);
+    doorLabel();
+  }
   displayMode();
 }
 
@@ -244,6 +312,8 @@ function displayMode() {
   turn.hidden = !interactive;
   $('.reset').hidden = !interactive;
   $('.tools').hidden = !interactive;
+  $('.door-motion').hidden = !interactive || !model.setOpening;
+  if (interactive && model.setOpening) help.textContent = 'Open the door or scrub its opening. Drag to rotate.';
   sync();
 }
 canvas.addEventListener('webglcontextlost', e => {
@@ -308,7 +378,9 @@ stage.addEventListener('keydown', e => {
   if (!interactive) return;
   switch (e.key) {
     case 'Enter':
-      if (e.repeat || !matchMedia('(any-hover:hover) and (any-pointer:fine)').matches) return;
+      if (e.repeat) return;
+      if (model.setOpening) { toggleDoor(); break; }
+      if (!matchMedia('(any-hover:hover) and (any-pointer:fine)').matches) return;
       spinning = false;
       sync();
       hover.reset();
@@ -327,9 +399,14 @@ stage.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { previousTime = null; schedule(); });
 new ResizeObserver(resize).observe(stage);
-for (const item of items) picker.add(new Option(item.name, item.id));
+for (const [label, entries] of [['Patio items', items], ['Door studies', doors]]) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const entry of entries) group.append(new Option(entry.name, entry.id));
+  picker.append(group);
+}
 function fromHash() {
-  selectItem(items.find(entry => entry.id === (location.hash.slice(1) || document.body.dataset.startItem)) || items[0]);
+  selectItem(collection.find(entry => entry.id === (location.hash.slice(1) || document.body.dataset.startItem)) || items[0]);
 }
 picker.onchange = () => { location.hash = picker.value; };
 window.addEventListener('hashchange', fromHash);

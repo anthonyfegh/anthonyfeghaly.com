@@ -9,7 +9,7 @@
   height: 100svh;
   min-height: 340px;
   color: #fff1d7;
-  background: linear-gradient(#94acb3, #e0c4aa 48%, #9a9980 52%, #8c806a);
+  background: linear-gradient(#10172b, #36394a 48%, #292d31 52%, #25282b);
 }
 #palace [hidden] {
   display: none !important;

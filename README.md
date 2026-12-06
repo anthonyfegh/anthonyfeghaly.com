@@ -112,9 +112,9 @@ maps that artwork onto the house meshes. Each letter lifts from its tile, folds
 into its part of the model, and takes on the architectural material as it lands.
 
 The camera starts down the lane and finishes facing the front door squarely. `countryside.js` builds
-the terrain, olive groves, terraces, ridges and sky. A six-minute lighting cycle
-starts in late afternoon and runs while the exterior is visible. Reduced motion
-holds the opening light. The mailbox, courtyard and house share the same 3D depth throughout the assembly.
+the terrain, olive groves, terraces and ridges. The moon, cloud cover and passing gusts share a night clock
+in `night.js`. It keeps time while the catalog is open and across reloads in the same tab. Reduced motion
+holds a still moonlit view. The mailbox, courtyard and house share the same 3D depth throughout the assembly.
 
 Each selection moves directly from the current camera pose to a fixed destination.
 The patio viewpoint looks straight down the center aisle to the front door.
@@ -130,12 +130,15 @@ projected onto their models and can also be activated by touch or keyboard.
 
 The wider Bedroom is visible through the doorway during travel. Browser Back retraces
 navigation, and Escape returns from the Bedroom to the patio. The renderer sleeps while
-the catalog is open, offscreen and in stationary interiors. Still photographs
+the catalog is open or the page is hidden. Inside the Bedroom, moonlight moves slowly across the floor. Still photographs
 provide the same controls when WebGL is unavailable.
 
 ## Item showroom
 
 Open `/showroom/` from the local server to review palace objects in isolation.
+The Door studies group contains a latched plank door, a glazed double doorway and folding garden shutters.
+Each model in `showroom/doors.js` exposes one reversible opening pose. Playback, scrubbing and the saved
+views all use that pose. Switching between door studies keeps the angle and opening for comparison.
 The collection picker, camera presets, turntable and zoom work from the registry
 in `assets/palace/items/index.js`. An entry supplies its id, name, room and a model factory
 returning a fresh Three.js object. The review camera fits the model automatically.
