@@ -41,25 +41,28 @@
   const brands = ['jammin', 'co', 'hedit', 'observatory', 'olivio', 'quiz', 'robot', 'forge', 'studio', 'harmonize', 'brain', 'founders', 'clones', 'femme'];
   const NAMES = { jammin: 'Jammin’', co: 'co', hedit: 'hedit', observatory: 'Blueprint Observatory', olivio: 'Olivio', quiz: 'QuizMaster', robot: 'The robot', forge: 'IE Forge', studio: 'The Studio', harmonize: 'Harmonize', brain: 'The Brain', founders: 'AI for Founders', clones: 'The Clone Diaries', femme: 'FemmeDyptique' };
   const name = masthead.querySelector('.catalog-letters');
-  name.replaceChildren();
+  // Keep the text and the two special marks in place throughout the shuffle.
+  function image(svg) {
+    return `url("data:image/svg+xml,${encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}")`;
+  }
+  const sprites = new Map(Object.keys(PX).map(letter => [letter, image(pixels(letter))]));
+  name.style.setProperty('--olive-mark', image(OLI));
   function paint(link, index) {
-    const letter = link.dataset.letter, project = brands[index];
+    if (link.dataset.brand === String(index)) return;
+    const project = brands[index];
     link.className = 'b-' + project;
     link.dataset.brand = index;
     destination(link, `/play/${project}/`);
     link.setAttribute('aria-label', NAMES[project]);
-    if (project === 'robot') link.innerHTML = pixels(letter);
-    else if (project === 'olivio' && letter === 'O') link.innerHTML = OLI;
-    else {
-      const glyph = document.createElement('span');
-      glyph.setAttribute('aria-hidden', 'true');
-      glyph.textContent = project === 'co' ? letter.toLowerCase() : letter;
-      link.replaceChildren(glyph);
-    }
   }
   const links = [...'ANTHONYFEGHALY'].map((letter, index) => {
     const link = document.createElement('a');
     link.dataset.letter = letter;
+    link.style.setProperty('--pixel-mark', sprites.get(letter));
+    const glyph = document.createElement('span');
+    glyph.setAttribute('aria-hidden', 'true');
+    glyph.textContent = letter;
+    link.append(glyph);
     paint(link, index);
     link.addEventListener('pointerenter', event => {
       if (event.pointerType === 'mouse') {
@@ -67,48 +70,94 @@
         paint(link, (Number(link.dataset.brand) + advance) % brands.length);
       }
     });
-    name.append(link);
     return link;
   });
+  name.replaceChildren(...links);
 
-  if (!calm) {
+  // All reader frames belong to this same-origin shell. The shared stamp
+  // introduces itself once, even when moving between the catalog and patio.
+  const shell = page ? window.parent : window;
+  if (!calm && !shell.mastheadIntroduced) {
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
-      links.forEach((link, index) => {
-        const last = 2 + index;
-        for (let step = 0; step <= last; step++) {
-          const brand = step === last ? index : (index + step * 5 + 3) % brands.length;
-          setTimeout(() => paint(link, brand), 200 + step * 90);
-        }
-      });
+      if (shell.mastheadIntroduced) return;
+      shell.mastheadIntroduced = true;
+      // One clock for the whole grid. Skip missed beats on a busy frame.
+      const start = performance.now() + 200;
+      let previous = -1;
+      function tick() {
+        const step = document.hidden ? links.length + 1 : Math.max(0, Math.floor((performance.now() - start) / 90));
+        const pointed = name.querySelector('a:hover'), focused = document.activeElement;
+        links.forEach((link, index) => {
+          const last = index + 2;
+          if (previous >= last || link === pointed || link === focused) return;
+          paint(link, step >= last ? index : (index + step * 5 + 3) % brands.length);
+        });
+        previous = step;
+        if (step < links.length + 1) setTimeout(tick, Math.ceil(start + 90 * (step + 1) - performance.now()));
+      }
+      setTimeout(tick, 200);
     });
     observer.observe(masthead);
   }
 
-  const manualFold = masthead.classList.contains('masthead-hero') &&
-    !CSS.supports('(animation-timeline: scroll(root block)) and (animation-range: 0px 10px)');
-  function fit() {
-    const width = masthead.clientWidth - name.offsetLeft;
-    if (!width) return;
-    const space = Math.max(0, width - actions.offsetWidth);
-    masthead.style.setProperty('--stamp-space', space + 'px');
-    if (!manualFold) return;
-    const height = masthead.offsetHeight, compact = actions.offsetHeight;
-    const folded = Math.min(1, scrollY / Math.max(1, height - compact));
-    const small = Math.min(parseFloat(getComputedStyle(masthead).getPropertyValue('--stamp-width')), space);
-    // Narrow the artwork below the controls first, then bring it up beside them.
-    const tuck = Math.min(1, folded / .7), rise = Math.max(0, (folded - .7) / .3);
-    name.style.width = (width + (small - width) * tuck) + 'px';
-    const available = height - folded * (height - compact);
-    const topInset = actions.clientHeight - parseFloat(getComputedStyle(masthead).getPropertyValue('--mast-row'));
-    name.style.height = Math.max(1, available - compact * (1 - rise) - topInset * rise) + 'px';
+  if (masthead.classList.contains('masthead-hero')) fitHero();
+
+  function fitHero() {
+    let geometry, lastScroll;
+    function fold() {
+      if (!geometry) return;
+      const { width, height, smallWidth, smallHeight } = geometry;
+      const y = Math.max(0, Math.min(height, scrollY));
+      if (y === lastScroll) return;
+      lastScroll = y;
+      const compact = y === height;
+      name.classList.toggle('folded', compact);
+      if (!y || compact) {
+        // Render both resting sizes at native resolution.
+        name.style.removeProperty('transform');
+        name.style.removeProperty('--letter-shape');
+        name.style.removeProperty('--mark-shape');
+        return;
+      }
+      const progress = y / height;
+      const tuck = Math.min(1, progress / .7);
+      const rise = Math.max(0, (progress - .7) / .3);
+      const w = width + (smallWidth - width) * tuck;
+      const h = height * (1 - progress) + smallHeight * rise;
+      const sx = w / width, sy = h / height;
+      name.style.transform = `scale(${sx},${sy})`;
+      // The tiles narrow before they tuck up beside the controls. Keep the ink
+      // proportional while the rectangular backgrounds scale independently.
+      function shape(widthFactor, heightFactor) {
+        const ratio = Math.min(w * widthFactor, h * heightFactor) /
+          Math.min(width * widthFactor, height * heightFactor);
+        return `scale(${ratio / sx},${ratio / sy})`;
+      }
+      name.style.setProperty('--letter-shape', shape(1.18 / 7, .88 / 2));
+      name.style.setProperty('--mark-shape', shape(.78 / 7, .70 / 2));
+    }
+    function fit() {
+      const width = masthead.clientWidth - name.offsetLeft;
+      if (width <= 0) return;
+      const space = Math.max(0, width - actions.offsetWidth);
+      const css = getComputedStyle(masthead);
+      geometry = {
+        width, height: masthead.offsetHeight - actions.offsetHeight,
+        smallWidth: Math.min(parseFloat(css.getPropertyValue('--stamp-width')), space),
+        smallHeight: parseFloat(css.getPropertyValue('--mast-row'))
+      };
+      lastScroll = undefined;
+      masthead.style.setProperty('--stamp-space', space + 'px');
+      fold();
+    }
+    addEventListener('scroll', fold, { passive: true });
+    const size = new ResizeObserver(fit);
+    size.observe(masthead);
+    size.observe(actions);
+    fit();
   }
-  if (manualFold) addEventListener('scroll', fit, { passive: true });
-  const size = new ResizeObserver(fit);
-  size.observe(masthead);
-  size.observe(actions);
-  fit();
 
   // A native modal makes everything outside it inert. Carry the actual links
   // into the top layer and put them back when the last inspection closes.

@@ -58,31 +58,39 @@ dialog > .catalog-masthead { position: fixed; inset: 0 0 auto; }
   height: var(--mast-row); display: grid; grid-template: repeat(2, 1fr) / repeat(7, 1fr);
   font: 800 16px/1 Inter, system-ui, sans-serif;
 }
+/* The compact bar gives the navigation its natural width without measuring it in JS. */
+.catalog-masthead:not(.masthead-hero) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end;
+  padding-inline-start: env(safe-area-inset-left, 0px); box-sizing: border-box;
+}
+.catalog-masthead:not(.masthead-hero) .mast-actions { grid-area: 1 / 2; }
+.catalog-masthead:not(.masthead-hero) .catalog-letters {
+  grid-area: 1 / 1; position: relative; left: auto; width: min(var(--stamp-width), 100%);
+}
 .catalog-letters a {
-  container-type: size; display: grid; place-items: center; overflow: hidden;
+  container-type: size; contain: strict; display: grid; place-items: center; overflow: hidden;
   position: relative; text-decoration: none; color: var(--f); background: var(--b);
 }
 .catalog-letters a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .catalog-letters span { font-size: min(118cqw, 88cqh); line-height: .8; display: block; }
-.catalog-letters svg { width: min(78cqw, 70cqh); height: auto; display: block; }
+.catalog-letters .b-co span { text-transform: lowercase; }
+.catalog-letters :is(.b-robot, .b-olivio[data-letter="O"]) span { visibility: hidden; }
+.catalog-letters :is(.b-robot, .b-olivio[data-letter="O"])::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--pixel-mark) center / min(78cqw, 70cqh) auto no-repeat;
+  transform: var(--mark-shape, none);
+}
+.catalog-letters .b-olivio[data-letter="O"]::before { background-image: var(--olive-mark); }
 .masthead-hero {
   --hero-height: max(380px, 74svh); height: var(--hero-height);
   top: calc(var(--mast-height) - var(--hero-height));
 }
-.masthead-hero .catalog-letters { width: 100%; height: 100%; }
-.masthead-hero .mast-actions { position: fixed; inset: 0 0 auto auto; background: #10110e; }
-@supports (animation-timeline: scroll(root block)) and (animation-range: 0px 10px) {
-  .masthead-hero .catalog-letters {
-    animation: mast-fold 1s linear both;
-    animation-timeline: scroll(root block);
-    animation-range: 0px calc(var(--hero-height) - var(--mast-height));
-  }
-  @keyframes mast-fold {
-    from { width: calc(100% - env(safe-area-inset-left, 0px)); height: calc(var(--hero-height) - var(--mast-height)); }
-    70% { width: min(var(--stamp-width), var(--stamp-space)); height: calc((var(--hero-height) - var(--mast-height)) * .3); }
-    to { width: min(var(--stamp-width), var(--stamp-space)); height: var(--mast-row); }
-  }
+.masthead-hero .catalog-letters:not(.folded) {
+  width: calc(100% - env(safe-area-inset-left, 0px)); height: calc(var(--hero-height) - var(--mast-height));
+  transform-origin: left bottom;
 }
+.masthead-hero .catalog-letters span { transform: var(--letter-shape, none); }
+.masthead-hero .mast-actions { position: fixed; inset: 0 0 auto auto; background: #10110e; }
 @media (max-aspect-ratio: 4/5) { .masthead-hero { --hero-height: min(78svh, calc(71.43vw + var(--mast-height))); } }
 @media print { .catalog-masthead { display: none; } }
 html { scroll-padding-top: var(--mast-height); }
