@@ -72,14 +72,14 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
   renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const scene = new T.Scene();
-  scene.background = new T.Color(0x171d1d);
-  scene.fog = new T.FogExp2(0x1e2929, 0.084);
+  scene.background = new T.Color(0x080c10);
+  scene.fog = new T.FogExp2(0x0d1318, 0.084);
   const camera = new T.PerspectiveCamera(45, 1, 0.05, 22);
   const concrete = wornSurface(false),
     steel = wornSurface(true),
     environment = reflectionMap();
   scene.environment = environment;
-  scene.environmentIntensity = 0.42;
+  scene.environmentIntensity = 0.13;
   function paint(color, props = {}) {
     return new T.MeshStandardMaterial({ color, ...props });
   }
@@ -199,12 +199,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
   );
   mesh(new T.TubeGeometry(cable, 32, 0.005, 6, false), dark, 0, 0, 0, mic);
 
-  const lampHousing = paint(0x39463d, { metalness: 0.6, roughness: 0.4 });
-  const bulb = new T.MeshBasicMaterial({ color: 0xf9ffe9, toneMapped: false });
-  for (const x of [-0.65, 0.65]) rod([x, 2.34, -1.76], [x, 3.5, -1.76], 0.008, dark);
-  box(0, 2.29, -1.76, 1.66, 0.1, 0.26, lampHousing);
-  for (const z of [-1.83, -1.69]) rod([-0.78, 2.227, z], [0.78, 2.227, z], 0.021, bulb);
-  scene.add(new T.HemisphereLight(0xc8d7dd, 0x535341, 0.9));
+  scene.add(new T.HemisphereLight(0xb1c5d3, 0x343b37, 0.26));
   function spot(x, y, z, target, color, strength, angle) {
     const light = new T.SpotLight(color, strength, 12, angle, 0.7);
     light.position.set(x, y, z);
@@ -212,13 +207,47 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     scene.add(light, light.target);
     return light;
   }
-  const practical = spot(-0.35, 2.8, 0.35, [0, 0.64, 0.22], 0xfff2d5, 26, 1.04);
-  practical.castShadow = true;
-  practical.shadow.mapSize.set(1024, 1024);
-  practical.shadow.bias = -0.00015;
-  spot(-1.28, 2.5, -1.65, [-0.5, 1.35, -2.55], 0xd0e6df, 8, 1.18);
-  spot(2.8, 2.12, -0.9, [2, 1.2, -2.55], 0xa8cddb, 9, 1.2);
-  spot(1.75, 1.9, 1.1, [0, 0.8, 0.5], 0xb8dbf4, 7, 1.09);
+  spot(-1.28, 2.5, -1.65, [-0.5, 1.35, -2.55], 0x9eaeb1, 0.52, 1.18);
+  spot(2.8, 2.12, -0.9, [2, 1.2, -2.55], 0x91aab8, 1.25, 1.2);
+  spot(-1.6, 1.9, -1.7, [-0.25, 0.78, -0.32], 0xb7c9cd, 1.35, 1.06);
+  function projector(color) {
+    const light = spot(0, 0, 0, [0, 0, 0], color, 18, 0.32);
+    light.castShadow = true;
+    light.penumbra = 0.47;
+    light.shadow.mapSize.set(512, 512);
+    light.shadow.bias = -0.00015;
+
+    // A trace of haze makes the direction of the off-camera source visible.
+    const haze = new T.ShaderMaterial({
+      uniforms: { tint: { value: new T.Color(color) } },
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `
+        varying float rise;
+        varying vec3 surface, eye;
+        void main() {
+          vec4 view = modelViewMatrix * vec4(position, 1.);
+          rise = position.y + .5;
+          surface = normalMatrix * normal;
+          eye = -view.xyz;
+          gl_Position = projectionMatrix * view;
+        }`,
+      fragmentShader: `
+        uniform vec3 tint;
+        varying float rise;
+        varying vec3 surface, eye;
+        void main() {
+          float core = pow(max(dot(normalize(surface), normalize(eye)), 0.), 1.9);
+          float fade = smoothstep(0., .14, rise) * (1. - smoothstep(.44, .96, rise));
+          gl_FragColor = vec4(tint, .045 * core * fade);
+          #include <colorspace_fragment>
+        }`
+    });
+    const shaft = new T.Mesh(new T.ConeGeometry(1, 1, 48, 1, true), haze);
+    scene.add(shaft);
+    return { light, shaft };
+  }
   const trayMetal = paint(0xa6afa6, { metalness: 0.84, roughness: 0.29 });
   const trayFloor = paint(0xaeb5a8, { map: steel, metalness: 0.58, roughness: 0.42 });
   function turned(profile, material, parent) {
@@ -278,12 +307,12 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
       if (!half) shell.rotation.z = Math.PI;
       shell.position.y = half ? -0.004 : 0;
     }
-    return { tray, capsule };
+    return { tray, capsule, ...projector(index ? 0xdfedff : 0xffe6c6) };
   }
   const doses = buttons.map((_, i) => makeDose(i));
   let active = false,
     raf,
-    lastLight = 1,
+    highlighted,
     needsDraw = true,
     lost = false;
   const ray = new T.Vector3();
@@ -300,11 +329,19 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     renderer.setSize(width, height, false);
-    doses.forEach(({ tray }, i) => {
+    doses.forEach(({ tray, light, shaft }, i) => {
       const scale = 1 - compact * 0.49;
       const spread = Math.min(0.54, aspect * (0.4 + compact * 0.19));
       tray.position.set((i ? 1 : -1) * spread, 0.788, 0.34);
       tray.scale.setScalar(scale);
+      light.target.position.copy(tray.position);
+      light.position.set(tray.position.x + (i ? 0.52 : -0.52), 2.46, 0.67);
+      const axis = light.position.clone().sub(light.target.position);
+      const radius = 0.49 * scale;
+      light.angle = Math.atan2(radius, axis.length());
+      shaft.position.copy(light.target.position).addScaledVector(axis, 0.5);
+      shaft.scale.set(radius, axis.length(), radius);
+      shaft.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), axis.normalize());
       ray.set(tray.position.x, 0.788 + 0.082 * scale, 0.34).project(camera);
       const b = buttons[i];
       b.style.setProperty('--pin-x', (ray.x + 1) * 50 + '%');
@@ -322,7 +359,6 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     renderer.render(scene, camera);
     needsDraw = false;
   }
-  const hover = buttons.map(() => false);
   function loop(now) {
     if (!active || lost || document.hidden) return;
     const t = now * 0.001;
@@ -331,14 +367,16 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     const strength = motion.matches
       ? 1
       : 1 - 0.22 * Math.exp(-((beat / 0.115) ** 2)) - 0.065 * Math.exp(-(((beat - 0.41) / 0.16) ** 2));
-    if (Math.abs(strength - lastLight) > 0.009) {
-      lastLight = strength;
-      practical.intensity = 26 * strength;
-      bulb.color.setRGB(strength, strength, 0.85 * strength);
-      needsDraw = true;
-    }
-    doses.forEach(({ capsule }, i) => {
-      const y = hover[i] ? 0.113 : 0.089;
+    doses.forEach(({ capsule, light, shaft }, i) => {
+      const selected = highlighted === buttons[i].dataset.pill;
+      const lit = !highlighted || selected;
+      const power = lit ? 18 * strength : 0;
+      if (Math.abs(light.intensity - power) > 0.04) {
+        light.intensity = power;
+        needsDraw = true;
+      }
+      shaft.visible = lit;
+      const y = selected ? 0.113 : 0.089;
       if (Math.abs(capsule.position.y - y) > 0.0005) {
         capsule.position.y = motion.matches ? y : T.MathUtils.lerp(capsule.position.y, y, 0.16);
         needsDraw = true;
@@ -353,14 +391,6 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(loop);
   }
-  buttons.forEach((b, i) => {
-    const update = () => {
-      hover[i] = b.matches(':hover,:focus-visible');
-      if (motion.matches && active) start();
-    };
-    for (const event of ['pointerenter', 'pointerleave', 'focus', 'blur'])
-      b.addEventListener(event, update, { signal });
-  });
   canvas.addEventListener(
     'webglcontextlost',
     (event) => {
@@ -391,6 +421,10 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
   resize();
   return {
     start,
+    setHighlight(mode) {
+      highlighted = mode;
+      if (active && motion.matches) start();
+    },
     dispose() {
       active = false;
       cancelAnimationFrame(raf);
@@ -404,7 +438,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
       });
       for (const material of materials) material.dispose();
       for (const map of [concrete, steel, environment]) map.dispose();
-      practical.shadow.dispose();
+      for (const { light } of doses) light.shadow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

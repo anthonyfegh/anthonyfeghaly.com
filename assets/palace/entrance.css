@@ -517,7 +517,15 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
     --poster: url('./interview-portrait.webp');
   }
 }
-.choice-set { background: #26302e var(--poster) center / var(--frame-width) var(--frame-height) no-repeat; }
+/* Each strip contains the two-lit, red-only and blue-only renders. */
+.choice-room { --poster-index: 0; }
+.choice-room[data-lit-pill='immersive'] { --poster-index: 1; }
+.choice-room[data-lit-pill='catalog'] { --poster-index: 2; }
+.choice-set {
+  background: #080c0f var(--poster) no-repeat;
+  background-size: calc(3 * var(--frame-width)) var(--frame-height);
+  background-position: calc((100cqw - var(--frame-width)) / 2 - var(--poster-index) * var(--frame-width)) center;
+}
 .choice-set canvas { display: block; }
 .choice-room::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -539,13 +547,6 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
   touch-action: manipulation;
 }
 .pill-choice[data-pill='catalog'] { --pin-x: calc(50% + var(--frame-width) * var(--gap)); }
-.pill-choice span {
-  position: absolute; top: 94%; left: 50%; transform: translateX(-50%);
-  padding: .3em .65em .34em; font: 540 clamp(14px, 1.25vw, 20px)/1 Manrope, system-ui, sans-serif;
-  letter-spacing: .025em; color: #fff8e9; background: #18211ee8;
-  border: 1px solid #dfe8de5e; border-radius: 2px;
-}
-.pill-choice:is(:hover,:focus-visible) span { color: #15201f; background: #f0eee3; }
 #palace .pill-choice:focus-visible { outline: 2px solid #fcf3cc; border-radius: 50%; }
 #palace[data-phase='waking'] .choice-room { animation: desk-waking 1.05s both; }
 @keyframes desk-waking {
@@ -561,7 +562,6 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
 
 @media (max-height: 450px) {
   .pill-choice { height: 54px; }
-  .pill-choice span { top: 84%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

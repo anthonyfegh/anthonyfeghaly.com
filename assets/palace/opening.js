@@ -35,8 +35,44 @@ export function playOpening(root, paint, motion, choose) {
     phase('credit-out');
     timer = setTimeout(wake, 580);
   }
+  let pointed = null;
+  function highlight(button) {
+    if (root.dataset.phase !== 'choice') return;
+    const mode = button?.dataset.pill;
+    if (mode) room.dataset.litPill = mode;
+    else delete room.dataset.litPill;
+    renderRoom?.setHighlight(mode);
+  }
+  for (const button of controls) {
+    button.addEventListener(
+      'pointerenter',
+      (event) => {
+        if (event.pointerType === 'touch') return;
+        pointed = button;
+        highlight(button);
+      },
+      options
+    );
+    button.addEventListener(
+      'pointerleave',
+      () => {
+        pointed = null;
+        highlight(controls.find((control) => control.matches(':focus-visible')));
+      },
+      options
+    );
+    button.addEventListener(
+      'focus',
+      () => {
+        if (button.matches(':focus-visible')) highlight(button);
+      },
+      options
+    );
+    button.addEventListener('blur', () => highlight(pointed), options);
+  }
   function select(event) {
     if (root.dataset.phase !== 'choice') return;
+    highlight(event.currentTarget);
     phase('choice-out');
     room.inert = true;
     const mode = event.currentTarget.dataset.pill;
@@ -72,7 +108,10 @@ export function playOpening(root, paint, motion, choose) {
     .then(({ interrogationRoom }) => {
       if (disposed) return;
       renderRoom = interrogationRoom(root, stage, controls, motion, events.signal);
-      if (root.dataset.phase === 'choice') renderRoom?.start();
+      if (root.dataset.phase === 'choice') {
+        renderRoom?.setHighlight(room.dataset.litPill);
+        renderRoom?.start();
+      }
     })
     .catch((error) => console.warn('Using the still interrogation room.', error));
   return {
