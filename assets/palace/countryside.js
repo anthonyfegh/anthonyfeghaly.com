@@ -1,4 +1,4 @@
-import { pathPoints, pathStart, vergeSlope, vergeZ } from './garden-path.js';
+import { porchBulb, pathPoints, pathStart, vergeSlope, vergeZ } from './garden-path.js';
 import { buildPatio, court } from './patio.js';
 import * as T from './vendor/three.module.min.js';
 import { solids, seeded, staticMesh } from './geometry.js';
@@ -477,7 +477,7 @@ export function countryside() {
     lamps.add(pane);
   }
   const bulb = new T.Mesh(new T.SphereGeometry(0.089, 10, 8), glow);
-  bulb.position.set(-0.88, 2.35, 2.663);
+  bulb.position.set(...porchBulb);
   lamps.add(bulb);
   group.add(lamps);
   const porchLight = new T.PointLight('#ffbb78', 7.8, 8, 2);

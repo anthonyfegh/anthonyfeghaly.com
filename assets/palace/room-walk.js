@@ -1,5 +1,5 @@
 import { oliCameraLock } from './oli-camera.js';
-import { greetingGate, patioArrival } from './garden-path.js';
+import { greetingGate, patioArrival, patioWalkLastFrame } from './garden-path.js';
 import { walkIndex } from './walk-index.js';
 import { oliFilm } from './oli-film.js';
 
@@ -16,7 +16,7 @@ export function positionAtScroll(room, track) {
 }
 
 // Native scroll zero always corresponds to the first reachable camera position.
-export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, reached) {
+export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, reached, movePorch) {
   const track = document.createElement('div'),
     hint = document.createElement('p');
   track.className = 'walk-track';
@@ -36,7 +36,12 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
   }
   track.hidden = hint.hidden = true;
   root.append(track, hint);
-  const index = walkIndex(track, spacer, navigate, reached);
+  let porch = 0;
+  const index = walkIndex(track, spacer, navigate, reached, value => {
+    porch = value;
+    movePorch(value);
+    seek();
+  }, () => film);
   const portrait = matchMedia('(max-aspect-ratio: 6/5)');
   let room, position = 0,
     film = null, greeting = null,
@@ -65,7 +70,8 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
   }
   function placeTrack(offset = 0) {
     const start = entryPosition(room);
-    track.scrollTop = Math.round((position - start) / (1 - start) * range() + offset * track.clientHeight);
+    if (offset > 0) index.scrollToOffset(offset);
+    else track.scrollTop = Math.round((position - start) / (1 - start) * range());
     placedTop = track.scrollTop;
   }
   function unlock() {
@@ -88,7 +94,9 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
   const filmFrame = () => Math.min(lastFrame(), Math.floor(film.currentTime * fps));
   function seek() {
     if (!film || !Number.isFinite(film.duration) || film.seeking) return;
-    const target = Math.round(position * lastFrame());
+    const last = lastFrame();
+    const endOfWalk = room === 'patio' ? Math.min(last, patioWalkLastFrame) : last;
+    const target = Math.round(position * endOfWalk + porch * (last - endOfWalk));
     if (filmFrame() !== target) film.currentTime = (target + .5) / fps;
   }
   function releaseSource() {
@@ -211,7 +219,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
           if (film.seeking) return;
           film.hidden = false;
           if (room === 'patio') {
-            showFrame(filmFrame() / lastFrame());
+            showFrame(Math.min(1, filmFrame() / patioWalkLastFrame));
           }
         };
         film.hidden = true;

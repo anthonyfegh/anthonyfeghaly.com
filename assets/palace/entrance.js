@@ -119,7 +119,7 @@ const walk = roomWalk(root, value => world?.setWalk(value), value => {
   if (!walk.index.atIndex || !supported(path)) return false;
   goCatalog(path);
   return true;
-}, showWalkIndex);
+}, showWalkIndex, value => world?.setPorchApproach(value));
 
 function showWalkIndex(on, fromScroll) {
   const indexPath = catalogFor('bedroom');
@@ -330,8 +330,7 @@ document.addEventListener('click', event => {
   event.preventDefault();
   if (document.querySelector('.mode-curtain')) return;
   if (walk.index.atIndex && link.dataset.sitePath === catalogFor('bedroom')) {
-    const track = root.querySelector('.walk-track');
-    track.scrollTop -= Math.max(0, walk.index.offset - 1) * track.clientHeight;
+    walk.index.scrollToOffset(1);
   } else if (link === modeSwitch) toggleMode();
   else goCatalog(link.dataset.sitePath || link.getAttribute('href'), isCatalog());
 });

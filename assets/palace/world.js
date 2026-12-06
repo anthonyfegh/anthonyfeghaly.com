@@ -286,13 +286,13 @@ export function createWorld(host, targets) {
     enabled: () => visible && view === 'patio' && !root.hasAttribute('data-index-reveal') && !greeting && !inspection.active && root.dataset.phase === 'ready' &&
       !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
   });
-  let walked = 0, walkTarget = 0, lastStep = null, approachPosition = 0;
+  let walked = 0, walkTarget = 0, lastStep = null, approachPosition = 0, porchApproach = 0;
   // Only the standalone HTML exporter supplies this import.meta binding.
   import.meta.palaceReview?.(() => visible && !root.hasAttribute('data-index-reveal') && !greeting && !inspection.active
     ? { scene, camera, walk: walked } : null);
   function stop(key) {
     if (key === 'bedroom') return walkPose(walked, width / height);
-    return gardenPose(approachPosition, width / height);
+    return gardenPose(approachPosition, width / height, porchApproach);
   }
   function aim() {
     aimGardenCamera(camera, pose, width, height);
@@ -451,8 +451,16 @@ export function createWorld(host, targets) {
     walkTarget = clamp(value);
     requestDraw();
   }
+  function setPorchApproach(value) {
+    if (view !== 'patio' || porchApproach === value) return;
+    porchApproach = value;
+    if (value > 0) walked = walkTarget = approachPosition = 1;
+    pose = stop(view);
+    requestDraw();
+  }
   function go(key, _instant = true, position = 0) {
     if (key !== 'patio' && key !== 'bedroom') return;
+    if (key !== view || position < 1) porchApproach = 0;
     if (key === 'patio') approachPosition = clamp(position);
     endGreeting();
     walked = walkTarget = clamp(position);
@@ -494,5 +502,5 @@ export function createWorld(host, targets) {
     scene.updateMatrixWorld(true);
     inspection.open(item, targets.find(button => button.dataset.object === id));
   }
-  return { playGreeting, endGreeting, setWalk, canWalk: true, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
+  return { playGreeting, endGreeting, setWalk, setPorchApproach, canWalk: true, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
 }

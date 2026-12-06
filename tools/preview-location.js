@@ -1,6 +1,6 @@
 // Injected by tools/entrance.py into the standalone HTML only.
 import { Group, PerspectiveCamera, Raycaster, Vector2 } from '../assets/palace/vendor/three.module.min.js';
-import { aimGardenCamera, gardenPose } from '../assets/palace/garden-path.js';
+import { aimGardenCamera, gardenPose, patioWalkLastFrame } from '../assets/palace/garden-path.js';
 import { walkPose } from '../assets/palace/interior.js';
 import { positionAtScroll } from '../assets/palace/room-walk.js';
 import styles from './preview-location.css';
@@ -13,16 +13,17 @@ let filmGeometry;
 async function filmedView(room, film, uv, bounds) {
   if (!film || film.hidden || film.seeking || film.readyState < 2 || !Number.isFinite(film.duration)) return null;
   const width = film.videoWidth, height = film.videoHeight;
-  // Both walk films were baked at 30 fps, from the first to the last walk position inclusive.
+  // The patio film has an additional camera move after the last reviewable pin.
   const last = Math.round(film.duration * 30) - 1;
   if (!width || !height || last < 1) return null;
   // The walker seeks to frame centers. Once seeking ends this also works in a
   // paused WebKit video whose frame callback still describes the previous seek.
   const frame = Math.min(last, Math.floor(film.currentTime * 30));
-  const walk = frame / last;
+  const walk = room === 'patio' ? Math.min(1, frame / patioWalkLastFrame) : frame / last;
   const camera = new PerspectiveCamera(36, width / height, .045, 260);
-  const pose = room === 'patio' ? gardenPose : walkPose;
-  aimGardenCamera(camera, pose(walk, width / height), width, height);
+  const porch = Math.max(0, frame - patioWalkLastFrame) / Math.max(1, last - patioWalkLastFrame);
+  const pose = room === 'patio' ? gardenPose(walk, width / height, porch) : walkPose(walk, width / height);
+  aimGardenCamera(camera, pose, width, height);
   // Undo the centered object-fit: cover crop before casting through the recorded frame.
   const scale = Math.max(bounds.width / width, bounds.height / height);
   uv.x *= bounds.width / (scale * width);
