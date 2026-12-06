@@ -1,4 +1,5 @@
 import { items, buildItem } from './items/index.js';
+import { gardenLight } from './garden-light.js';
 import { rugSize } from './items/olivio-rug.js';
 import { solids, seeded, staticMesh } from './geometry.js';
 
@@ -71,5 +72,16 @@ export function buildPatio(setting, material) {
   rug.setPassageBend(0);
   rug.position.set(rugPosition.x, rugPosition.y, rugPosition.z);
   setting.add(mailbox, forge, rug, ...flagstones);
-  return { letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge, rug], flagstones };
+  const postLight = gardenLight(setting, material, {
+    x: mailbox.position.x - .52, z: mailbox.position.z + .94,
+    aim: [mailbox.position.x, 1.32, mailbox.position.z + .22], color: '#ffc28b', power: 11
+  });
+  const atlasLight = gardenLight(setting, material, {
+    x: forge.position.x + .57, z: forge.position.z + .98,
+    aim: [forge.position.x, 1.22, forge.position.z], color: '#c4ddff', power: 10
+  });
+  return {
+    letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge, rug], flagstones,
+    setGardenLights(level) { postLight(level); atlasLight(level); }
+  };
 }

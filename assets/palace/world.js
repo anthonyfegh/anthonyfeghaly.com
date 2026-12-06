@@ -352,6 +352,8 @@ export function createWorld(host, targets, arrived) {
     const seconds = calm.matches ? 0 : nightTime(time);
     lightCountry(setting, scene, sky, keyLight, rim, seconds);
     const assembled = T.MathUtils.smoothstep(progress, .8, 1);
+    const exhibitsLeaving = passage ? T.MathUtils.smoothstep(passage.elapsed, openingTime, openingTime + 510) : 0;
+    setting.setGardenLights(assembled * (1 - exhibitsLeaving));
     setting.lamps.visible = assembled > 0;
     setting.glow.opacity *= assembled;
     setting.porchLight.intensity = 7.8 * assembled;

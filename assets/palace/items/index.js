@@ -43,7 +43,7 @@ export const items = [
     id: 'olivio',
     name: 'Olivio Labs',
     room: 'Patio',
-    description: 'A wool rug with the Olivio mark at its heart. Follow the rust thread out to a member and the olive thread home.',
+    description: 'The olive at the heart of this wool runner slowly brightens and dims in the weave.',
     menu: {
       description: 'Olivio spots changes in gym attendance and helps the team reach out.',
       links: [{ name: 'Olivio Labs', detail: 'oliviolabs.com', href: 'https://oliviolabs.com' }]

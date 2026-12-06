@@ -122,7 +122,7 @@ Socials with GitHub and LinkedIn. Each profile asks for confirmation
 before leaving. Across the aisle, the IE Forge globe carries the catalog toy’s
 dotted map and eight raised routes from Madrid. Drag it to spin, or click it
 to inspect the project. The Olivio Labs rug runs lengthwise along the patio path to the front door.
-Its woven pattern carries a thread from the Olivio mark to a member and back.
+Ground-set lights pick out the mailbox and globe at night. Only the woven Olivio mark breathes with light on the rug.
 The front door uses the same hinged planks and working brass lever as the courtyard door in the showroom.
 The patio layout
 and object bounds live in `assets/palace/patio.js`. The object buttons are

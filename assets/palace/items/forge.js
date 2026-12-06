@@ -88,7 +88,9 @@ export function makeForge(material) {
   earth.rotation.y = .25;
 
   const map = atlas();
-  const enamel = new T.MeshBasicMaterial({ map, toneMapped: false });
+  const enamel = new T.MeshPhongMaterial({
+    map, specular: '#516175', shininess: 20, toneMapped: false
+  });
   // A warm grazing reflection echoes the orange light just beyond the tile.
   // Compute it in view space so the painted land turns beneath the light.
   enamel.onBeforeCompile = shader => {
@@ -100,7 +102,11 @@ export function makeForge(material) {
       diffuseColor.rgb *= 0.32 + 0.68 * max(0.0, n.z);
       float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
       float sunlight = smoothstep(0.25, 0.95, dot(n.xy, vec2(0.68, 0.73)));
-      diffuseColor.rgb += rim * mix(vec3(0.008,0.011,0.073), vec3(0.86,0.14,0.022), sunlight);`);
+      diffuseColor.rgb += rim * mix(vec3(0.008,0.011,0.073), vec3(0.86,0.14,0.022), sunlight);`).replace(
+      '#include <opaque_fragment>',
+      // Preserve the luminous atlas beneath the reflections on its enamel.
+      `outgoingLight = diffuseColor.rgb + .30 * reflectedLight.directDiffuse + reflectedLight.directSpecular;
+       #include <opaque_fragment>`);
   };
   const ball = new T.Mesh(new T.SphereGeometry(radius, 80, 56), enamel);
   ball.castShadow = true;

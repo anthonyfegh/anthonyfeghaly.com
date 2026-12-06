@@ -22,10 +22,6 @@ function loomChart() {
   canvas.width = cols;
   canvas.height = rows;
   const pen = canvas.getContext('2d');
-  const route = document.createElement('canvas');
-  route.width = cols;
-  route.height = rows;
-  const mask = route.getContext('2d');
   function block(x, y, w, h, color) {
     pen.fillStyle = color;
     pen.fillRect(x, y, w, h);
@@ -78,17 +74,13 @@ function loomChart() {
       block(x - 1, y - 1, 2, 2, dyes.flax);
     }
   }
-  // The paths are woven into the field. The second chart identifies the dyed
-  // stitches that can change colour as an outreach message travels along them.
   function path(points) {
-    for (const ctx of [pen, mask]) {
-      ctx.strokeStyle = ctx === mask ? '#fff' : dyes.moss;
-      ctx.lineWidth = 3;
-      ctx.lineJoin = 'bevel';
-      ctx.beginPath();
-      for (const [x, y] of points) ctx.lineTo(x, y);
-      ctx.stroke();
-    }
+    pen.strokeStyle = dyes.moss;
+    pen.lineWidth = 3;
+    pen.lineJoin = 'bevel';
+    pen.beginPath();
+    for (const [x, y] of points) pen.lineTo(x, y);
+    pen.stroke();
   }
   for (const sign of [-1, 1]) {
     const sx = (distance) => cx + sign * distance;
@@ -122,8 +114,6 @@ function loomChart() {
     diamond(x, cy, 12, 15, dyes.ink);
     diamond(x, cy, 7, 9, dyes.ivory);
     diamond(x, cy, 3, 4, dyes.olive);
-    mask.fillStyle = '#fff';
-    mask.fillRect(x - 2, cy - 2, 4, 4);
   }
   // The stepped shoulders and serrated corners are on the loom's stitch grid.
   function medallion(scale, color) {
@@ -168,17 +158,26 @@ function loomChart() {
   medallion(0.7, dyes.ink);
   // The paths trace Anthony's supplied artwork. The loom runs crosswise to
   // the patio, so turn the chart to read upright when approaching the door.
-  pen.save();
-  pen.translate(cx, cy);
-  pen.rotate(Math.PI / 2);
+  const luminous = document.createElement('canvas');
+  luminous.width = cols;
+  luminous.height = rows;
+  const ink = luminous.getContext('2d');
+  ink.save();
+  ink.translate(cx, cy);
+  ink.rotate(Math.PI / 2);
   const stitchScale = 50 / logo.width;
-  pen.scale(stitchScale, stitchScale);
-  pen.translate(-logo.width / 2, -logo.height / 2);
+  ink.scale(stitchScale, stitchScale);
+  ink.translate(-logo.width / 2, -logo.height / 2);
   for (const layer of logo.layers) {
-    pen.fillStyle = layer.fill;
-    pen.fill(new Path2D(layer.path));
+    ink.fillStyle = layer.fill;
+    ink.fill(new Path2D(layer.path));
   }
-  pen.restore();
+  ink.restore();
+  pen.drawImage(luminous, 0, 0);
+  // Emissive maps sample RGB. Black backing keeps every unmarked stitch dark.
+  ink.globalCompositeOperation = 'destination-over';
+  ink.fillStyle = '#000';
+  ink.fillRect(0, 0, cols, rows);
   // Abrash: slight changes in dye strength follow whole passes of the weft.
   const img = pen.getImageData(0, 0, cols, rows),
     random = seeded(9017);
@@ -194,13 +193,13 @@ function loomChart() {
   }
   pen.putImageData(img, 0, 0);
   const chart = new T.CanvasTexture(canvas),
-    pathMap = new T.CanvasTexture(route);
-  chart.colorSpace = T.SRGBColorSpace;
-  for (const map of [chart, pathMap]) {
+    logoLight = new T.CanvasTexture(luminous);
+  for (const map of [chart, logoLight]) {
+    map.colorSpace = T.SRGBColorSpace;
     map.magFilter = T.NearestFilter;
     map.anisotropy = 8;
   }
-  return { chart, pathMap, pixels: img.data };
+  return { chart, logoLight, pixels: img.data };
 }
 
 // A seamless height field models the alternating strand that passes over at
@@ -424,37 +423,31 @@ function curlEdge(mesh) {
 
 export function makeOlivioRug(shared) {
   const root = new T.Group(),
-    { chart, pathMap, pixels } = loomChart(),
+    { chart, logoLight, pixels } = loomChart(),
     relief = yarnRelief();
-  const phase = { value: 0.17 };
   const wool = new T.MeshStandardMaterial({
     map: chart,
+    emissiveMap: logoLight,
+    emissive: 0xfff2d5,
+    emissiveIntensity: .39,
     bumpMap: relief,
     bumpScale: 0.0032,
     roughness: 0.99,
     metalness: 0
   });
   wool.onBeforeCompile = (shader) => {
-    shader.uniforms.rugPhase = phase;
-    shader.uniforms.rugPath = { value: pathMap };
-    shader.fragmentShader =
-      'uniform sampler2D rugPath;\nuniform float rugPhase;\n' +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `#include <map_fragment>
-      float reach = clamp((abs(vMapUv.x-.5)*304.0-38.0)/65.0,0.,1.);
-      float trip = fract(rugPhase);
-      float outbound = step(trip,.5);
-      float distanceAlong = 1.0-abs(2.0*trip-1.0);
-      float end = sin(3.141593*trip);
-      float pulse = (1.-smoothstep(.045,.31,abs(reach-distanceAlong)))*smoothstep(0.,.18,end);
-      float activeRoute = 1.-abs(step(1.,rugPhase)-step(.5,vMapUv.x));
-      float mask = texture2D(rugPath,vMapUv).a;
-      vec3 dye = mix(vec3(.47,.59,.085),vec3(.87,.21,.062),outbound);
-      diffuseColor.rgb = mix(diffuseColor.rgb,dye,mask*pulse*activeRoute*.96);
-      float nap = texture2D(bumpMap,vBumpMapUv).r;
-      diffuseColor.rgb *= .29 + 1.15*nap;`
-      );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+       float yarnLight = .29 + 1.15 * texture2D(bumpMap,vBumpMapUv).r;
+       diffuseColor.rgb *= yarnLight;`
+    ).replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+       // Pale threads already catch the room light; carry more glow in the coloured wool.
+       float pale = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+       totalEmissiveRadiance *= yarnLight * (1. - .48 * clamp(pale, 0., 1.));`
+    );
   };
   const top = new T.PlaneGeometry(1, 1, 80, 48),
     pos = top.attributes.position,
@@ -509,17 +502,17 @@ export function makeOlivioRug(shared) {
       mesh.morphTargetInfluences[0] = amount;
     }
   };
-  let elapsed = 1.5,
+  let elapsed = 0,
     last;
   root.advance = (time, animate) => {
     if (animate && last !== undefined) elapsed += Math.min(0.1, Math.max(0, time - last) / 1000);
     last = time;
-    phase.value = animate ? (elapsed % 16) / 8 : 0.26;
+    wool.emissiveIntensity = .39 + (animate ? .17 * Math.sin(elapsed * tau / 6.8) : 0);
     return animate;
   };
   root.dispose = () => {
     chart.dispose();
-    pathMap.dispose();
+    logoLight.dispose();
     relief.dispose();
     wool.dispose();
     backing.dispose();
