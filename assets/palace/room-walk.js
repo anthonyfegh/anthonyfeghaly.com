@@ -2,13 +2,19 @@ import { oliCameraLock } from './oli-camera.js';
 import { greetingGate, patioArrival } from './garden-path.js';
 import { oliFilm } from './oli-film.js';
 
-// Starting partway along the existing path keeps earlier review pins and return visits valid.
-export function entryPosition(room) {
-  return room === 'patio' ? patioArrival : 0;
+// Saved views, review pins and film frames use positions on the original camera path.
+export function entryPosition(room, saved) {
+  const start = room === 'patio' ? patioArrival : 0;
+  return Number.isFinite(saved) ? Math.min(1, Math.max(start, saved)) : start;
 }
 
-// A native scroll surface gives the walk the same wheel, keyboard and touch
-// behaviour as a page. Its normalized offset is also the still-mode film time.
+export function positionAtScroll(room, track) {
+  const start = entryPosition(room);
+  const fraction = Math.min(1, Math.max(0, track.scrollTop / Math.max(1, track.scrollHeight - track.clientHeight)));
+  return start + fraction * (1 - start);
+}
+
+// Native scroll zero always corresponds to the first reachable camera position.
 export function roomWalk(root, move, showFrame, playLive, stopLive) {
   const track = document.createElement('div'),
     hint = document.createElement('p');
@@ -49,7 +55,8 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
     catch { /* The in-memory flag covers this page when storage is disabled. */ }
   }
   function placeTrack() {
-    track.scrollTop = position * range();
+    const start = entryPosition(room);
+    track.scrollTop = Math.round((position - start) / (1 - start) * range());
     placedTop = track.scrollTop;
   }
   function unlock() {
@@ -120,7 +127,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
         placeTrack();
         return;
       }
-      const next = Math.min(1, Math.max(0, track.scrollTop / range()));
+      const next = positionAtScroll(room, track);
       const crossing = room === 'patio' && position < greetingGate && next >= greetingGate;
       const play = crossing && !hasSeenOli() && !motion.matches && !document.hidden &&
         !document.querySelector('dialog[open], .mode-curtain');
@@ -169,7 +176,8 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
       room = key;
       const place = key === 'patio' ? 'along the garden path' : 'through the entrance hall';
       track.setAttribute('aria-label', 'Walk ' + place + '. Scroll down to move forward or up to retrace your steps.');
-      position = Math.min(1, Math.max(0, Number.isFinite(value) ? value : entryPosition(room)));
+      position = entryPosition(room, value);
+      track.style.setProperty('--walk-span', 1 - entryPosition(room));
       track.hidden = false;
       placeTrack();
       hint.hidden = Math.abs(position - entryPosition(room)) > .008;

@@ -2,6 +2,7 @@
 import { Group, PerspectiveCamera, Raycaster, Vector2 } from '../assets/palace/vendor/three.module.min.js';
 import { aimGardenCamera, gardenPose } from '../assets/palace/garden-path.js';
 import { walkPose } from '../assets/palace/interior.js';
+import { positionAtScroll } from '../assets/palace/room-walk.js';
 import styles from './preview-location.css';
 
 let readLiveView;
@@ -133,7 +134,7 @@ root.addEventListener('contextmenu', async event => {
   if (!live) view = await filmedView(room, root.querySelector('.walk-film'), uv, bounds);
   if (token !== sequence) return;
   const hit = view && surfaceAt(view, uv);
-  const walk = view?.walk ?? track.scrollTop / Math.max(1, track.scrollHeight - track.clientHeight);
+  const walk = view?.walk ?? positionAtScroll(room, track);
   const screen = number(x * 100, 2) + '%, ' + number(y * 100, 2) + '%';
   const xyz = hit?.point.toArray().map(value => number(value));
   const fields = ['Palace pin', 'room=' + room];

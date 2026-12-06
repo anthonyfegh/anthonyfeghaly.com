@@ -187,7 +187,7 @@ function showView(key, instant = false, position) {
     poster = frame.toDataURL('image/jpeg');
   }
   walk.hide();
-  arrivalPosition = Number.isFinite(position) ? position : entryPosition(key);
+  arrivalPosition = entryPosition(key, position);
   closeDialogs();
   stopPassageFilm();
   if (filmEntry) playStillPassage(poster);
