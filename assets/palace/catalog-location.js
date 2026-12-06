@@ -65,7 +65,7 @@ function capturePrints(frame) {
 // A separate document keeps each catalog page's styles, artwork and controls intact.
 export function catalogReader(host, navigate, select, immersive) {
   let frame, route, lastFavorite;
-  function show(path, y) {
+  function show(path, y, waitForLoad = false) {
     host.hidden = false;
     if (route === path && frame?.contentDocument?.readyState === 'complete') {
       if (y != null) frame.contentWindow.scrollTo(0, y);
@@ -112,12 +112,17 @@ export function catalogReader(host, navigate, select, immersive) {
       if (y != null) next.contentWindow.scrollTo(0, y);
       else if (anchor && page !== skills) doc.getElementById(anchor)?.scrollIntoView();
     }, { once: true });
+    const loaded = waitForLoad && new Promise(resolve => {
+      next.addEventListener('load', resolve, { once: true });
+      next.addEventListener('error', resolve, { once: true });
+    });
     const offline = document.getElementById('offline-' + key);
     if (offline) next.srcdoc = offline.content.textContent;
     else next.src = path;
     lastFavorite = null;
     frame = next;
     host.replaceChildren(next);
+    return loaded;
   }
   function position() {
     const win = frame?.contentWindow, doc = frame?.contentDocument;

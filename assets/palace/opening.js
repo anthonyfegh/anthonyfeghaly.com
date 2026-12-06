@@ -1,3 +1,5 @@
+import { saveChoice } from './visit.js';
+
 // The opening belongs to a fresh landing, independently of the outdoor renderer.
 export function playOpening(root, paint, motion, choose) {
   const room = root.querySelector('.choice-room');
@@ -72,11 +74,47 @@ export function playOpening(root, paint, motion, choose) {
   }
   function select(event) {
     if (root.dataset.phase !== 'choice') return;
-    highlight(event.currentTarget);
-    phase('choice-out');
+    const button = event.currentTarget;
+    const mode = button.dataset.pill;
+    saveChoice(mode);
+    highlight(button);
     room.inert = true;
-    const mode = event.currentTarget.dataset.pill;
-    timer = setTimeout(() => choose(mode), motion.matches ? 0 : 240);
+    if (motion.matches) {
+      choose(mode);
+      return;
+    }
+    phase('taking');
+    const sprite = document.createElement('i');
+    sprite.className = 'taken-pill';
+    sprite.setAttribute('aria-hidden', 'true');
+    room.append(sprite);
+    let elapsed = 0,
+      previous;
+    function advance(now) {
+      // Cap long frames so the center pose is painted before the fade starts.
+      if (previous !== undefined) elapsed += Math.min(60, now - previous);
+      previous = now;
+      const progress = Math.min(1, elapsed / 780);
+      const t = progress * progress * (3 - 2 * progress);
+      renderRoom?.lift(mode, t);
+      if (!stage.querySelector('canvas')) {
+        const area = room.getBoundingClientRect(),
+          hit = button.getBoundingClientRect();
+        const x = hit.x + hit.width / 2 - area.x;
+        const y = hit.y + hit.height * 0.4 - area.y - area.height * 0.017;
+        sprite.style.left = x + (area.width / 2 - x) * t + 'px';
+        sprite.style.top = y + (area.height / 2 - y) * t - Math.sin(Math.PI * t) * area.height * 0.055 + 'px';
+        sprite.style.width = hit.width * 0.39 * (1 + 0.68 * t) + 'px';
+        sprite.style.transform =
+          'translate(-50%, -50%) rotate(' + (mode === 'immersive' ? 1 : -1) * 8 * t + 'deg)';
+      }
+      if (elapsed < 905 && !motion.matches) frame = requestAnimationFrame(advance);
+      else {
+        phase('choice-out');
+        timer = setTimeout(() => choose(mode), motion.matches ? 0 : 410);
+      }
+    }
+    frame = requestAnimationFrame(advance);
   }
   for (const button of controls) button.addEventListener('click', select, options);
   skip.addEventListener('click', wake, options);
@@ -106,7 +144,7 @@ export function playOpening(root, paint, motion, choose) {
   // The photographed room is also the first frame while the GPU warms up.
   import('./interrogation.js')
     .then(({ interrogationRoom }) => {
-      if (disposed) return;
+      if (disposed || ['taking', 'choice-out'].includes(root.dataset.phase)) return;
       renderRoom = interrogationRoom(root, stage, controls, motion, events.signal);
       if (root.dataset.phase === 'choice') {
         renderRoom?.setHighlight(room.dataset.litPill);
@@ -121,6 +159,7 @@ export function playOpening(root, paint, motion, choose) {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       renderRoom?.dispose();
+      room.querySelector('.taken-pill')?.remove();
       room.inert = true;
       room.hidden = true;
       skip.hidden = true;

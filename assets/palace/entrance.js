@@ -2,6 +2,7 @@ import { address, catalogAlias, catalogFor, catalogReader, currentPath, isCatalo
 import { cancelTransition, changeExperience } from './mode-transition.js';
 import { stillGardenTargets } from './garden-path.js';
 import { entryPosition, roomWalk } from './room-walk.js';
+import { enableReloadDetection, listenForHardRefresh, replayRequested, savedChoice } from './visit.js';
 import { playOpening } from './opening.js';
 
 const root = document.querySelector('#palace'),
@@ -79,6 +80,7 @@ function paint(tick) {
 let world = null,
   loading = false,
   seen = false,
+  booting = true,
   opening = null,
   active = 'patio';
 const roomMarks = root.querySelector('.room-marks');
@@ -252,7 +254,7 @@ function goCatalog(path, fromPage = false, y) {
   history.pushState({ palaceWalk: previous.palaceWalk, walkRoom, walkItem, catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
   syncLocation();
 }
-function syncLocation() {
+function syncLocation(fromPill = false) {
   const fromOpening = Boolean(opening);
   opening?.dispose();
   opening = null;
@@ -279,7 +281,7 @@ function syncLocation() {
       readerHost.hidden = !page;
       window.dispatchEvent(new CustomEvent('palace:project', { detail: { id: article, y: state.catalogY } }));
       if (!page) reader.unload();
-      if (page) reader.show(path, state.catalogY);
+      if (page) return reader.show(path, state.catalogY, fromPill);
       else if (!article) {
         const anchor = document.getElementById(path.split('#')[1]);
         if (state.catalogY != null) scrollTo(0, state.catalogY);
@@ -299,18 +301,22 @@ function syncLocation() {
     }
   }
   function settle() {
-    if (isCatalog()) return;
+    if (isCatalog()) {
+      if (fromPill) readerHost.querySelector('iframe')?.focus({ preventScroll: true });
+      return;
+    }
     reader.unload();
     document.documentElement.removeAttribute('data-catalog-reader');
     window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
-    if (changed && !document.querySelector('dialog[open]')) {
+    if ((changed || fromPill) && !document.querySelector('dialog[open]')) {
       if (walk.active) walk.focus();
       else modeSwitch.focus({ preventScroll: true });
     }
     world?.setVisible(!document.hidden);
     restoreItem();
   }
-  if (changed) changeExperience(wantsCatalog, snapshot, apply, fromOpening || motion.matches || document.hidden, settle);
+  if (fromPill || changed) changeExperience(wantsCatalog, snapshot, apply,
+    motion.matches || document.hidden || (fromOpening && !fromPill), settle, fromPill);
   else { apply(); settle(); }
 }
 function toggleMode(explicitItem) {
@@ -343,7 +349,9 @@ document.addEventListener('click', event => {
   if (link === modeSwitch) toggleMode();
   else goCatalog(link.dataset.sitePath || link.getAttribute('href'), isCatalog());
 });
-window.addEventListener('popstate', syncLocation);
+window.addEventListener('popstate', () => {
+  if (location.hash !== '#replay-intro') syncLocation();
+});
 function confirmProfile(link) {
   leave.querySelector('h2').textContent = 'Leave for ' + link.dataset.social + '?';
   profile.href = link.href;
@@ -374,7 +382,7 @@ function enterFromTable(mode) {
     { palaceRoom: 'patio', palaceWalk: arrivalPosition };
   const state = path ? { walkRoom: 'patio', palaceWalk: arrivalPosition } : savedWalk;
   history.replaceState(state, '', address(path));
-  syncLocation();
+  syncLocation(true);
   visibility();
   if (!path) root.focus({ preventScroll: true });
 }
@@ -421,7 +429,7 @@ async function load() {
   }
 }
 function visibility() {
-  const on = !opening && !isCatalog() && seen && !document.hidden;
+  const on = !booting && !opening && !isCatalog() && seen && !document.hidden;
   world?.setVisible(on);
   if (on) load();
 }
@@ -448,10 +456,31 @@ new ResizeObserver(() => {
   prepareStill();
   if (root.classList.contains('still') && active === 'patio') placeStillTargets(stillPosition);
 }).observe(root);
-const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-if (isCatalog() || (history.state?.palaceRoom && !reloaded)) {
-  syncLocation();
-  finish();
-} else {
-  opening = playOpening(root, paint, motion, enterFromTable);
+async function startEntrance() {
+  const replay = await replayRequested();
+  enableReloadDetection();
+  const choice = history.state?.pillChoice || savedChoice();
+  if (replay) {
+    history.replaceState(null, '', address(null));
+    document.documentElement.dataset.experience = 'palace';
+    document.documentElement.classList.remove('direct');
+    window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
+  } else if (!currentPath() && !history.state?.palaceRoom && choice === 'catalog') {
+    history.replaceState({ walkRoom: 'patio' }, '', address(catalogFor('patio')));
+    document.documentElement.dataset.experience = 'catalog';
+  }
+  if (!replay && (currentPath() || history.state?.palaceRoom || choice)) {
+    syncLocation();
+  } else {
+    opening = playOpening(root, paint, motion, enterFromTable);
+  }
+  booting = false;
+  visibility();
 }
+readerHost.addEventListener('load', event => {
+  if (event.target.tagName === 'IFRAME') listenForHardRefresh(event.target.contentWindow);
+}, true);
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#replay-intro') location.reload();
+});
+startEntrance();

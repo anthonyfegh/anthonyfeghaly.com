@@ -219,7 +219,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
 
     // A trace of haze makes the direction of the off-camera source visible.
     const haze = new T.ShaderMaterial({
-      uniforms: { tint: { value: new T.Color(color) } },
+      uniforms: { tint: { value: new T.Color(color) }, density: { value: 1 } },
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
@@ -235,12 +235,13 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
         }`,
       fragmentShader: `
         uniform vec3 tint;
+        uniform float density;
         varying float rise;
         varying vec3 surface, eye;
         void main() {
           float core = pow(max(dot(normalize(surface), normalize(eye)), 0.), 1.9);
           float fade = smoothstep(0., .14, rise) * (1. - smoothstep(.44, .96, rise));
-          gl_FragColor = vec4(tint, .045 * core * fade);
+          gl_FragColor = vec4(tint, .045 * core * fade * density);
           #include <colorspace_fragment>
         }`
     });
@@ -313,6 +314,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
   let active = false,
     raf,
     highlighted,
+    lifting,
     needsDraw = true,
     lost = false;
   const ray = new T.Vector3();
@@ -354,13 +356,49 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     needsDraw = true;
     draw();
   }
+  const center = new T.Vector3(),
+    pillWorld = new T.Vector3();
+  function lift(mode, t) {
+    if (lost) return;
+    if (!lifting) {
+      const i = buttons.findIndex((button) => button.dataset.pill === mode);
+      const dose = doses[i];
+      lifting = {
+        ...dose,
+        side: i ? 1 : -1,
+        from: dose.capsule.position.clone(),
+        roll: dose.capsule.rotation.z
+      };
+      for (const other of doses) {
+        other.light.intensity = other === dose ? 18 : 0;
+        other.shaft.visible = other === dose;
+      }
+    }
+    const { capsule, tray, light, shaft, from, roll, side } = lifting;
+    // A point on the optical axis stays at the center on every aspect ratio.
+    center.set(0, 0, -1.11).applyMatrix4(camera.matrixWorld);
+    tray.worldToLocal(center);
+    capsule.position.lerpVectors(from, center, t);
+    capsule.position.y += 0.1 * Math.sin(Math.PI * t);
+    capsule.rotation.z = roll + side * (0.28 * Math.sin(Math.PI * t) + 0.13 * t);
+    capsule.getWorldPosition(pillWorld);
+    light.target.position.copy(pillWorld);
+    light.target.position.y -= from.y * tray.scale.y * (1 - t);
+    light.position.x = T.MathUtils.lerp(tray.position.x + side * 0.52, side * 0.12, t);
+    light.position.z = 0.67 + 1.15 * t;
+    const pool = T.MathUtils.lerp(0.49, 0.22, t) * tray.scale.x;
+    light.angle = Math.atan2(pool, light.position.distanceTo(light.target.position));
+    shaft.material.uniforms.density.value = Math.max(0, 1 - 4 * t);
+    renderer.shadowMap.needsUpdate = true;
+    draw();
+  }
   function draw() {
     if (lost || document.hidden) return;
     renderer.render(scene, camera);
     needsDraw = false;
   }
   function loop(now) {
-    if (!active || lost || document.hidden) return;
+    if (!active || lifting || lost || document.hidden) return;
     const t = now * 0.001;
     // A ballast briefly loses power, with long intervals of steady illumination.
     const beat = (t % 8.7) - 1.4;
@@ -421,6 +459,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
   resize();
   return {
     start,
+    lift,
     setHighlight(mode) {
       highlighted = mode;
       if (active && motion.matches) start();

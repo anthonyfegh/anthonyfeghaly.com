@@ -517,13 +517,13 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
     --poster: url('./interview-portrait.webp');
   }
 }
-/* Each strip contains the two-lit, red-only and blue-only renders. */
+/* Lit trays, either highlighted pill, then each highlighted tray with its pill lifted away. */
 .choice-room { --poster-index: 0; }
 .choice-room[data-lit-pill='immersive'] { --poster-index: 1; }
 .choice-room[data-lit-pill='catalog'] { --poster-index: 2; }
 .choice-set {
   background: #080c0f var(--poster) no-repeat;
-  background-size: calc(3 * var(--frame-width)) var(--frame-height);
+  background-size: calc(5 * var(--frame-width)) var(--frame-height);
   background-position: calc((100cqw - var(--frame-width)) / 2 - var(--poster-index) * var(--frame-width)) center;
 }
 .choice-set canvas { display: block; }
@@ -555,7 +555,15 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
   54% { clip-path: ellipse(71% 17% at 50% 50%); }
   100% { clip-path: ellipse(90% 85% at 50% 50%); filter: none; }
 }
-#palace[data-phase='choice-out'] .choice-room { opacity: 0; transition: opacity .22s ease-in; }
+#palace:is([data-phase='taking'], [data-phase='choice-out']) { background: black; }
+#palace:is([data-phase='taking'], [data-phase='choice-out']) .choice-room[data-lit-pill='immersive'] { --poster-index: 3; }
+#palace:is([data-phase='taking'], [data-phase='choice-out']) .choice-room[data-lit-pill='catalog'] { --poster-index: 4; }
+#palace:is([data-phase='taking'], [data-phase='choice-out']) #pill-question { opacity: 0; transition: opacity .2s ease-out; }
+.taken-pill { display: none; position: absolute; z-index: 1; pointer-events: none; background: center / contain no-repeat; }
+.choice-room:has(.choice-set:empty) .taken-pill { display: block; aspect-ratio: 2; }
+[data-lit-pill='immersive'] .taken-pill { background-image: url('./pill-red.webp'); }
+[data-lit-pill='catalog'] .taken-pill { background-image: url('./pill-blue.webp'); }
+#palace[data-phase='choice-out'] .choice-room { opacity: 0; transition: opacity .35s ease-in; }
 @media (prefers-reduced-motion: reduce) {
   #palace[data-phase='waking'] .choice-room { animation: none; }
 }

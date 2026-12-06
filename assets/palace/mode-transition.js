@@ -68,28 +68,32 @@ function smooth(x) {
   return x * x * (3 - 2 * x);
 }
 
-function eyelids(ctx, w, h) {
+function eyelids(ctx, w, h, fromBlack) {
   const page = document.documentElement;
   const room = document.querySelector('#palace');
   // Pin the real Catalog at the coordinates it occupied on the click. The
   // room can render above it without rearranging the wall or its canvases.
-  page.style.setProperty('--blink-top', -window.scrollY + 'px');
-  page.style.setProperty('--blink-width', page.clientWidth + 'px');
-  page.setAttribute('data-blink', '');
+  if (!fromBlack) {
+    page.style.setProperty('--blink-top', -window.scrollY + 'px');
+    page.style.setProperty('--blink-width', page.clientWidth + 'px');
+    page.setAttribute('data-blink', '');
+  }
   const panels = [room, document.querySelector('#catalog'), document.querySelector('#wall'), document.querySelector('#catalog-reader')].filter(el => !el.inert);
   for (const panel of panels) panel.inert = true;
 
   // This is a soft shadow in the visitor's peripheral vision. A small raster
   // scales smoothly and leaves the actual page detail at native resolution.
   const shadow = ctx.createImageData(w, h);
-  for (let i = 0; i < shadow.data.length; i += 4) {
-    shadow.data[i] = 27;
-    shadow.data[i + 1] = 23;
-    shadow.data[i + 2] = 22;
+  if (!fromBlack) {
+    for (let i = 0; i < shadow.data.length; i += 4) {
+      shadow.data[i] = 27;
+      shadow.data[i + 1] = 23;
+      shadow.data[i + 2] = 22;
+    }
   }
   function draw(t) {
-    const opening = Math.max(0, (t - 0.24) / 0.76);
-    const aperture = t < 0.24 ? 1 - smooth(t / 0.24) : smooth(opening / 0.89);
+    const opening = fromBlack ? t : Math.max(0, (t - 0.24) / 0.76);
+    const aperture = !fromBlack && t < 0.24 ? 1 - smooth(t / 0.24) : smooth(opening / 0.89);
     const feather = 0.055 + 0.035 * aperture;
     for (let x = 0; x < w; x++) {
       const across = (2 * x + 1) / w - 1;
@@ -100,12 +104,19 @@ function eyelids(ctx, w, h) {
       const lower = seam + (0.012 + 0.73 * aperture) * curve;
       for (let y = 0, i = 4 * x + 3; y < h; y++, i += 4 * w) {
         const v = (y + 0.5) / h;
+        if (fromBlack) {
+          const slit = smooth((v - (seam - .88 * aperture * curve)) / feather) *
+            smooth(((seam + .76 * aperture * curve) - v) / feather);
+          shadow.data[i] = 255 * (1 - slit);
+          continue;
+        }
         const top = smooth(0.5 + (upper - v) / feather) * (0.64 - 0.17 * v);
         const bottom = smooth(0.5 + (v - lower) / feather) * (0.33 + 0.25 * v);
         shadow.data[i] = 255 * (top + bottom);
       }
     }
     ctx.putImageData(shadow, 0, 0);
+    if (fromBlack) return;
     room.style.setProperty('--room-opacity', smooth(opening / 0.66));
     room.style.setProperty('--room-aperture', (1 + 117 * (opening ? aperture : 0)) + '%');
     const blur = t < 0.24 ? 1 - aperture : 1 - smooth(opening / 0.87);
@@ -127,7 +138,7 @@ export function cancelTransition() {
   stopCurtain?.();
 }
 
-export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, finished = () => {}) {
+export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, finished = () => {}, fromBlack = false) {
   cancelTransition();
   function instant() { navigate(); finished(); }
   if (reducedMotion) return instant();
@@ -142,10 +153,12 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, f
   let draw, release;
   if (toCatalog) {
     const source = surface(w, h);
-    if (!snapshot(source.getContext('2d'), w, h)) return instant();
+    const ink = source.getContext('2d');
+    if (fromBlack) ink.fillRect(0, 0, w, h);
+    else if (!snapshot(ink, w, h)) return instant();
     draw = dissolve(ctx, source);
   } else {
-    ({ draw, release } = eyelids(ctx, w, h));
+    ({ draw, release } = eyelids(ctx, w, h, fromBlack));
   }
   draw(0);
   document.body.append(curtain);
@@ -157,7 +170,7 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, f
     stopCurtain = null;
     finished();
   };
-  navigate();
+  const destination = navigate();
   const duration = toCatalog ? 940 : 820;
   let previous, elapsed = 0;
   function paint(now) {
@@ -170,5 +183,9 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, f
     draw(t);
     frame = requestAnimationFrame(paint);
   }
-  frame = requestAnimationFrame(paint);
+  // Keep the black frame over the first catalog document until it has loaded.
+  if (fromBlack && destination) destination.then(() => {
+    if (curtain.isConnected) frame = requestAnimationFrame(paint);
+  });
+  else frame = requestAnimationFrame(paint);
 }

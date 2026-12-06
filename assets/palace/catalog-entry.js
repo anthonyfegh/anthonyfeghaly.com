@@ -3,7 +3,12 @@
   if (self === top) {
     if (/^https?:$/.test(location.protocol)) {
       const page = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
-      location.replace('/#entry=' + encodeURIComponent(page + location.hash));
+      const destination = '/#entry=' + encodeURIComponent(page + location.hash);
+      if (performance.getEntriesByType('navigation')[0]?.type === 'reload' || location.hash === '#replay-intro') {
+        import('/assets/palace/visit.js').then(async ({ replayRequested }) => {
+          location.replace(await replayRequested() ? '/#replay-intro' : destination);
+        }).catch(() => location.replace(destination));
+      } else location.replace(destination);
     }
     return;
   }
