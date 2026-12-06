@@ -129,8 +129,9 @@ The outdoor route and item positions live in `assets/palace/garden-path.js`. The
 projected onto their models and can also be activated by touch or keyboard.
 
 At the end of the garden walk (`walk=1`), the camera faces straight ahead along
-the runner. The blue pill's dissolve reveals the Index as the camera moves, and
-the Index is fully visible about 3.9 metres before the lowest step. Reversing
+the runner. The blue pill's dissolve starts as the camera crosses the ground pin
+at `(0.007, 0.188, 5.270)`. The Index is fully visible at the second pin,
+`(0.018, 0.185, 3.933)`. Reversing
 the scroll restores the same flecks. The live scene and both filmed crops use the same camera path. Wheel, touch
 and keyboard use the same scroll surface through the menu. Scrolling up brings the patio back and then
 retraces the garden path. The door is part of the scenery.

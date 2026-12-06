@@ -1,10 +1,11 @@
 import { catalogDissolve } from './mode-transition.js';
+import { patioDissolveProgress } from './garden-path.js';
 import { listenForHardRefresh } from './visit.js';
 import { catalogFor, loadCatalogFrame } from './catalog-location.js';
 
 // The page is part of the walk's scrollable content. Keeping its frame the height
 // of the printed index leaves one native scrollbar for the garden and every row.
-export function walkIndex(track, spacer, navigate, reached, approach, snapshot) {
+export function walkIndex(track, spacer, navigate, reached, approach, snapshot, filmedApproach) {
   const root = track.parentElement;
   const sheet = document.createElement('section');
   sheet.className = 'walk-index';
@@ -33,11 +34,10 @@ export function walkIndex(track, spacer, navigate, reached, approach, snapshot) 
     effect = lastPaint = null;
   }
 
-  function paintReveal(next, decodedFrame) {
-    const t = Math.max(0, Math.min(1, (next - .62) / .38));
+  function paintReveal(t, decodedFrame) {
     // Keep the random pattern through arrival so reversing a swipe
     // restores exactly the pixels that just disappeared.
-    if (next < .60 || calm.matches) releaseEffect();
+    if (!progress || calm.matches) releaseEffect();
     if (t > 0 && t < 1 && !calm.matches && contentSize && (lastPaint !== t || decodedFrame)) {
       if (!effect) {
         effect = catalogDissolve(lastWidth, lastHeight, snapshot);
@@ -52,7 +52,7 @@ export function walkIndex(track, spacer, navigate, reached, approach, snapshot) 
         effect.refresh();
       }
       if (effect) {
-        effect.draw(t);
+        effect.scrub(t);
         lastPaint = t;
       }
     }
@@ -110,16 +110,22 @@ export function walkIndex(track, spacer, navigate, reached, approach, snapshot) 
     lastSpan = travel;
     lastDistance = distance;
     if (distance > -height) load();
-    const arrived = distance >= travel - 1;
-    const next = arrived ? 1 : Math.max(0, distance / travel);
+    const endOfScroll = distance >= travel - 1;
+    const next = endOfScroll ? 1 : Math.max(0, distance / travel);
+    const steps = next * next * (3 - 2 * next);
     if (next !== progress || (resized && next > 0)) {
       progress = next;
-      approach(next * next * (3 - 2 * next));
+      approach(steps);
       root.toggleAttribute('data-index-reveal', next > 0);
       track.querySelector('.room-marks').inert = next > 0;
     }
     if (resized) releaseEffect();
-    paintReveal(next, decodedFrame);
+    // A movie seek can trail the wheel. Between the pins the mask follows
+    // the frame actually displayed, just as it follows the live camera.
+    const holdIndex = atIndex && endOfScroll;
+    const shown = !next || holdIndex || calm.matches ? steps : (filmedApproach() ?? steps);
+    paintReveal(patioDissolveProgress(shown), decodedFrame);
+    const arrived = endOfScroll && shown === 1;
     if (arrived !== atIndex) {
       atIndex = arrived;
       sheet.inert = !arrived;

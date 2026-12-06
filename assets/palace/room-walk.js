@@ -36,7 +36,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
   }
   track.hidden = hint.hidden = true;
   root.append(track, hint);
-  let porch = 0;
+  let porch = 0, decodedApproach = null;
   const index = walkIndex(track, spacer, navigate, reached, value => {
     porch = value;
     movePorch(value);
@@ -46,7 +46,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
     if (root.classList.contains('still') && !film?.error &&
         (!film || film.hidden || film.seeking || film.readyState < 2 || filmFrame() < patioWalkLastFrame)) return false;
     return snapshot(ctx, w, h);
-  });
+  }, () => film?.error ? null : decodedApproach);
   const portrait = matchMedia('(max-aspect-ratio: 6/5)');
   let room, position = 0,
     film = null, greeting = null,
@@ -113,6 +113,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
   async function source() {
     if (!film) return;
     releaseSource();
+    decodedApproach = null;
     film.hidden = true;
     const url = room === 'patio'
       ? (portrait.matches ? '/assets/palace/footpath-portrait.mp4' : '/assets/palace/footpath.mp4')
@@ -182,6 +183,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
       film.remove();
       film = null;
     }
+    decodedApproach = null;
   }
   return {
     index,
@@ -220,10 +222,12 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
         // position the buttons for the frame that is actually on screen.
         film.onloadeddata = film.onseeked = () => {
           if (!film || film.seeking) return;
-          if (room === 'patio' && filmFrame() >= patioWalkLastFrame) {
+          if (room === 'patio') {
             // Present this frame before issuing another seek. A continuous
             // swipe can otherwise keep the dissolve waiting for the decoder.
-            film.hidden = false;
+            const walked = filmFrame() - patioWalkLastFrame;
+            decodedApproach = Math.max(0, walked) / Math.max(1, lastFrame() - patioWalkLastFrame);
+            if (walked >= 0) film.hidden = false;
             index.update(true);
           }
           seek();

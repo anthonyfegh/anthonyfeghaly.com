@@ -32,6 +32,7 @@ function dissolve(ctx, source) {
   const pixels = ink.createImageData(mask.width, mask.height);
   const starts = new Float32Array(mask.width * mask.height);
   const flecks = [];
+  let firstChange = Infinity, lastChange = 0;
   const origin = nextDissolveOrigin();
   const ox = origin.x * width, oy = origin.y * height;
   const radius = Math.hypot(Math.max(ox, width - ox), Math.max(oy, height - oy));
@@ -44,10 +45,15 @@ function dissolve(ctx, source) {
         + 0.025 * Math.sin(y / 4 + x / 15 + phaseY);
       // Let the front meander while keeping the first and last flecks on time.
       starts[i] = 0.07 + 0.65 * distance + 4 * distance * (1 - distance) * wave + Math.random() * 0.15;
-      if (Math.random() < 0.012) flecks.push({ px, py, time: starts[i], drift: 6 + Math.random() * 20 });
+      firstChange = Math.min(firstChange, starts[i]);
+      lastChange = Math.max(lastChange, starts[i] + .075);
+      if (Math.random() < 0.012) {
+        flecks.push({ px, py, time: starts[i], drift: 6 + Math.random() * 20 });
+        lastChange = Math.max(lastChange, starts[i] + .13);
+      }
     }
   }
-  return (t) => {
+  function draw(t) {
     for (let i = 0; i < starts.length; i++) {
       pixels.data[i * 4 + 3] = 255 * (1 - (t - starts[i]) / 0.075);
     }
@@ -65,7 +71,10 @@ function dissolve(ctx, source) {
       ctx.drawImage(source, px, py, cell, cell, px + drift * age, py - 1.5 * drift * age, cell, cell);
     }
     ctx.globalAlpha = 1;
-  };
+  }
+  // The timed pill includes a short hold. On the runner, map the first
+  // changing pixel and the last fleck to the two physical markers.
+  return { draw, scrub: progress => draw(firstChange + progress * (lastChange - firstChange)) };
 }
 
 // The pill advances this effect with time. The patio advances the same frame
@@ -77,7 +86,7 @@ export function catalogDissolve(width, height, snapshot) {
   const ink = source.getContext('2d');
   const refresh = () => snapshot(ink, source.width, source.height);
   if (!ctx || !ink || !refresh()) return null;
-  return { canvas, draw: dissolve(ctx, source), refresh };
+  return { canvas, ...dissolve(ctx, source), refresh };
 }
 
 function smooth(x) {

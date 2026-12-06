@@ -24,8 +24,15 @@ export const greetingGate = .82;
 export const patioArrival = .32;
 // The film reaches the patio on frame 200, then travels along the runner.
 export const patioWalkLastFrame = 200;
-// The front edge of the lowest step is at z=3.445.
-const catalogStopZ = 7.35;
+// Ground picks on the Olivio runner. Each is also an exact frame in both
+// porch films (128 and 160 frames after the patio arrival).
+const firstPin = new T.Vector3(.007, .188, 5.270);
+const lastPin = new T.Vector3(.018, .185, 3.933);
+const firstPinAt = .8;
+const walkingEyeHeight = 1.62;
+export function patioDissolveProgress(approach) {
+  return T.MathUtils.clamp((approach - firstPinAt) / (1 - firstPinAt), 0, 1);
+}
 export const porchBulb = [-.88, 2.35, 2.663];
 export function gardenPose(t, aspect, approach = 0) {
   const eye = route.getPointAt(t);
@@ -55,7 +62,16 @@ export function gardenPose(t, aspect, approach = 0) {
   const level = T.MathUtils.smootherstep(t, greetingGate, 1);
   at.x = T.MathUtils.lerp(at.x, eye.x, level);
   at.y = T.MathUtils.lerp(at.y, eye.y, level);
-  eye.z = T.MathUtils.lerp(eye.z, catalogStopZ, approach);
+  if (approach > 0) {
+    // Interpolate on the ground, then put the level camera at eye height.
+    // The two pins are fixed in the world even when the entry framing varies.
+    eye.y -= walkingEyeHeight;
+    eye.lerp(firstPin, Math.min(1, approach / firstPinAt));
+    eye.lerp(lastPin, patioDissolveProgress(approach));
+    eye.y += walkingEyeHeight;
+    at.x = eye.x;
+    at.y = eye.y;
+  }
   at.z = eye.z - 6.1;
   return { eye, at, fov, offsetX: (0.035 + 0.115 * narrow) * terrace * (1 - level), offsetY: 0 };
 }
