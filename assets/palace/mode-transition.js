@@ -75,8 +75,9 @@ export function catalogDissolve(width, height, snapshot) {
   const ctx = canvas.getContext('2d');
   const source = surface(canvas.width, canvas.height);
   const ink = source.getContext('2d');
-  if (!ctx || !ink || !snapshot(ink, source.width, source.height)) return null;
-  return { canvas, draw: dissolve(ctx, source) };
+  const refresh = () => snapshot(ink, source.width, source.height);
+  if (!ctx || !ink || !refresh()) return null;
+  return { canvas, draw: dissolve(ctx, source), refresh };
 }
 
 function smooth(x) {

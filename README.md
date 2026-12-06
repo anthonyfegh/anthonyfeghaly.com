@@ -128,9 +128,10 @@ The front door uses the same hinged planks and working brass lever as the courty
 The outdoor route and item positions live in `assets/palace/garden-path.js`. The object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
-At the end of the garden walk (`walk=1`), continued scrolling carries the camera
-along the runner to the pinned flagstone, short of the steps. At the flagstone the camera settles. Continued scrolling scrubs the blue pill's
-patio-to-Catalog dissolve over the real Index. Reversing the scroll restores the same flecks. The live scene and both filmed crops use the same camera path. Wheel, touch
+At the end of the garden walk (`walk=1`), the camera faces straight ahead along
+the runner. The blue pill's dissolve reveals the Index as the camera moves, and
+the Index is fully visible about 3.9 metres before the lowest step. Reversing
+the scroll restores the same flecks. The live scene and both filmed crops use the same camera path. Wheel, touch
 and keyboard use the same scroll surface through the menu. Scrolling up brings the patio back and then
 retraces the garden path. The door is part of the scenery.
 The Bedroom route opens on an unfurnished vestibule with a recessed plaster niche.

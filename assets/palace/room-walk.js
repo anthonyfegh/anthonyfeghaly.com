@@ -42,10 +42,9 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
     movePorch(value);
     seek();
   }, (ctx, w, h) => {
-    // A fast swipe can outrun the decoder. Capture the porch only after it
-    // reaches the last frame, including when restoring mid-dissolve on load.
+    // On a restored walk or a fast swipe, wait for an actual patio frame.
     if (root.classList.contains('still') && !film?.error &&
-        (!film || film.hidden || film.seeking || film.readyState < 2 || filmFrame() !== lastFrame())) return false;
+        (!film || film.hidden || film.seeking || film.readyState < 2 || filmFrame() < patioWalkLastFrame)) return false;
     return snapshot(ctx, w, h);
   });
   const portrait = matchMedia('(max-aspect-ratio: 6/5)');
@@ -221,12 +220,17 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
         // position the buttons for the frame that is actually on screen.
         film.onloadeddata = film.onseeked = () => {
           if (!film || film.seeking) return;
+          if (room === 'patio' && filmFrame() >= patioWalkLastFrame) {
+            // Present this frame before issuing another seek. A continuous
+            // swipe can otherwise keep the dissolve waiting for the decoder.
+            film.hidden = false;
+            index.update(true);
+          }
           seek();
           if (film.seeking) return;
           film.hidden = false;
           if (room === 'patio') {
             showFrame(Math.min(1, filmFrame() / patioWalkLastFrame));
-            index.update();
           }
         };
         film.hidden = true;

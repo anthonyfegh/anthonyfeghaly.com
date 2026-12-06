@@ -20,10 +20,6 @@ export function walkIndex(track, spacer, navigate, reached, approach, snapshot) 
   track.append(spread);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const span = () => track.clientHeight + approachSpace.offsetHeight;
-  const smooth = (start, end, value) => {
-    const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
-    return t * t * (3 - 2 * t);
-  };
   function scrollToOffset(offset) {
     track.scrollTop = spacer.offsetHeight + Math.min(1, offset) * span() + Math.max(0, offset - 1) * track.clientHeight;
   }
@@ -37,27 +33,31 @@ export function walkIndex(track, spacer, navigate, reached, approach, snapshot) 
     effect = lastPaint = null;
   }
 
-  function paintReveal(next) {
+  function paintReveal(next, decodedFrame) {
     const t = Math.max(0, Math.min(1, (next - .62) / .38));
-    // Keep the frame and random pattern through arrival so reversing a swipe
+    // Keep the random pattern through arrival so reversing a swipe
     // restores exactly the pixels that just disappeared.
     if (next < .60 || calm.matches) releaseEffect();
-    if (t > 0 && t < 1 && !calm.matches && contentSize && !effect) {
-      effect = catalogDissolve(lastWidth, lastHeight, snapshot);
-      if (effect) {
-        effect.canvas.className = 'walk-dissolve';
-        effect.canvas.setAttribute('aria-hidden', 'true');
-        root.append(effect.canvas);
+    if (t > 0 && t < 1 && !calm.matches && contentSize && (lastPaint !== t || decodedFrame)) {
+      if (!effect) {
+        effect = catalogDissolve(lastWidth, lastHeight, snapshot);
+        if (effect) {
+          effect.canvas.className = 'walk-dissolve';
+          effect.canvas.setAttribute('aria-hidden', 'true');
+          root.append(effect.canvas);
+        }
+      } else {
+        // The image underneath the flecks advances along the runner. While a
+        // movie seek is pending, refresh leaves the last decoded image in place.
+        effect.refresh();
       }
-    }
-    const painting = !!effect && t > 0 && t < 1;
-    if (effect) {
-      if (painting && t !== lastPaint) {
+      if (effect) {
         effect.draw(t);
         lastPaint = t;
       }
-      effect.canvas.hidden = !painting;
     }
+    const painting = !!effect && t > 0 && t < 1;
+    if (effect) effect.canvas.hidden = !painting;
     // On a restored Index the walk film may still be seeking. Keep the page
     // in place on the first backward swipe until the porch frame is available.
     const waitingOnPorch = t > 0 && !effect && !calm.matches && sheet.hasAttribute('data-visible');
@@ -93,7 +93,7 @@ export function walkIndex(track, spacer, navigate, reached, approach, snapshot) 
     sheet.append(frame);
   }
 
-  function update() {
+  function update(decodedFrame = false) {
     if (sheet.hidden || track.hidden) return;
     const height = track.clientHeight, cutoff = spacer.offsetHeight;
     if (!height) return;
@@ -114,12 +114,12 @@ export function walkIndex(track, spacer, navigate, reached, approach, snapshot) 
     const next = arrived ? 1 : Math.max(0, distance / travel);
     if (next !== progress || (resized && next > 0)) {
       progress = next;
-      approach(smooth(0, .60, next));
+      approach(next * next * (3 - 2 * next));
       root.toggleAttribute('data-index-reveal', next > 0);
       track.querySelector('.room-marks').inert = next > 0;
     }
     if (resized) releaseEffect();
-    paintReveal(next);
+    paintReveal(next, decodedFrame);
     if (arrived !== atIndex) {
       atIndex = arrived;
       sheet.inert = !arrived;

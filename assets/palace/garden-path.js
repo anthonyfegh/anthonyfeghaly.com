@@ -22,9 +22,10 @@ export const exhibits = {
 };
 export const greetingGate = .82;
 export const patioArrival = .32;
-// The original garden film ends on frame 200. Its following frames carry the
-// viewer across the runner to the pinned flagstone, short of the front steps.
+// The film reaches the patio on frame 200, then travels along the runner.
 export const patioWalkLastFrame = 200;
+// The front edge of the lowest step is at z=3.445.
+const catalogStopZ = 7.35;
 export const porchBulb = [-.88, 2.35, 2.663];
 export function gardenPose(t, aspect, approach = 0) {
   const eye = route.getPointAt(t);
@@ -49,18 +50,14 @@ export function gardenPose(t, aspect, approach = 0) {
   const entryFov = Math.max(pathFov, T.MathUtils.radToDeg(2 * Math.atan(.52 / aspect)));
   const entry = 1 - T.MathUtils.smootherstep(Math.abs(t - patioArrival), 0, .13);
   const fov = T.MathUtils.lerp(pathFov, terraceFov, terrace) + (openingFov - pathFov) * roadside + (entryFov - pathFov) * entry;
-  if (approach > 0) {
-    // Stay on the runner. Raise the sightline from the rug to the lamp as the
-    // windows, jamb and chair separate in parallax on the last few steps.
-    eye.x = T.MathUtils.lerp(eye.x, .015, approach);
-    eye.z = T.MathUtils.lerp(eye.z, 3.915, approach);
-    eye.y += .045 * approach;
-    const turn = T.MathUtils.smoothstep(approach, .08, .96);
-    at.x = T.MathUtils.lerp(at.x, -.58, turn);
-    at.y = T.MathUtils.lerp(at.y, 1.99, turn);
-    at.z = T.MathUtils.lerp(eye.z - 6.1, 2.41, turn);
-  }
-  return { eye, at, fov, offsetX: (0.035 + 0.115 * narrow) * terrace * (1 - approach), offsetY: 0 };
+  // Settle onto the centreline after Oli. Along the runner both the eye and
+  // its target travel the same distance, keeping the doorway straight ahead.
+  const level = T.MathUtils.smootherstep(t, greetingGate, 1);
+  at.x = T.MathUtils.lerp(at.x, eye.x, level);
+  at.y = T.MathUtils.lerp(at.y, eye.y, level);
+  eye.z = T.MathUtils.lerp(eye.z, catalogStopZ, approach);
+  at.z = eye.z - 6.1;
+  return { eye, at, fov, offsetX: (0.035 + 0.115 * narrow) * terrace * (1 - level), offsetY: 0 };
 }
 export function aimGardenCamera(camera, pose, width, height) {
   camera.aspect = width / height;
