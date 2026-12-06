@@ -236,7 +236,8 @@ function open(id, replace, now, by, syncOnly = false) {
     if (replace) history.replaceState(history.state, '', addr(id));
     else {
       history.replaceState({ ...history.state, catalogY: from ? tiles[from].tile.scrollTop : scrollY }, '');
-      history.pushState({ tile: id }, '', addr(id));
+      const { walkRoom, walkItem, palaceWalk, patioReturn } = history.state || {};
+      history.pushState({ tile: id, walkRoom, walkItem, palaceWalk, patioReturn }, '', addr(id));
     }
   }
   titled(id);

@@ -1,3 +1,4 @@
+import { courtRoomPose, isCourtRoom } from '../assets/palace/court-rooms.js';
 // Injected by tools/entrance.py into the standalone HTML only.
 import { Group, PerspectiveCamera, Raycaster, Vector2 } from '../assets/palace/vendor/three.module.min.js';
 import { aimGardenCamera, gardenPose, patioWalkLastFrame } from '../assets/palace/garden-path.js';
@@ -22,7 +23,7 @@ async function filmedView(room, film, uv, bounds) {
   const walk = room === 'patio' ? Math.min(1, frame / patioWalkLastFrame) : frame / last;
   const camera = new PerspectiveCamera(36, width / height, .045, 260);
   const porch = Math.max(0, frame - patioWalkLastFrame) / Math.max(1, last - patioWalkLastFrame);
-  const pose = room === 'patio' ? gardenPose(walk, width / height, porch) : walkPose(walk, width / height);
+  const pose = isCourtRoom(room) ? courtRoomPose(room, walk, width / height) : room === 'patio' ? gardenPose(walk, width / height, porch) : walkPose(walk, width / height);
   aimGardenCamera(camera, pose, width, height);
   // Undo the centered object-fit: cover crop before casting through the recorded frame.
   const scale = Math.max(bounds.width / width, bounds.height / height);
@@ -33,7 +34,7 @@ async function filmedView(room, film, uv, bounds) {
     const { exterior, interior, setting } = buildPalaceGeometry();
     filmGeometry = { patio: new Group().add(exterior, setting.group), bedroom: interior };
   }
-  return { scene: filmGeometry[room], camera, walk, frame };
+  return { scene: filmGeometry[isCourtRoom(room) ? 'patio' : room], camera, walk, frame };
 }
 
 function surfaceAt({ scene, camera }, uv) {

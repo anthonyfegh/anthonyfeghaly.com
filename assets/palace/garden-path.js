@@ -1,3 +1,4 @@
+import { courtMarks, courtRoomPose, isCourtRoom } from './court-rooms.js';
 import * as T from './vendor/three.module.min.js';
 
 const gardenLeg = [
@@ -86,10 +87,11 @@ export function aimGardenCamera(camera, pose, width, height) {
 }
 const projected = new T.Vector3();
 // Both the live camera and the saved walk use the same accessible targets.
-export function gardenTargets(buttons, camera, width, height) {
+export function gardenTargets(buttons, camera, width, height, room = 'patio') {
   for (const link of buttons) {
     const id = link.dataset.object,
-      mark = exhibits[id];
+      mark = courtMarks[id] || exhibits[id];
+    if (!mark || (mark.room || 'patio') !== room) { link.hidden = true; continue; }
     let left = width,
       right = 0,
       top = height,
@@ -131,11 +133,12 @@ export function gardenTargets(buttons, camera, width, height) {
 
 export function stillGardenTargets(marks, buttons) {
   const camera = new T.PerspectiveCamera(51, 1, 0.05, 180);
-  return (position) => {
+  return (position, room = 'patio') => {
     const width = marks.clientWidth,
       height = marks.clientHeight;
     if (!width || !height) return;
-    aimGardenCamera(camera, gardenPose(position, width / height), width, height);
-    gardenTargets(buttons, camera, width, height);
+    const pose = isCourtRoom(room) ? courtRoomPose(room, position, width / height) : gardenPose(position, width / height);
+    aimGardenCamera(camera, pose, width, height);
+    gardenTargets(buttons, camera, width, height, room);
   };
 }

@@ -1,3 +1,4 @@
+import { courtRoomPose, isCourtRoom } from './court-rooms.js';
 import * as T from './vendor/three.module.min.js';
 import { itemHover } from './item-hover.js';
 import { itemInspection } from './item-inspect.js';
@@ -269,7 +270,7 @@ export function createWorld(host, targets) {
     view = 'patio',
     width = 1,
     height = 1;
-  let pose, greeting = null;
+  let pose, greeting = null, approachFlight = null;
   let visible = false,
     frame = 0;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -291,6 +292,7 @@ export function createWorld(host, targets) {
   import.meta.palaceReview?.(() => visible && !root.hasAttribute('data-index-reveal') && !greeting && !inspection.active
     ? { scene, camera, walk: walked } : null);
   function stop(key) {
+    if (isCourtRoom(key)) return courtRoomPose(key, walked, width / height);
     if (key === 'bedroom') return walkPose(walked, width / height);
     return gardenPose(approachPosition, width / height, porchApproach);
   }
@@ -391,6 +393,16 @@ export function createWorld(host, targets) {
       if (view === 'patio') approachPosition = walked;
       pose = stop(view);
     }
+    if (approachFlight) {
+      const { from, start } = approachFlight;
+      const t = calm.matches ? 1 : T.MathUtils.smootherstep(time - start, 0, 690);
+      pose = stop(view);
+      pose.eye.lerp(from.eye, 1 - t);
+      pose.at.lerp(from.at, 1 - t);
+      pose.fov = mix(from.fov, pose.fov, t);
+      pose.offsetX = mix(from.offsetX, pose.offsetX, t);
+      if (t === 1) approachFlight = null;
+    }
     aim();
     if (greeting && walked === walkTarget) {
       if (!greeting.render(camera, time)) endGreeting();
@@ -409,7 +421,7 @@ export function createWorld(host, targets) {
     renderer.render(scene, inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
-    if (greeting || mailFlight || flashing || inspection.moving || walked !== walkTarget) requestDraw();
+    if (approachFlight || greeting || mailFlight || flashing || inspection.moving || walked !== walkTarget) requestDraw();
     else if (progress === 1 && !calm.matches) tick = setTimeout(requestDraw, previousInside ? 360 : itemsMoving ? 24 : 65);
   }
   function requestDraw() {
@@ -459,8 +471,10 @@ export function createWorld(host, targets) {
     aim(); // A scroll-driven capture can happen before the next render.
     requestDraw();
   }
-  function go(key, _instant = true, position = 0) {
-    if (key !== 'patio' && key !== 'bedroom') return;
+  function go(key, instant = true, position = 0) {
+    if (key !== 'patio' && key !== 'bedroom' && !isCourtRoom(key)) return;
+    approachFlight = !instant && !calm.matches && visible && view === 'patio' && isCourtRoom(key)
+      ? { from: pose, start: performance.now() } : null;
     if (key !== view || position < 1) porchApproach = 0;
     if (key === 'patio') approachPosition = clamp(position);
     endGreeting();
@@ -475,7 +489,7 @@ export function createWorld(host, targets) {
     requestDraw();
   }
   function placeLinks() {
-    if (view === 'patio' && !greeting) gardenTargets(targets,camera,width,height);
+    if (view !== 'bedroom' && !greeting && !approachFlight) gardenTargets(targets, camera, width, height, view);
   }
   function setVisible(on) {
     visible = on;

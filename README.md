@@ -135,6 +135,12 @@ at `(0.007, 0.188, 5.270)`. The Index is fully visible at the second pin,
 the scroll restores the same flecks. The live scene and both filmed crops use the same camera path. Wheel, touch
 and keyboard use the same scroll surface through the menu. Scrolling up brings the patio back and then
 retraces the garden path. The door is part of the scenery.
+Two open-front rooms share the patio. Select a doorway or its enamel sign to
+approach the vaulted Skills workshop on the left or the Projects print room on
+the right. Scroll into either room and select its rear door to open its Catalog
+counterpart. The patio control and Escape return to the garden. The room geometry
+and camera paths live in `assets/palace/court-rooms.js`.
+
 The Bedroom route opens on an unfurnished vestibule with a recessed plaster niche.
 A single walk bends through the offset arch into a barrel-vaulted hall and ends
 at the three moonlit windows. Its floor plan and eye-height path are in

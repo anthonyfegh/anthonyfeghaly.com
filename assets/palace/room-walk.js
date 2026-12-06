@@ -1,3 +1,4 @@
+import { courtRooms, isCourtRoom } from './court-rooms.js';
 import { oliCameraLock } from './oli-camera.js';
 import { greetingGate, patioArrival, patioWalkLastFrame } from './garden-path.js';
 import { walkIndex } from './walk-index.js';
@@ -115,9 +116,13 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
     releaseSource();
     decodedApproach = null;
     film.hidden = true;
-    const url = room === 'patio'
-      ? (portrait.matches ? '/assets/palace/footpath-portrait.mp4' : '/assets/palace/footpath.mp4')
-      : (portrait.matches ? '/assets/palace/walk-portrait.mp4' : '/assets/palace/walk.mp4');
+    const films = {
+      patio: ['/assets/palace/footpath.mp4', '/assets/palace/footpath-portrait.mp4'],
+      bedroom: ['/assets/palace/walk.mp4', '/assets/palace/walk-portrait.mp4'],
+      skills: ['/assets/palace/skills.mp4', '/assets/palace/skills-portrait.mp4'],
+      projects: ['/assets/palace/projects.mp4', '/assets/palace/projects-portrait.mp4']
+    };
+    const url = films[room][portrait.matches ? 1 : 0];
     if (url.startsWith('data:')) {
       film.src = url;
       return;
@@ -201,10 +206,10 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
     show(value, still, key, offset = 0) {
       if (guard.open) return;
       room = key;
-      const place = key === 'patio' ? 'along the garden path' : 'through the entrance hall';
+      const place = isCourtRoom(key) ? 'into ' + courtRooms[key].title : key === 'patio' ? 'along the garden path' : 'through the entrance hall';
       track.setAttribute('aria-label', 'Walk ' + place + '. Scroll down to move forward or up to retrace your steps.');
       position = entryPosition(room, value);
-      track.style.setProperty('--walk-span', 1 - entryPosition(room));
+      track.style.setProperty('--walk-span', isCourtRoom(key) ? .36 : 1 - entryPosition(room));
       track.hidden = false;
       if (key === 'patio') index.show(offset);
       else index.hide();
@@ -235,14 +240,12 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
           film.hidden = false;
           if (room === 'patio') {
             showFrame(Math.min(1, filmFrame() / patioWalkLastFrame));
-          }
+          } else if (isCourtRoom(room)) showFrame(filmFrame() / lastFrame());
         };
         film.hidden = true;
         track.before(film);
-        if (room === 'patio') {
-          if (!hasSeenOli()) greeting = oliFilm(track, portrait);
-          showFrame(entryPosition(room));
-        }
+        if (room === 'patio' && !hasSeenOli()) greeting = oliFilm(track, portrait);
+        if (room !== 'bedroom') showFrame(entryPosition(room));
         source();
       }
       seek();

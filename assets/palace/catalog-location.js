@@ -2,7 +2,7 @@
 const patio = '/catalog/', directory = patio + 'contents/', skills = patio + 'skills/';
 const wall = '/#catalog';
 const counterparts = { mailbox: patio + '#find', olivio: '/play/olivio/' };
-const roomCatalog = { patio, bedroom: directory };
+const roomCatalog = { patio, bedroom: directory, skills, projects: wall };
 export function catalogFor(room, item) {
   return counterparts[item] || roomCatalog[room];
 }
@@ -10,7 +10,10 @@ export function palaceFor(path) {
   for (const [item, story] of Object.entries(counterparts)) {
     if (path === story || path === patio + '#' + item) return { room: 'patio', item };
   }
-  return { room: path.split('#')[0] === patio ? 'patio' : 'bedroom', item: null };
+  const page = path.split('#')[0];
+  if (page === skills) return { room: 'skills', item: null };
+  if (path === wall || projectId(path)) return { room: 'projects', item: null };
+  return { room: page === patio ? 'patio' : 'bedroom', item: null };
 }
 export function isCatalogPage(path) { return path.startsWith(patio); }
 export function projectId(path) { return path.match(/^\/play\/([\w-]+)\/$/)?.[1]; }
