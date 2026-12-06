@@ -6,7 +6,7 @@ const root = document.querySelector('#palace'),
   stage = root.querySelector('.palace-stage');
 const namePlate = root.querySelector('#name');
 const modeSwitch = document.querySelector('#mode-switch');
-const modeLabel = modeSwitch.querySelector('.mode-label');
+const modeLabel = modeSwitch.querySelector('span');
 const sequence = root.querySelector('.sequence');
 const leave = root.querySelector('.leave-palace'),
   profile = leave.querySelector('.visit-profile');
@@ -95,7 +95,7 @@ const reader = catalogReader(readerHost, path => {
   if (isCatalog() && path !== currentPath() && isCatalogPage(currentPath() || '')) {
     history.replaceState({ ...history.state, catalogY: undefined }, '', address(path));
   }
-});
+}, () => toggleMode());
 let pendingItem = null;
 function restoreItem() {
   if (!pendingItem || isCatalog() || active !== 'patio' || document.querySelector('.mode-curtain')) return;
@@ -172,10 +172,19 @@ function rememberCatalog() {
   if (isCatalogPage(path)) return reader.position();
   return { path, y: document.querySelector('.tile.open')?.scrollTop ?? scrollY };
 }
+function inspectedItem() {
+  return world?.inspectedItem || (mailbag.open ? 'mailbox' : null);
+}
 function goCatalog(path, fromPage = false, y) {
   if (fromPage) {
     const current = rememberCatalog();
+    if (path === currentPath() && isCatalogPage(path)) {
+      reader.show(path, 0);
+      return;
+    }
     history.replaceState({ ...history.state, catalogY: current.y }, '', address(current.path));
+  } else if (!isCatalog()) {
+    history.replaceState({ ...history.state, palaceRoom: active, palaceItem: inspectedItem() }, '');
   }
   history.pushState({ catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
   syncLocation();
@@ -189,8 +198,9 @@ function syncLocation() {
   const state = history.state || {};
   function apply() {
     document.documentElement.dataset.experience = wantsCatalog ? 'catalog' : 'palace';
-    modeLabel.textContent = wantsCatalog ? 'Immersive' : 'Catalog';
     if (wantsCatalog) {
+      modeLabel.textContent = 'Immersive';
+      modeSwitch.href = address(null);
       skipped = true;
       pendingItem = null;
       closeDialogs();
@@ -217,12 +227,16 @@ function syncLocation() {
       world?.setVisible(!document.hidden);
       pendingItem = state.palaceItem;
     }
-    if (changed && !document.querySelector('dialog[open]')) modeSwitch.focus({ preventScroll: true });
+    if (changed && wantsCatalog && !isCatalogPage(path) && !document.body.classList.contains('lock')) {
+      modeSwitch.focus({ preventScroll: true });
+    }
   }
   function settle() {
     if (isCatalog()) return;
     reader.unload();
+    document.documentElement.removeAttribute('data-catalog-reader');
     window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
+    if (changed && !document.querySelector('dialog[open]')) modeSwitch.focus({ preventScroll: true });
     world?.setVisible(!document.hidden);
     restoreItem();
   }
@@ -238,10 +252,9 @@ function toggleMode(explicitItem) {
     history.pushState({ palaceRoom: room, palaceItem: item, catalog }, '', address(null));
     syncLocation();
   } else {
-    const item = explicitItem || world?.inspectedItem || null;
+    const item = explicitItem || inspectedItem();
     const saved = history.state?.catalog;
     const match = saved && palaceFor(saved.path);
-    history.replaceState({ ...history.state, palaceRoom: active, palaceItem: item }, '');
     if (match?.room === active && match.item === item) goCatalog(saved.path, false, saved.y);
     else goCatalog(catalogFor(active, item));
   }
@@ -249,13 +262,14 @@ function toggleMode(explicitItem) {
 // The project wall and its stories live in the shell. Their catalog links use
 // the same history and offline addresses as links inside the catalog reader.
 document.addEventListener('click', event => {
-  const link = event.target.closest('.catalog-masthead a, .wall-index');
-  if (!link || !isCatalog() || event.defaultPrevented || event.button || event.ctrlKey ||
+  const link = event.target.closest('.catalog-masthead a');
+  if (!link || event.defaultPrevented || event.button || event.ctrlKey ||
       event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  goCatalog(link.getAttribute('href'), true);
+  if (document.querySelector('.mode-curtain')) return;
+  if (link === modeSwitch) toggleMode();
+  else goCatalog(link.dataset.sitePath || link.getAttribute('href'), isCatalog());
 });
-modeSwitch.onclick = () => toggleMode();
 window.addEventListener('popstate', syncLocation);
 function confirmProfile(link) {
   leave.querySelector('h2').textContent = 'Leave for ' + link.dataset.social + '?';
@@ -278,6 +292,10 @@ function finish() {
   root.dataset.phase = 'ready';
   roomMarks.hidden = active !== 'patio';
   modeSwitch.hidden = false;
+  if (!isCatalog()) {
+    modeLabel.textContent = 'Catalog';
+    modeSwitch.href = address(catalogFor(active, history.state?.palaceItem));
+  }
   sequence.hidden = true;
 }
 function intro() {
@@ -367,7 +385,7 @@ async function load() {
   loading = true;
   try {
     const { createWorld } = await import('./world.js');
-    world = createWorld(stage, targets, toggleMode);
+    world = createWorld(stage, targets);
     stage.querySelector('canvas').addEventListener(
       'webglcontextlost',
       (e) => {

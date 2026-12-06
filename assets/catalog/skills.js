@@ -88,7 +88,10 @@ band.innerHTML = '<div class="clip"><div class="in"><div class="pic"><img alt=""
 const [img, sn, pn, ln, go, shut] = ['img', '.sn', '.pn', '.ln', '.visit', '.x'].map(s => $(s, band));
 let cur = null, rev = 0; $('.poster').append(band); // shut until a word opens it
 const reveal = () => { // scroll just enough to show the band, without losing the word above it
-  if (!cur) return; const r = band.getBoundingClientRect(), wr = cur.el.getBoundingClientRect(), dy = Math.min(r.bottom - innerHeight + 16, wr.top - 8);
+  if (!cur) return;
+  const r = band.getBoundingClientRect(), wr = cur.el.getBoundingClientRect();
+  const headerBottom = document.querySelector('.catalog-masthead').getBoundingClientRect().bottom;
+  const dy = Math.min(r.bottom - innerHeight + 16, wr.top - headerBottom - 8);
   if (r.bottom > innerHeight - 8 && dy > 0) scrollBy({ top: dy, behavior: calm ? 'instant' : 'smooth' });
 };
 function setSkill(id) {

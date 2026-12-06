@@ -106,40 +106,12 @@
 .mode-switch[hidden], body.lock .mode-switch { display: none; }
 .mode-switch:hover { background: #414735; }
 .mode-switch:focus-visible { outline: 3px solid #d99346; outline-offset: 3px; }
-.mode-symbol {
-  width: 16px;
-  height: 13px;
-  position: relative;
-  color: #e4ca94;
-  border: 1.5px solid currentColor;
-  border-radius: 2px 3px 3px 2px;
-}
-.mode-symbol::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 3px;
-  border-left: 1px solid currentColor;
-}
-html[data-experience='catalog'] .mode-symbol {
-  width: 14px;
-  height: 14px;
-  margin-inline: 1px;
-  transform: rotate(45deg);
-  border-radius: 76% 10%;
-}
-html[data-experience='catalog'] .mode-symbol::before {
-  inset: 3px;
-  border: 0;
-  border-radius: 100%;
-  background: currentColor;
-}
 html:is([data-experience='catalog'], [data-blink]) .strip {
   min-height: 68px;
-  padding-right: calc(max(16px, env(safe-area-inset-right)) + 142px);
 }
 @media (max-width: 650px) {
   html:is([data-experience='catalog'], [data-blink]) .strip { padding: 16px; row-gap: 9px; }
-  html:is([data-experience='catalog'], [data-blink]) .strip p { width: 100%; padding-right: 134px; min-height: 36px; }
+  html:is([data-experience='catalog'], [data-blink]) .strip p { width: 100%; }
 }
 .mode-curtain {
   position: fixed;
@@ -528,11 +500,17 @@ html[data-catalog-reader] body { overflow: hidden; }
   border: 1px solid currentColor; border-radius: 2em; padding: 8px 12px;
   color: inherit; background: transparent; font: 600 14px/1.2 system-ui; cursor: pointer;
 }
-.tile .project-mode { display: none; }
-.tile.open .project-mode { display: inline-flex; }
-html:not([data-experience='catalog']):not([data-blink]) .catalog-masthead,
+html:not([data-experience]) .catalog-masthead,
+html[data-experience='palace']:not(:has(#palace[data-phase='ready'])) .catalog-masthead,
 html[data-catalog-reader] body > .catalog-masthead { display: none; }
+html[data-experience='palace']:not([data-blink]) body > .catalog-masthead {
+  position: fixed; inset: 0 0 auto; z-index: 8;
+}
+html[data-experience='palace'] #mode-switch i { transform: none; border-radius: 2px; }
+html[data-experience='palace'] #mode-switch i::before {
+  inset: 0 auto 0 3px; border-left: 1px solid #e4ca94; background: none; border-radius: 0;
+}
 .tile.open .do { top: var(--mast-height); }
+.tile.open { scroll-padding-top: calc(var(--mast-height) + var(--bar) + 12px); }
 .tile.open .toy { height: calc(100svh - var(--bar) - var(--mast-height)); }
-.tile.open .project-mode { z-index: 10; }
 html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }

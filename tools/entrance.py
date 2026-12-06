@@ -8,14 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from showroom import ROOT, data_url
-
-
-def css(path):
-    text = re.sub(r"@import url\(['\"]?([^)'\"]+)['\"]?\);",
-                  lambda m: css(path.parent / m[1]), path.read_text())
-    return re.sub(r"url\((?!['\"]?data:)([^)]+)\)",
-                  lambda m: 'url("' + data_url(path.parent / m[1].strip("'\042")) + '")', text)
+from showroom import ROOT, data_url, inline_css
 
 
 def bundle(path, esbuild):
@@ -39,7 +32,7 @@ def bundle(path, esbuild):
 
     page = path.read_text()
     page = re.sub(r'<link rel="stylesheet" href="([^"]+)">',
-                  lambda m: '<style>' + css(ROOT / m[1].lstrip('/')) + '</style>', page)
+                  lambda m: '<style>' + inline_css(ROOT / m[1].lstrip('/')) + '</style>', page)
     page = re.sub(r'<script (?:type="module" )?src="([^"]+)"(?: defer)?></script>', script, page)
     page = re.sub(r'((?:src|href)=")(/assets/[^"]+)"',
                   lambda m: m[1] + data_url(ROOT / m[2].lstrip('/')) + '"', page)

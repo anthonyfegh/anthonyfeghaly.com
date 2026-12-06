@@ -39,8 +39,10 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
 
 `catalog/index.html` is the patio. Its favorites and social stickers use `assets/catalog/catalog.css` and `catalog.js`. The link after Find me opens the section index. Switching to Immersive there opens the bedroom.
 
-- **The name:** the wall's fourteen letters, each dressed as a project. They shuffle in, a hover changes one, and each
-  opens its project's page, `/play/<id>/`. `assets/catalog/masthead.js` and `masthead.css` supply the letters to the overview, index, Skills page, project wall and stories.
+- **Site navigation.** The shared masthead pairs the fourteen project letters with Landing, Index and the experience switch.
+  Landing opens `/catalog/` and Index opens `/catalog/contents/`. The switch follows the current room or item in either direction.
+  The links work as ordinary anchors on standalone pages. `assets/catalog/masthead.js` and `masthead.css` handle the letters,
+  the folding overview and the compact phone layout. Use the same nav markup on new pages.
 - **My favorites:** one line about me, then Olivio Labs and IE Forge as full-bleed panels in their own colours and type,
   with the same live toys and moving borders as on the wall (on phones, the border goes round the one in the middle of
   the screen). A tap on the toy or on "Open the project" goes to its page; a drag or a press on a button inside the toy

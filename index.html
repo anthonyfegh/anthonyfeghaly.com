@@ -30,10 +30,14 @@
 <script src="/assets/catalog/masthead.js" defer></script>
 </head>
 <body>
-<button class="mode-switch" type="button" id="mode-switch" hidden>
-  <span class="mode-symbol" aria-hidden="true"></span><span class="mode-label">Catalog</span>
-</button>
-<nav class="catalog-masthead" aria-label="Anthony Feghaly projects"><span class="catalog-letters">Anthony Feghaly</span></nav>
+<nav class="catalog-masthead" aria-label="Site navigation">
+  <span class="mast-actions">
+    <a class="mast-link" href="/catalog/">Landing</a>
+    <a class="mast-link" href="/catalog/contents/">Index</a>
+    <a class="mast-mode" id="mode-switch" href="/"><i aria-hidden="true"></i><span>Immersive</span></a>
+  </span>
+  <span class="catalog-letters">Anthony Feghaly</span>
+</nav>
 <header>
   <div id="palace" data-view="patio" role="region" aria-label="Mental palace" tabindex="-1">
     <h1 class="palace-sr">Anthony Feghaly</h1>
@@ -60,7 +64,7 @@
       <form method="dialog"><button autofocus>Stay here</button><a class="visit-profile">Visit profile ↗</a></form>
     </dialog>
   </div>
-  <div class="strip" id="catalog" tabindex="-1"><p>I build things. Touch them.</p><nav aria-label="Elsewhere"><a href="/catalog/contents/" class="wall-index">← Index</a><a href="/workbooks/">Workbooks</a><a href="https://oliviolabs.com">Olivio Labs</a><a href="https://github.com/anthonyfegh">GitHub</a></nav></div>
+  <div class="strip" id="catalog" tabindex="-1"><p>I build things. Touch them.</p><nav aria-label="Elsewhere"><a href="/workbooks/">Workbooks</a><a href="https://oliviolabs.com">Olivio Labs</a><a href="https://github.com/anthonyfegh">GitHub</a></nav></div>
 </header>
 <div id="catalog-reader" hidden></div>
 <main id="wall">

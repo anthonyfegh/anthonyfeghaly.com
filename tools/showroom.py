@@ -17,12 +17,23 @@ def data_url(path):
     return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
 
 
+def inline_css(path):
+    text = re.sub(r"@import url\(['\"]?([^)'\"]+)['\"]?\);",
+                  lambda m: inline_css(path.parent / m[1]), path.read_text())
+    return re.sub(r"url\((?!['\"]?data:)([^)]+)\)",
+                  lambda m: 'url("' + data_url(path.parent / m[1].strip("'\042")) + '")', text)
+
+
 def export(output, esbuild, item=None):
     html = (SHOWROOM / "index.html").read_text()
     if item:
         html = html.replace("<body>", f'<body data-start-item="{markup.escape(item, quote=True)}">', 1)
-    css = (SHOWROOM / "showroom.css").read_text()
-    css = re.sub(r"url\('([^']+)'\)", lambda match: f"url('{data_url(SHOWROOM / match[1])}')", css)
+    mast = ROOT / "assets/catalog"
+    html = html.replace('class="catalog-masthead"', 'class="catalog-masthead" data-preview="mental-palace-entrance.html"', 1)
+    html = html.replace('<link rel="stylesheet" href="/assets/catalog/masthead.css">',
+                        f'<style>{inline_css(mast / "masthead.css")}</style>')
+    html = html.replace('src="/assets/catalog/masthead.js"', f'src="{data_url(mast / "masthead.js")}"')
+    css = inline_css(SHOWROOM / "showroom.css")
     js = subprocess.check_output([
         esbuild, str(SHOWROOM / "showroom.js"), "--bundle", "--minify", "--format=iife", "--log-level=error",
     ], text=True)

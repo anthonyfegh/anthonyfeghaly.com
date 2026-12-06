@@ -43,7 +43,6 @@
 .index-heading { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:clamp(20px,3vw,40px) 0 18px; }
 .index-heading h1 { font:italic 400 clamp(75px,9vw,146px)/.9 ISerif,Georgia,serif; letter-spacing:-.055em; }
 .index-heading h1:focus { outline:none; }
-.overview-link { font:600 14px/1.3 Inter,system-ui,sans-serif; text-underline-offset:.25em; padding:10px 0; }
 .index-list { padding:0; margin:0; list-style:none; border-block-end:2px solid currentColor; }
 .index-list li { border-block-start:1px solid #1e204951; }
 .index-list li:first-child { border-block-start:2px solid currentColor; }

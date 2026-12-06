@@ -14,7 +14,7 @@
     const link = event.target.closest('a[href]');
     if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
         event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
-    const href = link.getAttribute('href');
+    const href = link.dataset.sitePath || link.getAttribute('href');
     if (!href.startsWith('/')) return;
     if (page.navigate(href)) event.preventDefault();
   });

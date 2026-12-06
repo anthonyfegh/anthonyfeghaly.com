@@ -116,7 +116,7 @@ kbd.ui{font:500 .92em/1.3 var(--font);background:#fff;border:1px solid #C9CEDC;b
 /* ---------- the open workbook ---------- */
 .app{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100vh;animation:appin .45s ease both}
 @keyframes appin{from{opacity:0}to{opacity:1}}
-.side{background:var(--cover);color:#fff;position:sticky;top:0;height:100vh;height:100dvh;padding:20px 16px 18px;display:flex;flex-direction:column;overflow:auto;transition:background-color .35s ease}
+.side{background:var(--cover);color:#fff;position:sticky;top:var(--mast-height);height:calc(100vh - var(--mast-height));height:calc(100dvh - var(--mast-height));padding:20px 16px 18px;display:flex;flex-direction:column;overflow:auto;transition:background-color .35s ease}
 .side::before{content:"";position:absolute;inset:0 auto 0 0;width:10px;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,0))}
 .side > *{position:relative}
 .plate{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-radius:5px;padding:12px 14px 14px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.28)}
@@ -839,8 +839,19 @@ a.rc{text-decoration:none;color:inherit;display:block}
 .inside pre span{color:var(--ink-3)}
 
 </style>
+<link rel="stylesheet" href="/assets/catalog/masthead.css">
+<script src="/assets/catalog/masthead.js" defer></script>
 </head>
 <body>
+<nav class="catalog-masthead" aria-label="Site navigation">
+  <span class="mast-actions">
+    <a class="mast-link" href="/catalog/">Landing</a>
+    <a class="mast-link" href="/catalog/contents/">Index</a>
+    <a class="mast-mode" href="/"><i aria-hidden="true"></i><span>Immersive</span></a>
+  </span>
+  <span class="catalog-letters">Anthony Feghaly</span>
+</nav>
+
 <div id="root"></div>
 <noscript><p style="padding:24px;font-family:sans-serif">This workbook needs JavaScript. Open it in Chrome, Safari, Edge or Firefox.</p></noscript>
 <script>

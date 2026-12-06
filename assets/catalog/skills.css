@@ -12,8 +12,6 @@ a{color:inherit}
 
 /* the top: my name back to the landing page, the title built from blocks (words.js), one line */
 .top{padding-top:clamp(16px,2vw,26px)}
-.home{display:inline-block;margin:0 var(--pad);font-size:clamp(15px,1.2vw,18px);font-weight:700;letter-spacing:-.01em;text-decoration:none}
-.home:hover{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1.5px}
 .w{position:relative;overflow:hidden;font:800 clamp(60px,12.4vw,230px)/1 Inter,system-ui,sans-serif;letter-spacing:-.024em;white-space:nowrap;padding:.12em var(--pad) .2em}
 .w canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.w.live{color:transparent}
 .me{font-size:clamp(22px,2.6vw,44px);font-weight:800;line-height:1.02;letter-spacing:-.045em;max-width:16em;padding:0 var(--pad);text-wrap:balance}

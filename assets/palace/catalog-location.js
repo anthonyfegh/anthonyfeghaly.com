@@ -63,7 +63,7 @@ function capturePrints(frame) {
 }
 
 // A separate document keeps each catalog page's styles, artwork and controls intact.
-export function catalogReader(host, navigate, select) {
+export function catalogReader(host, navigate, select, immersive) {
   let frame, route, lastFavorite;
   function show(path, y) {
     host.hidden = false;
@@ -78,7 +78,11 @@ export function catalogReader(host, navigate, select) {
     const key = page === skills ? 'skills' : page === directory ? 'contents' : 'patio';
     next.title = { skills: 'Skills catalog', contents: 'Catalog index', patio: 'Catalog overview' }[key];
     next.catalogPage = {
-      anchor, savedY: y,
+      path: page, anchor, savedY: y,
+      offline: location.protocol === 'file:' ? location.pathname : null,
+      immersive() {
+        if (next === frame && document.documentElement.dataset.experience === 'catalog') immersive();
+      },
       prints: page === directory && y == null ? capturePrints(frame) : undefined,
       navigate(href) {
         return next === frame && document.documentElement.dataset.experience === 'catalog' && navigate(href);
@@ -126,8 +130,14 @@ export function catalogReader(host, navigate, select) {
       const visible = el => { const r = el?.getBoundingClientRect(); return r && r.top <= probe && r.bottom > 0; };
       const invite = doc.querySelector('.index-invite');
       const atEnd = win.scrollY + win.innerHeight >= doc.documentElement.scrollHeight - 2;
-      if (visible(invite) || atEnd || invite?.contains(doc.activeElement)) path = patio;
-      else if (visible(doc.querySelector('.find'))) path = counterparts.mailbox;
+      const socials = doc.querySelector('.find');
+      const onSocials = visible(socials);
+      // On short pages the social anchor can land at the scroll limit with the
+      // index invitation also in view. Keep the explicit mailbox destination.
+      if (route === counterparts.mailbox && onSocials && socials.getBoundingClientRect().bottom > probe &&
+          !invite?.contains(doc.activeElement)) path = counterparts.mailbox;
+      else if (visible(invite) || atEnd || invite?.contains(doc.activeElement)) path = patio;
+      else if (onSocials) path = counterparts.mailbox;
       else {
         const inView = [...doc.querySelectorAll('.pj')].filter(visible);
         const choice = lastFavorite || doc.getElementById(route.split('#')[1]);

@@ -166,7 +166,7 @@ function roomMaterial(base) {
   return material;
 }
 
-export function createWorld(host, targets, viewCatalog) {
+export function createWorld(host, targets) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.localClippingEnabled = true;
@@ -235,7 +235,7 @@ export function createWorld(host, targets, viewCatalog) {
     link.toggleAttribute('data-item', Boolean(item));
     if (item?.hoverLabel) link.setAttribute('aria-description', item.hoverLabel);
   }
-  const inspection = itemInspection(renderer.domElement, camera, requestDraw, viewCatalog);
+  const inspection = itemInspection(renderer.domElement, camera, requestDraw);
   const hover = itemHover({
     surface: root, renderer, scene, camera, redraw: requestDraw,
     activate: inspection.open,
