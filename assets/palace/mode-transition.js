@@ -7,6 +7,11 @@ function surface(width, height) {
   return canvas;
 }
 
+function viewportSurface(width, height, limit) {
+  const scale = Math.min(1.5, devicePixelRatio || 1, limit / Math.max(width, height));
+  return surface(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+}
+
 let lastDissolveOrigin;
 function nextDissolveOrigin() {
   let x = Math.random(), y = Math.random();
@@ -61,6 +66,17 @@ function dissolve(ctx, source) {
     }
     ctx.globalAlpha = 1;
   };
+}
+
+// The pill advances this effect with time. The patio advances the same frame
+// with scroll distance and can paint it in either direction.
+export function catalogDissolve(width, height, snapshot) {
+  const canvas = viewportSurface(width, height, 1500);
+  const ctx = canvas.getContext('2d');
+  const source = surface(canvas.width, canvas.height);
+  const ink = source.getContext('2d');
+  if (!ctx || !ink || !snapshot(ink, source.width, source.height)) return null;
+  return { canvas, draw: dissolve(ctx, source) };
 }
 
 function smooth(x) {
@@ -142,24 +158,22 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, f
   cancelTransition();
   function instant() { navigate(); finished(); }
   if (reducedMotion) return instant();
-  const longestSide = toCatalog ? 1500 : 360;
-  const scale = Math.min(1.5, devicePixelRatio || 1, longestSide / Math.max(innerWidth, innerHeight));
-  const w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
-  const curtain = surface(w, h);
+  let curtain, draw, release;
+  if (toCatalog) {
+    const effect = catalogDissolve(innerWidth, innerHeight, fromBlack ? (ink, w, h) => {
+      ink.fillRect(0, 0, w, h);
+      return true;
+    } : snapshot);
+    if (!effect) return instant();
+    ({ canvas: curtain, draw } = effect);
+  } else {
+    curtain = viewportSurface(innerWidth, innerHeight, 360);
+    const ctx = curtain.getContext('2d');
+    if (!ctx) return instant();
+    ({ draw, release } = eyelids(ctx, curtain.width, curtain.height, fromBlack));
+  }
   curtain.className = 'mode-curtain';
   curtain.setAttribute('aria-hidden', 'true');
-  const ctx = curtain.getContext('2d');
-  if (!ctx) return instant();
-  let draw, release;
-  if (toCatalog) {
-    const source = surface(w, h);
-    const ink = source.getContext('2d');
-    if (fromBlack) ink.fillRect(0, 0, w, h);
-    else if (!snapshot(ink, w, h)) return instant();
-    draw = dissolve(ctx, source);
-  } else {
-    ({ draw, release } = eyelids(ctx, w, h, fromBlack));
-  }
   draw(0);
   document.body.append(curtain);
   let frame;

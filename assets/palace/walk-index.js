@@ -1,11 +1,10 @@
-import { PerspectiveCamera, Vector3 } from './vendor/three.module.min.js';
-import { aimGardenCamera, gardenPose, porchBulb } from './garden-path.js';
+import { catalogDissolve } from './mode-transition.js';
 import { listenForHardRefresh } from './visit.js';
 import { catalogFor, loadCatalogFrame } from './catalog-location.js';
 
 // The page is part of the walk's scrollable content. Keeping its frame the height
 // of the printed index leaves one native scrollbar for the garden and every row.
-export function walkIndex(track, spacer, navigate, reached, approach, currentFilm) {
+export function walkIndex(track, spacer, navigate, reached, approach, snapshot) {
   const root = track.parentElement;
   const sheet = document.createElement('section');
   sheet.className = 'walk-index';
@@ -14,8 +13,11 @@ export function walkIndex(track, spacer, navigate, reached, approach, currentFil
   const approachSpace = document.createElement('div');
   approachSpace.className = 'porch-approach';
   approachSpace.hidden = true;
-  track.append(approachSpace, sheet);
-  const camera = new PerspectiveCamera(), lamp = new Vector3();
+  // The trailing spacer gives the sticky page time to stay still behind the
+  // dissolve. At its end the same document scrolls away with the track.
+  const spread = document.createElement('div');
+  spread.append(sheet, approachSpace);
+  track.append(spread);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const span = () => track.clientHeight + approachSpace.offsetHeight;
   const smooth = (start, end, value) => {
@@ -28,6 +30,39 @@ export function walkIndex(track, spacer, navigate, reached, approach, currentFil
   const path = catalogFor('bedroom');
   let frame, contentSize, progress = 0, atIndex = false;
   let lastHeight = 0, lastWidth = 0, lastSpan = 0, lastDistance = 0;
+
+  let effect, lastPaint;
+  function releaseEffect() {
+    effect?.canvas.remove();
+    effect = lastPaint = null;
+  }
+
+  function paintReveal(next) {
+    const t = Math.max(0, Math.min(1, (next - .62) / .38));
+    // Keep the frame and random pattern through arrival so reversing a swipe
+    // restores exactly the pixels that just disappeared.
+    if (next < .60 || calm.matches) releaseEffect();
+    if (t > 0 && t < 1 && !calm.matches && contentSize && !effect) {
+      effect = catalogDissolve(lastWidth, lastHeight, snapshot);
+      if (effect) {
+        effect.canvas.className = 'walk-dissolve';
+        effect.canvas.setAttribute('aria-hidden', 'true');
+        root.append(effect.canvas);
+      }
+    }
+    const painting = !!effect && t > 0 && t < 1;
+    if (effect) {
+      if (painting && t !== lastPaint) {
+        effect.draw(t);
+        lastPaint = t;
+      }
+      effect.canvas.hidden = !painting;
+    }
+    // On a restored Index the walk film may still be seeking. Keep the page
+    // in place on the first backward swipe until the porch frame is available.
+    const waitingOnPorch = t > 0 && !effect && !calm.matches && sheet.hasAttribute('data-visible');
+    sheet.toggleAttribute('data-visible', !!contentSize && (painting || t === 1 || waitingOnPorch));
+  }
 
   function fit() {
     const doc = frame?.contentDocument;
@@ -52,6 +87,7 @@ export function walkIndex(track, spacer, navigate, reached, approach, currentFil
       contentSize = new ResizeObserver(fit);
       contentSize.observe(doc.body);
       fit();
+      update();
     }, { once: true });
     loadCatalogFrame(frame, path, 'contents');
     sheet.append(frame);
@@ -78,31 +114,12 @@ export function walkIndex(track, spacer, navigate, reached, approach, currentFil
     const next = arrived ? 1 : Math.max(0, distance / travel);
     if (next !== progress || (resized && next > 0)) {
       progress = next;
-      // Walk first. As the eye settles under the sconce, develop the real page
-      // from its pool of light. Both views sample the same scroll position.
-      const steps = smooth(0, .81, next);
-      approach(steps);
+      approach(smooth(0, .60, next));
       root.toggleAttribute('data-index-reveal', next > 0);
       track.querySelector('.room-marks').inert = next > 0;
-      const exposure = smooth(.48, .98, next);
-      sheet.style.setProperty('--index-pin-y', Math.min(0, distance - travel) + 'px');
-      sheet.style.setProperty('--index-alpha', calm.matches ? exposure : smooth(.48, .73, next));
-      sheet.style.setProperty('--paper-warmth', .70 * (1 - smooth(.68, 1, next)));
-      sheet.style.setProperty('--ink-front', (-38 + 143 * exposure) + '%');
-
-      // The still movie is center-cropped. Project through its recorded lens,
-      // then apply the same cover crop the visitor sees.
-      const film = currentFilm();
-      const w = film?.videoWidth || width, h = film?.videoHeight || height;
-      aimGardenCamera(camera, gardenPose(1, w / h, steps), w, h);
-      lamp.set(...porchBulb).project(camera);
-      const cover = Math.max(width / w, height / h);
-      root.style.setProperty('--lamp-x', (width + lamp.x * w * cover) / 2 + 'px');
-      root.style.setProperty('--lamp-y', (height - lamp.y * h * cover) / 2 + 'px');
-      const defocus = smooth(.53, .78, next) * (1 - smooth(.91, 1, next));
-      root.style.setProperty('--porch-focus', defocus ? `blur(${(2.8 * defocus).toFixed(2)}px)` : 'none');
-      root.style.setProperty('--lamp-bloom', calm.matches ? 0 : .32 * Math.sin(Math.PI * smooth(.30, .87, next)));
     }
+    if (resized) releaseEffect();
+    paintReveal(next);
     if (arrived !== atIndex) {
       atIndex = arrived;
       sheet.inert = !arrived;
@@ -131,6 +148,8 @@ export function walkIndex(track, spacer, navigate, reached, approach, currentFil
       if (offset > 1 && !contentSize) sheet.style.minHeight = Math.ceil(offset * track.clientHeight) + 'px';
     },
     hide() {
+      releaseEffect();
+      sheet.removeAttribute('data-visible');
       contentSize?.disconnect();
       contentSize = null;
       approachSpace.hidden = sheet.hidden = sheet.inert = true;

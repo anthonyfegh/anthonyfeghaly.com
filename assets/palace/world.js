@@ -456,6 +456,7 @@ export function createWorld(host, targets) {
     porchApproach = value;
     if (value > 0) walked = walkTarget = approachPosition = 1;
     pose = stop(view);
+    aim(); // A scroll-driven capture can happen before the next render.
     requestDraw();
   }
   function go(key, _instant = true, position = 0) {

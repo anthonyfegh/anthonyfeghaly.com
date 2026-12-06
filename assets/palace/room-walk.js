@@ -16,7 +16,7 @@ export function positionAtScroll(room, track) {
 }
 
 // Native scroll zero always corresponds to the first reachable camera position.
-export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, reached, movePorch) {
+export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, reached, movePorch, snapshot) {
   const track = document.createElement('div'),
     hint = document.createElement('p');
   track.className = 'walk-track';
@@ -41,7 +41,13 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
     porch = value;
     movePorch(value);
     seek();
-  }, () => film);
+  }, (ctx, w, h) => {
+    // A fast swipe can outrun the decoder. Capture the porch only after it
+    // reaches the last frame, including when restoring mid-dissolve on load.
+    if (root.classList.contains('still') && !film?.error &&
+        (!film || film.hidden || film.seeking || film.readyState < 2 || filmFrame() !== lastFrame())) return false;
+    return snapshot(ctx, w, h);
+  });
   const portrait = matchMedia('(max-aspect-ratio: 6/5)');
   let room, position = 0,
     film = null, greeting = null,
@@ -220,6 +226,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
           film.hidden = false;
           if (room === 'patio') {
             showFrame(Math.min(1, filmFrame() / patioWalkLastFrame));
+            index.update();
           }
         };
         film.hidden = true;

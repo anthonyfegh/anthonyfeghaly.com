@@ -119,7 +119,7 @@ const walk = roomWalk(root, value => world?.setWalk(value), value => {
   if (!walk.index.atIndex || !supported(path)) return false;
   goCatalog(path);
   return true;
-}, showWalkIndex, value => world?.setPorchApproach(value));
+}, showWalkIndex, value => world?.setPorchApproach(value), snapshot);
 
 function showWalkIndex(on, fromScroll) {
   const indexPath = catalogFor('bedroom');
@@ -161,12 +161,13 @@ function prepareStill() {
 }
 function snapshot(ctx, w, h) {
   if (world) world.capture(ctx, w, h);
-  else if (stillFrame?.naturalWidth) {
+  else {
     const frame = walk.film?.readyState >= 2 ? walk.film : stillFrame;
+    if (!frame?.videoWidth && !frame?.naturalWidth) return false;
     const width = frame.videoWidth || frame.naturalWidth, height = frame.videoHeight || frame.naturalHeight;
     const scale = Math.max(w / width, h / height);
     ctx.drawImage(frame, (w-width*scale)/2, (h-height*scale)/2, width*scale, height*scale);
-  } else return false;
+  }
   return true;
 }
 function closeDialogs() {
