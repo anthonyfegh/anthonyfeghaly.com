@@ -249,7 +249,7 @@ function toggleMode(explicitItem) {
 // The project wall and its stories live in the shell. Their catalog links use
 // the same history and offline addresses as links inside the catalog reader.
 document.addEventListener('click', event => {
-  const link = event.target.closest('.catalog-masthead a, .wall-bedroom');
+  const link = event.target.closest('.catalog-masthead a, .wall-index');
   if (!link || !isCatalog() || event.defaultPrevented || event.button || event.ctrlKey ||
       event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();

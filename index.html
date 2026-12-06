@@ -14,7 +14,7 @@
   // Native catalog entry points hand their address to the shared experience shell.
   if (/^#entry=/.test(location.hash)) {
     const destination = decodeURIComponent(location.hash.slice(7));
-    if (/^\/catalog\/(?:(?:skills|bedroom)\/)?(?:#[\w-]+)?$/.test(destination)) history.replaceState(history.state, '', destination);
+    if (/^\/catalog\/(?:(?:skills|contents|bedroom)\/)?(?:#[\w-]+)?$/.test(destination)) history.replaceState(history.state, '', destination);
   }
   document.documentElement.dataset.experience = location.hash || /^\/(play|catalog)\//.test(location.pathname) ? 'catalog' : 'palace';
 </script>
@@ -60,7 +60,7 @@
       <form method="dialog"><button autofocus>Stay here</button><a class="visit-profile">Visit profile ↗</a></form>
     </dialog>
   </div>
-  <div class="strip" id="catalog" tabindex="-1"><p>I build things. Touch them.</p><nav aria-label="Elsewhere"><a href="/catalog/bedroom/" class="wall-bedroom">← Bedroom</a><a href="/workbooks/">Workbooks</a><a href="https://oliviolabs.com">Olivio Labs</a><a href="https://github.com/anthonyfegh">GitHub</a></nav></div>
+  <div class="strip" id="catalog" tabindex="-1"><p>I build things. Touch them.</p><nav aria-label="Elsewhere"><a href="/catalog/contents/" class="wall-index">← Index</a><a href="/workbooks/">Workbooks</a><a href="https://oliviolabs.com">Olivio Labs</a><a href="https://github.com/anthonyfegh">GitHub</a></nav></div>
 </header>
 <div id="catalog-reader" hidden></div>
 <main id="wall">

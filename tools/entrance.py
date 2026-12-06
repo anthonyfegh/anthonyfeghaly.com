@@ -49,7 +49,7 @@ def bundle(path, esbuild):
 def export(output, esbuild):
     page = bundle(ROOT / "index.html", esbuild)
     templates = []
-    for key, path in [('patio', 'catalog/index.html'), ('bedroom', 'catalog/bedroom/index.html'), ('skills', 'catalog/skills/index.html')]:
+    for key, path in [('patio', 'catalog/index.html'), ('contents', 'catalog/contents/index.html'), ('skills', 'catalog/skills/index.html')]:
         markup = html.escape(bundle(ROOT / path, esbuild), quote=False)
         templates.append(f'<template id="offline-{key}">{markup}</template>')
     notices = '\n\n'.join(p.read_text() for p in sorted((ROOT / "assets/palace/vendor").glob("*LICENSE.txt")))

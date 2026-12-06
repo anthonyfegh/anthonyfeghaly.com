@@ -1,5 +1,5 @@
 // Catalog addresses are shared by the standalone preview and the hosted site.
-const patio = '/catalog/', directory = patio + 'bedroom/', skills = patio + 'skills/';
+const patio = '/catalog/', directory = patio + 'contents/', skills = patio + 'skills/';
 const wall = '/#catalog';
 const counterparts = { mailbox: patio + '#find', forge: '/play/forge/', olivio: '/play/olivio/' };
 const roomCatalog = { patio, bedroom: directory };
@@ -15,10 +15,11 @@ export function palaceFor(path) {
 export function isCatalogPage(path) { return path.startsWith(patio); }
 export function projectId(path) { return path.match(/^\/play\/([\w-]+)\/$/)?.[1]; }
 export function supported(path) {
-  return /^\/catalog\/(?:(?:skills|bedroom)\/)?(?:#[\w-]+)?$/.test(path) || path === wall ||
+  return /^\/catalog\/(?:(?:skills|contents|bedroom)\/)?(?:#[\w-]+)?$/.test(path) || path === wall ||
     Boolean(projectId(path) && document.getElementById(projectId(path))?.matches('#wall article'));
 }
 export function catalogAlias(path) {
+  if (path?.split('#')[0] === '/catalog/bedroom/') return directory;
   if (/^\/catalog\/#(?:pages|projects|people|resume|skills|music)$/.test(path)) return directory;
   return path;
 }
@@ -36,6 +37,31 @@ export function address(path) {
   return location.pathname + (path ? '#' + path : '');
 }
 
+// Copy just the prints before the overview iframe leaves. Both reader documents
+// occupy the same viewport, so their client coordinates line up.
+function capturePrints(frame) {
+  if (!frame || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const view = frame.contentWindow;
+  const prints = [];
+  for (const sheet of frame.contentDocument.querySelectorAll('.proof')) {
+    const source = sheet.querySelector('canvas'), bounds = sheet.getBoundingClientRect();
+    if (!source?.width || bounds.bottom < 0 || bounds.top > view.innerHeight) return;
+    const bitmap = document.createElement('canvas');
+    bitmap.width = source.width;
+    bitmap.height = source.height;
+    const ctx = bitmap.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(source, 0, 0);
+    const matrix = new DOMMatrixReadOnly(view.getComputedStyle(sheet).transform);
+    prints.push({
+      section: sheet.dataset.ink, bitmap, angle: Math.atan2(matrix.b, matrix.a),
+      x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2,
+      width: sheet.offsetWidth, height: sheet.offsetHeight
+    });
+  }
+  return prints;
+}
+
 // A separate document keeps each catalog page's styles, artwork and controls intact.
 export function catalogReader(host, navigate, select) {
   let frame, route, lastFavorite;
@@ -49,10 +75,11 @@ export function catalogReader(host, navigate, select) {
     const [page, anchor = ''] = path.split('#');
     const movedFromReader = frame && document.activeElement === frame;
     const next = document.createElement('iframe');
-    const key = page === skills ? 'skills' : page === directory ? 'bedroom' : 'patio';
-    next.title = { skills: 'Skills catalog', bedroom: 'Bedroom catalog', patio: 'Patio catalog' }[key];
+    const key = page === skills ? 'skills' : page === directory ? 'contents' : 'patio';
+    next.title = { skills: 'Skills catalog', contents: 'Catalog index', patio: 'Catalog overview' }[key];
     next.catalogPage = {
       anchor, savedY: y,
+      prints: page === directory && y == null ? capturePrints(frame) : undefined,
       navigate(href) {
         return next === frame && document.documentElement.dataset.experience === 'catalog' && navigate(href);
       },
@@ -97,9 +124,9 @@ export function catalogReader(host, navigate, select) {
       // an explicit focus or anchor distinguishes the two at desktop widths.
       const probe = win.innerHeight * .42;
       const visible = el => { const r = el?.getBoundingClientRect(); return r && r.top <= probe && r.bottom > 0; };
-      const threshold = doc.querySelector('.threshold');
+      const invite = doc.querySelector('.index-invite');
       const atEnd = win.scrollY + win.innerHeight >= doc.documentElement.scrollHeight - 2;
-      if (visible(threshold) || atEnd || threshold?.contains(doc.activeElement)) path = patio;
+      if (visible(invite) || atEnd || invite?.contains(doc.activeElement)) path = patio;
       else if (visible(doc.querySelector('.find'))) path = counterparts.mailbox;
       else {
         const inView = [...doc.querySelectorAll('.pj')].filter(visible);

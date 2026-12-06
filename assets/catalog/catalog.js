@@ -1,4 +1,4 @@
-// Patio favorites and social stickers, and the bedroom’s animated room names.
+// Featured projects, social stickers, and the index’s animated section titles.
 (() => {
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
@@ -120,7 +120,7 @@ function frame(t) {
   }
   if (touch.matches && best !== hot && performance.now() - swap > 500) { hot = best; swap = performance.now(); }
   if (awake) step(Math.min(.033, (t - (last || t)) / 1000)); last = t;
-  for (const k of words) { if (!k.see || !k.el.closest('.room-key').matches(':hover, :focus-visible')) { k.on = false; continue; }
+  for (const k of words) { if (!k.see || !k.el.closest('.index-row').matches('a:hover, a:focus-visible')) { k.on = false; continue; }
     const r = k.el.getBoundingClientRect(), p = { x: gx - r.left, y: gy - r.top, you: t - moved < 3500 }; p.in = p.y >= 0 && p.y <= r.height; k.draw(t, p); }
   requestAnimationFrame(frame);
 }

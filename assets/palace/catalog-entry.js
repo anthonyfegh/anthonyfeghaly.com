@@ -10,26 +10,13 @@
   const page = window.frameElement?.catalogPage;
   if (!page) return;
   window.catalogPage = page;
-  let entering = false;
-  document.addEventListener('click', async event => {
+  document.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
     if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
         event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
     const href = link.getAttribute('href');
     if (!href.startsWith('/')) return;
-    const leaf = link.querySelector('.door-leaf');
-    if (leaf && !matchMedia('(prefers-reduced-motion: reduce)').matches && leaf.animate) {
-      event.preventDefault();
-      if (entering) return;
-      entering = true;
-      const swing = leaf.animate([
-        { transform: getComputedStyle(leaf).transform },
-        { transform: 'rotateY(-87deg)' }
-      ], { duration: 340, easing: 'ease-in-out', fill: 'forwards' });
-      try { await swing.finished; page.navigate(href); }
-      catch { /* The visitor left during the swing. */ }
-      finally { swing.cancel(); entering = false; }
-    } else if (page.navigate(href)) event.preventDefault();
+    if (page.navigate(href)) event.preventDefault();
   });
   const base = document.createElement('base');
   base.target = '_top';
