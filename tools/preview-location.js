@@ -9,15 +9,15 @@ function registerView(read) { readLiveView = read; }
 export { registerView as 'import.meta.palaceReview' };
 
 let filmGeometry;
-const presentedTime = new WeakMap();
 async function filmedView(room, film, uv, bounds) {
   if (!film || film.hidden || film.seeking || film.readyState < 2 || !Number.isFinite(film.duration)) return null;
   const width = film.videoWidth, height = film.videoHeight;
   // Both walk films were baked at 30 fps, from the first to the last walk position inclusive.
   const last = Math.round(film.duration * 30) - 1;
   if (!width || !height || last < 1) return null;
-  const timestamp = presentedTime.get(film);
-  const frame = Math.min(last, timestamp == null ? Math.floor(film.currentTime * 30) : Math.round(timestamp * 30));
+  // The walker seeks to frame centers. Once seeking ends this also works in a
+  // paused WebKit video whose frame callback still describes the previous seek.
+  const frame = Math.min(last, Math.floor(film.currentTime * 30));
   const walk = frame / last;
   const camera = new PerspectiveCamera(36, width / height, .045, 260);
   const pose = room === 'patio' ? gardenPose : walkPose;
@@ -59,19 +59,6 @@ function surfaceAt({ scene, camera }, uv) {
 }
 
 const root = document.getElementById('palace');
-// currentTime is a seek request; mediaTime identifies the frame actually shown.
-root.addEventListener('loadedmetadata', ({ target: film }) => {
-  if (!film.matches('.walk-film') || !film.requestVideoFrameCallback) return;
-  function record(now, frame) {
-    presentedTime.set(film, frame.mediaTime);
-    callback = film.requestVideoFrameCallback(record);
-  }
-  let callback = film.requestVideoFrameCallback(record);
-  film.addEventListener('emptied', () => {
-    film.cancelVideoFrameCallback(callback);
-    presentedTime.delete(film);
-  }, { once: true });
-}, true);
 const style = document.createElement('style');
 style.textContent = styles;
 document.head.append(style);

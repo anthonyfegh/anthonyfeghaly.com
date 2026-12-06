@@ -23,6 +23,7 @@ export const exhibits = {
 };
 export const doorApproach = 0.9;
 export const greetingGate = .82;
+export const patioArrival = .32;
 export function gardenPose(t, aspect) {
   const eye = route.getPointAt(t);
   const narrow = 1 - T.MathUtils.smoothstep(aspect, 0.46, 1.5);
@@ -42,7 +43,11 @@ export function gardenPose(t, aspect) {
   const pathFov = 51 + 24 * narrow;
   const openingFov = Math.max(pathFov, T.MathUtils.radToDeg(2 * Math.atan(.44 / aspect)));
   const terraceFov = Math.max(pathFov + 7, T.MathUtils.radToDeg(2 * Math.atan(0.56 / aspect)));
-  return { eye, at, fov: T.MathUtils.lerp(pathFov, terraceFov, terrace) + (openingFov - pathFov) * roadside, offsetX: (0.035 + 0.115 * narrow) * terrace, offsetY: 0 };
+  // Keep the post and the cottage in frame together on narrow screens.
+  const entryFov = Math.max(pathFov, T.MathUtils.radToDeg(2 * Math.atan(.52 / aspect)));
+  const entry = 1 - T.MathUtils.smootherstep(Math.abs(t - patioArrival), 0, .13);
+  const fov = T.MathUtils.lerp(pathFov, terraceFov, terrace) + (openingFov - pathFov) * roadside + (entryFov - pathFov) * entry;
+  return { eye, at, fov, offsetX: (0.035 + 0.115 * narrow) * terrace, offsetY: 0 };
 }
 export function aimGardenCamera(camera, pose, width, height) {
   camera.aspect = width / height;

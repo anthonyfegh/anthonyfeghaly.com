@@ -1,6 +1,11 @@
 import { oliCameraLock } from './oli-camera.js';
-import { greetingGate } from './garden-path.js';
+import { greetingGate, patioArrival } from './garden-path.js';
 import { oliFilm } from './oli-film.js';
+
+// Starting partway along the existing path keeps earlier review pins and return visits valid.
+export function entryPosition(room) {
+  return room === 'patio' ? patioArrival : 0;
+}
 
 // A native scroll surface gives the walk the same wheel, keyboard and touch
 // behaviour as a page. Its normalized offset is also the still-mode film time.
@@ -60,10 +65,15 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancelGreeting(); });
   motion.addEventListener('change', () => { if (motion.matches) cancelGreeting(); });
   const range = () => track.scrollHeight - track.clientHeight;
+  // Both walk films run at 30 fps. Seek inside the intended frame so browser
+  // timestamp rounding can't land one frame behind the opening poster.
+  const fps = 30;
+  const lastFrame = () => Math.max(1, Math.round(film.duration * fps) - 1);
+  const filmFrame = () => Math.min(lastFrame(), Math.floor(film.currentTime * fps));
   function seek() {
     if (!film || !Number.isFinite(film.duration) || film.seeking) return;
-    const time = position * Math.max(0, film.duration - 1 / 30);
-    if (Math.abs(film.currentTime - time) > 0.005) film.currentTime = time;
+    const target = Math.round(position * lastFrame());
+    if (filmFrame() !== target) film.currentTime = (target + .5) / fps;
   }
   function releaseSource() {
     load?.abort();
@@ -115,7 +125,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
       const play = crossing && !hasSeenOli() && !motion.matches && !document.hidden &&
         !document.querySelector('dialog[open], .mode-curtain');
       position = play ? greetingGate : next;
-      if (position > .008) hint.hidden = true;
+      if (Math.abs(position - entryPosition(room)) > .008) hint.hidden = true;
       move(position);
       seek();
       if (play) {
@@ -159,10 +169,10 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
       room = key;
       const place = key === 'patio' ? 'along the garden path' : 'through the entrance hall';
       track.setAttribute('aria-label', 'Walk ' + place + '. Scroll down to move forward or up to retrace your steps.');
-      position = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
+      position = Math.min(1, Math.max(0, Number.isFinite(value) ? value : entryPosition(room)));
       track.hidden = false;
       placeTrack();
-      hint.hidden = position > 0.008;
+      hint.hidden = Math.abs(position - entryPosition(room)) > .008;
       if (still && !film) {
         film = document.createElement('video');
         film.className = 'walk-film';
@@ -173,19 +183,19 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
         // A restored seek can complete before loadeddata. Both events must
         // position the buttons for the frame that is actually on screen.
         film.onloadeddata = film.onseeked = () => {
-          if (!film) return;
+          if (!film || film.seeking) return;
+          seek();
+          if (film.seeking) return;
           film.hidden = false;
           if (room === 'patio') {
-            const progress = film.currentTime / Math.max(.001, film.duration - 1 / 30);
-            showFrame(progress);
+            showFrame(filmFrame() / lastFrame());
           }
-          seek();
         };
         film.hidden = true;
         track.before(film);
         if (room === 'patio') {
           if (!hasSeenOli()) greeting = oliFilm(track, portrait);
-          showFrame(0);
+          showFrame(entryPosition(room));
         }
         source();
       }

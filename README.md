@@ -95,7 +95,7 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 ## The mental palace entrance
 
 Serve the checkout with `python3 -m http.server 8000` and open the root page.
-The letters assemble the house from a fixed viewpoint on the country lane. Scroll or swipe to follow the footpath to the patio. The top-right switch dissolves the current
+The letters assemble the house from the garden path, with the mailbox in the left foreground. The walk begins at that same viewpoint. Scroll toward the patio or back to the country lane. The top-right switch dissolves the current
 view into its catalog and opens like eyelids on the way back. Room destinations are mapped
 in `assets/palace/catalog-location.js`. The patio opens `/catalog/`, the bedroom opens
 `/catalog/contents/`, and the mailbox opens Find me. The Olivio rug opens its `/play/olivio/` story. A catalog page without a 3D counterpart
