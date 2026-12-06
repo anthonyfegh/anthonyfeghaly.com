@@ -1,19 +1,23 @@
 import * as T from './vendor/three.module.min.js';
 
-export const pathPoints = [
-  [3.5, 29.5],
-  [2, 26.1],
-  [0.2, 23],
+const gardenLeg = [
   [-0.75, 20],
   [-0.68, 17.6],
   [-0.18, 15],
   [0, 12.35]
 ];
+// The footpath and its two grassy banks meet the road on this line.
+export const pathStart = { x: .345, y: .095, z: 23.202 };
+export const vergeSlope = .27;
+export const vergeZ = x => pathStart.z + (x - pathStart.x) * vergeSlope;
+export const pathPoints = [[pathStart.x, pathStart.z], ...gardenLeg];
 const route = new T.CatmullRomCurve3(
-  [[4.15, 31.25], ...pathPoints, [0, 10.1]].map(([x, z]) => new T.Vector3(x, 0, z))
+  [[4.15, 31.25], [3.5, 29.5], [2, 26.1], [.2, 23], ...gardenLeg, [0, 10.1]]
+    .map(([x, z]) => new T.Vector3(x, 0, z))
 );
 export const exhibits = {
-  mailbox: { x: -0.88, z: 24.26, base: -0.12, y: 0.915, yaw: 0.62, width: 0.82, height: 1.74, depth: 0.55 },
+  // The bottom of the stone footing is .15 above the model origin.
+  mailbox: { x: -2.586, z: 18.637, base: .025 - .15, y: .91, yaw: .62, width: .82, height: 1.74, depth: .55 },
   olivio: { x: 0, z: 7.84, base: 0.164, y: 0.208, width: 3.22, height: 0.09, depth: 9.28 },
   door: { x: 0, z: 2.26, y: 1.49, width: 1.05, height: 2.08, depth: 0.12 }
 };
@@ -32,11 +36,8 @@ export function gardenPose(t, aspect) {
   const towards = route.getPointAt(Math.min(1, t + 0.18));
   const lead = 1 - T.MathUtils.smoothstep(t, 0.68, 0.9);
   const at = new T.Vector3(towards.x * lead * 0.66, eye.y - 0.38 - 0.77 * (1 - lead), eye.z - 6.1);
-  // Split the opening sightline between the post and the cottage. Ease back
-  // to the walking tangent before we reach the post.
-  const mailboxYaw = Math.atan2(exhibits.mailbox.x - 4.5, 32.75 - exhibits.mailbox.z);
-  const houseYaw = Math.atan2(-4.5, 32.75 - exhibits.door.z);
-  const openingYaw = .5 * (mailboxYaw + houseYaw);
+  // Keep the roadside composition fixed as exhibits move around the garden.
+  const openingYaw = T.MathUtils.degToRad(-20.379);
   at.x = T.MathUtils.lerp(at.x, eye.x + Math.tan(openingYaw) * (eye.z - at.z), roadside);
   const pathFov = 51 + 24 * narrow;
   const openingFov = Math.max(pathFov, T.MathUtils.radToDeg(2 * Math.atan(.44 / aspect)));

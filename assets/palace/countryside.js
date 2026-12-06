@@ -1,4 +1,4 @@
-import { pathPoints } from './garden-path.js';
+import { pathPoints, pathStart, vergeSlope, vergeZ } from './garden-path.js';
 import { buildPatio, court } from './patio.js';
 import * as T from './vendor/three.module.min.js';
 import { solids, seeded, staticMesh } from './geometry.js';
@@ -116,7 +116,8 @@ function gravel(random) {
   map.wrapS = map.wrapT = T.RepeatWrapping;
   return map;
 }
-function makeRoad(group, points, width, random, material, footpath = false) {
+function makeRoad(group, points, width, random, material, kind) {
+  const footpath = kind === 'footpath';
   const curve = new T.CatmullRomCurve3(points.map(([x, z]) => new T.Vector3(x, 0, z)));
   const count = Math.ceil(curve.getLength() * 3),
     p = [],
@@ -136,11 +137,28 @@ function makeRoad(group, points, width, random, material, footpath = false) {
     curve.getPointAt(i / count, point);
     curve.getTangentAt(i / count, dir);
     const w = width * (1 + 0.045 * Math.sin(i * 0.22) + 0.024 * Math.sin(i * 0.61));
+    // Broaden the lane's house-facing shoulder up to the pinned verge. Its outer
+    // edge turns back into the ordinary lane on either side of the entrance.
+    let shoulder = 0;
+    if (kind === 'lane' && dir.x < -.45 && point.z > 19) {
+      const toVerge = (point.z - vergeZ(point.x)) / (-dir.x - vergeSlope * dir.z);
+      const blend = smooth(point.x, -10, -5) * (1 - smooth(point.x, 7, 14));
+      shoulder = Math.max(0, toVerge - w) * blend;
+    }
     for (let k = 0; k < cross.length; k++) {
-      const lateral = w * cross[k],
-        x = point.x + lateral * dir.z,
-        z = point.z - lateral * dir.x;
-      p.push(x, elevation(x, z) + (footpath ? 0.061 : 0.038) + 0.009 * (1 - Math.abs(cross[k])), z);
+      const lateral = w * cross[k] - shoulder * Math.max(0, -cross[k]) ** 2;
+      const x = point.x + lateral * dir.z;
+      let z = point.z - lateral * dir.x;
+      if (footpath) {
+        // Cut the first cross-section on the same diagonal as the lane.
+        z = T.MathUtils.lerp(point.z + vergeSlope * (x - point.x), z, smooth(pathStart.z - point.z, 0, 1));
+      }
+      let y = elevation(x, z) + (footpath ? .061 : .038) + .009 * (1 - Math.abs(cross[k]));
+      if (kind === 'lane' && shoulder > 0) {
+        const join = (1 - smooth(Math.abs(x - pathStart.x), .1, 1.2)) * (1 - smooth(z - vergeZ(x), 0, .8));
+        y = T.MathUtils.lerp(y, pathStart.y, join);
+      }
+      p.push(x, y, z);
       color.copy(colors[k]).multiplyScalar(0.98 + random() * 0.045);
       c.push(color.r, color.g, color.b);
       uv.push(lateral / 1.2, i * 0.27);
@@ -158,16 +176,18 @@ function makeRoad(group, points, width, random, material, footpath = false) {
 
 export function countryside() {
   const group = new T.Group(),
-    random = seeded(70821),
+    terrainRandom = seeded(70821),
+    // Keep the existing orchards and masonry stable when a road changes length.
+    random = seeded(3487761727),
     pick = (a) => a[Math.floor(random() * a.length)];
   const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
   const palette = solids(),
     trees = solids(),
     brush = solids();
   const sky = nightSky();
-  group.add(sky.mesh, meadow(random, mat));
-  const ridgeMaterial = mountains(group, random);
-  const roadMat = new T.MeshLambertMaterial({ vertexColors: true, map: gravel(random), side: T.DoubleSide });
+  group.add(sky.mesh, meadow(terrainRandom, mat));
+  const ridgeMaterial = mountains(group, terrainRandom);
+  const roadMat = new T.MeshLambertMaterial({ vertexColors: true, map: gravel(terrainRandom), side: T.DoubleSide });
   const road = makeRoad(
     group,
     [
@@ -180,16 +200,17 @@ export function countryside() {
       [-24, -42]
     ],
     1.86,
-    random,
-    roadMat
+    terrainRandom,
+    roadMat,
+    'lane'
   );
   const path = makeRoad(
     group,
     pathPoints,
     .95,
-    random,
+    terrainRandom,
     roadMat,
-    true
+    'footpath'
   );
   // Worn, irregular steps mark the walking trail between patches of gravel.
   const trailRandom = seeded(913);
@@ -384,7 +405,8 @@ export function countryside() {
       z = -12 + random() * 38;
     const inCourt =
       x > court.left - 0.08 && x < court.right + 0.08 && z > court.back - 0.08 && z < court.front + 0.08;
-    if (nearRoad(x, z) || inCourt || (Math.abs(x) < 4.4 && z > -3 && z < court.back)) continue;
+    const beforeGarden = z >= vergeZ(x) && x > -10 && x < 14;
+    if (beforeGarden || nearRoad(x, z) || inCourt || (Math.abs(x) < 4.4 && z > -3 && z < court.back)) continue;
     const y = elevation(x, z),
       h = 0.08 + random() * 0.24;
     for (let j = 0; j < 4; j++) {

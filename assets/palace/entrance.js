@@ -319,7 +319,7 @@ function toggleMode(explicitItem) {
     const { room, item } = palaceFor(catalog.path);
     history.replaceState({ ...history.state, catalogY: catalog.y }, '', address(catalog.path));
     const saved = history.state;
-    const vantage = {mailbox:.12, olivio:1};
+    const vantage = {mailbox:.36821, olivio:1};
     const position = saved?.walkRoom === room && (!item || saved.walkItem === item) && saved.palaceWalk != null ? saved.palaceWalk : (vantage[item] ?? 0);
     history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: position, catalog }, '', address(null));
     syncLocation();
