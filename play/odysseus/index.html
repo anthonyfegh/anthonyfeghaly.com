@@ -47,11 +47,17 @@
   <span class="catalog-letters">Anthony Feghaly</span>
 </nav>
 <header>
-  <div id="palace" data-view="patio" role="region" aria-label="Mental palace" tabindex="-1">
+  <div id="palace" data-phase="letters" data-view="patio" role="region" aria-label="Mental palace" tabindex="-1">
     <h1 class="palace-sr">Anthony Feghaly</h1>
     <div class="palace-stage" aria-hidden="true"></div>
     <div id="name" aria-hidden="true"></div>
     <button class="sequence" type="button" hidden>Skip intro</button>
+    <section class="choice-room" aria-labelledby="pill-question" hidden inert>
+      <div class="choice-set" aria-hidden="true"></div>
+      <h2 id="pill-question" tabindex="-1">Choose your pill.</h2>
+      <button class="pill-choice" type="button" data-pill="immersive" aria-label="Red pill — Immersive"><span>Immersive</span></button>
+      <button class="pill-choice" type="button" data-pill="catalog" aria-label="Blue pill — Catalog"><span>Catalog</span></button>
+    </section>
     <div class="room-marks" hidden>
       <button type="button" data-object="mailbox" aria-label="Open mailbox" aria-haspopup="dialog"><span>Mailbox</span></button>
       <button type="button" data-object="olivio" aria-label="Inspect Olivio Labs rug"><span>Olivio Labs</span></button>

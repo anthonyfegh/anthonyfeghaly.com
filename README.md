@@ -95,7 +95,7 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 ## The mental palace entrance
 
 Serve the checkout with `python3 -m http.server 8000` and open the root page.
-The letters assemble the house from the garden path, with the mailbox in the left foreground. Scroll forward from that viewpoint toward the house, or back as far as the mailbox view. The top-right switch dissolves the current
+On a fresh landing, Anthony’s changing letters play as an opening credit. The screen fades to black and opens onto an interrogation table. The red pill starts the garden walk, with the mailbox in the left foreground. The blue pill opens the catalog landing page. Reloading the immersive page plays the opening again. Choosing red resumes a saved walk. Shared catalog links and browser history navigation go straight to their destinations. Scroll forward from that viewpoint toward the house, or back as far as the mailbox view. The top-right switch dissolves the current
 view into its catalog and opens like eyelids on the way back. Room destinations are mapped
 in `assets/palace/catalog-location.js`. The patio opens `/catalog/`, the bedroom opens
 `/catalog/contents/`, and the mailbox opens Find me. The Olivio rug opens its `/play/olivio/` story. A catalog page without a 3D counterpart
@@ -107,16 +107,14 @@ The pin includes the room, walk position and world coordinates of the surface.
 Sky clicks carry a screen reference. The site entry keeps the browser’s native context menu.
 
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
-`assets/palace/model.js` describes the cottage exterior and its porch fittings. Fourteen groups of surfaces correspond
-to the fourteen letters. At the handoff, `letter-art.js` captures the final styled letters
-using their measured text baselines, gradients, SVGs and accents. `assembly.js`
-maps that artwork onto the house meshes. Each letter lifts from its tile, folds
-into its part of the model, and takes on the architectural material as it lands.
+`assets/palace/model.js` describes the cottage exterior and its porch fittings. The studio credit and eye opening live in `opening.js`.
+`interrogation.js` renders the table and projects the two pill controls from their tray positions.
+Saved views of the same room support browsers without WebGL. Reduced motion goes directly to the choice under steady light.
 
 `countryside.js` builds
 the terrain, olive groves, terraces and ridges. The moon, cloud cover and passing gusts share a night clock
 in `night.js`. It keeps time while the catalog is open and across reloads in the same tab. Reduced motion
-holds a still moonlit view. The mailbox, courtyard and house share the same 3D depth throughout the assembly.
+holds a still moonlit view.
 
 The mailbox faces visitors from the left verge of the footpath. The walk curves past it and ends on the patio. The mailbox opens
 Socials with GitHub and LinkedIn. Each profile asks for confirmation

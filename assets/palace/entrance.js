@@ -2,7 +2,7 @@ import { address, catalogAlias, catalogFor, catalogReader, currentPath, isCatalo
 import { cancelTransition, changeExperience } from './mode-transition.js';
 import { stillGardenTargets } from './garden-path.js';
 import { entryPosition, roomWalk } from './room-walk.js';
-import { letterArtwork } from './letter-art.js';
+import { playOpening } from './opening.js';
 
 const root = document.querySelector('#palace'),
   stage = root.querySelector('.palace-stage');
@@ -79,8 +79,7 @@ function paint(tick) {
 let world = null,
   loading = false,
   seen = false,
-  skipped = false,
-  animation = 0,
+  opening = null,
   active = 'patio';
 const roomMarks = root.querySelector('.room-marks');
 const mailbag = root.querySelector('.mailbag');
@@ -254,6 +253,9 @@ function goCatalog(path, fromPage = false, y) {
   syncLocation();
 }
 function syncLocation() {
+  const fromOpening = Boolean(opening);
+  opening?.dispose();
+  opening = null;
   const previous = currentPath();
   const path = catalogAlias(previous);
   if (path !== previous) history.replaceState({ ...history.state, catalogY: undefined }, '', address(path));
@@ -267,7 +269,6 @@ function syncLocation() {
       stopPassageFilm();
       modeLabel.textContent = 'Immersive';
       modeSwitch.href = address(null);
-      skipped = true;
       pendingItem = null;
       closeDialogs();
       finish();
@@ -309,7 +310,7 @@ function syncLocation() {
     world?.setVisible(!document.hidden);
     restoreItem();
   }
-  if (changed) changeExperience(wantsCatalog, snapshot, apply, motion.matches || document.hidden, settle);
+  if (changed) changeExperience(wantsCatalog, snapshot, apply, fromOpening || motion.matches || document.hidden, settle);
   else { apply(); settle(); }
 }
 function toggleMode(explicitItem) {
@@ -355,11 +356,7 @@ socialLinks.forEach((link) => {
     confirmProfile(link);
   };
 });
-let take = 0;
 function finish(enableWalk = true) {
-  take++;
-  cancelAnimationFrame(animation);
-  animation = 0;
   if (root.dataset.phase !== 'ready') world?.assemble(1);
   root.dataset.phase = 'ready';
   roomMarks.hidden = active !== 'patio';
@@ -371,76 +368,16 @@ function finish(enableWalk = true) {
   sequence.hidden = true;
   if (enableWalk && !walk.active) refreshWalk();
 }
-function intro() {
-  if (!world || motion.matches) {
-    finish();
-    return;
-  }
-  skipped = false;
-  walk.hide();
-  world.go('patio', true, arrivalPosition);
-  world.resize();
-  world.assemble(0);
-  world.setVisible(false);
-  root.dataset.phase = 'letters';
-  roomMarks.hidden = true;
-  modeSwitch.hidden = true;
-  sequence.hidden = false;
-  sequence.textContent = 'Skip intro';
-  paint(0);
-  const currentTake = ++take;
-  const start = performance.now();
-  let tick = -1;
-  function build() {
-    let previous, elapsed = 0;
-    function animate(now) {
-      // Give the letters the same assembly time on slower frames.
-      if (previous !== undefined) elapsed += Math.min(80, now - previous);
-      previous = now;
-      const t = Math.min(1, elapsed / 3000);
-      world.assemble(t);
-      if (t === 1) finish();
-      else animation = requestAnimationFrame(animate);
-    }
-    animation = requestAnimationFrame(animate);
-  }
-  async function handoff() {
-    // Freeze the last branded frame while the browser finishes loading its fonts.
-    paint(25);
-    namePlate.getBoundingClientRect();
-    await document.fonts.ready;
-    if (take !== currentTake) return;
-    const artwork = await Promise.all(tiles.map(letterArtwork));
-    if (take !== currentTake) return;
-    world.setGlyphs(artwork);
-    root.dataset.phase = 'building';
-    world.setVisible(seen);
-    build();
-  }
-  function shuffle(now) {
-    const next = Math.min(25, Math.floor((now - start) / 55));
-    if (next !== tick) {
-      tick = next;
-      paint(tick);
-    }
-    if (now - start < 1550) animation = requestAnimationFrame(shuffle);
-    else
-      handoff().catch((error) => {
-        console.warn('Could not prepare the letter artwork.', error);
-        if (take === currentTake) {
-          finish();
-          world?.setVisible(seen);
-        }
-      });
-  }
-  animation = requestAnimationFrame(shuffle);
+function enterFromTable(mode) {
+  const path = mode === 'catalog' ? catalogFor('patio') : null;
+  const savedWalk = history.state?.palaceRoom ? history.state :
+    { palaceRoom: 'patio', palaceWalk: arrivalPosition };
+  const state = path ? { walkRoom: 'patio', palaceWalk: arrivalPosition } : savedWalk;
+  history.replaceState(state, '', address(path));
+  syncLocation();
+  visibility();
+  if (!path) root.focus({ preventScroll: true });
 }
-sequence.onclick = () => {
-  skipped = true;
-  world?.setVisible(seen);
-  finish();
-  modeSwitch.focus({ preventScroll: true });
-};
 function still() {
   if (world?.canWalk && walk.active) arrivalPosition = walk.position;
   world?.resetInspection();
@@ -470,14 +407,11 @@ async function load() {
       },
       { once: true }
     );
-    world.setVisible(seen);
-    if (skipped || motion.matches || !seen || isCatalog() || active !== 'patio') {
-      world.go(active, true, arrivalPosition);
-      refreshWalk();
-      world.assemble(1);
-      finish();
-      restoreItem();
-    } else intro();
+    world.go(active, true, arrivalPosition);
+    world.assemble(1);
+    world.setVisible(seen && !isCatalog() && !document.hidden);
+    finish();
+    restoreItem();
   } catch (error) {
     console.warn('Using the still house views.', error);
     still();
@@ -487,12 +421,8 @@ async function load() {
   }
 }
 function visibility() {
-  const on = !isCatalog() && seen && !document.hidden;
-  if (!on && animation) {
-    skipped = true;
-    finish();
-  }
-  world?.setVisible(on && root.dataset.phase !== 'letters');
+  const on = !opening && !isCatalog() && seen && !document.hidden;
+  world?.setVisible(on);
   if (on) load();
 }
 const observer = new IntersectionObserver(([entry]) => {
@@ -502,11 +432,11 @@ const observer = new IntersectionObserver(([entry]) => {
 observer.observe(root);
 document.addEventListener('visibilitychange', visibility);
 motion.addEventListener('change', () => {
+  if (opening) return;
   const position = walk.active ? walk.position : arrivalPosition;
   stopPassageFilm();
   cancelTransition();
   if (motion.matches) {
-    skipped = true;
     finish();
     world?.go(active, true, position);
     world?.setVisible(seen);
@@ -514,28 +444,14 @@ motion.addEventListener('change', () => {
   arrivalPosition = position;
   if (!walk.active) refreshWalk();
 });
-let oldWidth = root.clientWidth,
-  oldHeight = root.clientHeight;
 new ResizeObserver(() => {
-  if (
-    (root.clientWidth !== oldWidth || root.clientHeight !== oldHeight) &&
-    root.dataset.phase === 'building'
-  ) {
-    finish();
-    world?.setVisible(seen);
-  }
   prepareStill();
   if (root.classList.contains('still') && active === 'patio') placeStillTargets(stillPosition);
-  oldWidth = root.clientWidth;
-  oldHeight = root.clientHeight;
 }).observe(root);
-root.setAttribute('aria-label', rooms[active].title);
-if (isCatalog() || history.state?.palaceRoom || motion.matches) {
-  skipped = true;
+const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+if (isCatalog() || (history.state?.palaceRoom && !reloaded)) {
   syncLocation();
   finish();
 } else {
-  root.dataset.phase = 'letters';
-  paint(0);
-  sequence.hidden = false;
+  opening = playOpening(root, paint, motion, enterFromTable);
 }

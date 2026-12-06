@@ -72,7 +72,7 @@
   pointer-events: none;
   visibility: hidden;
 }
-#palace:is([data-phase='letters'], [data-phase='building']) #name {
+#palace:is([data-phase='letters'], [data-phase='credit-out']) #name {
   visibility: visible;
 }
 #name .letter {
@@ -92,10 +92,6 @@
   width: min(73cqw, 57cqh);
   height: auto;
   display: block;
-}
-#palace[data-phase='building'] .letter > *,
-#palace[data-phase='building'] .letter::after {
-  visibility: hidden;
 }
 .sequence {
   position: absolute;
@@ -185,7 +181,7 @@ html:is([data-experience='catalog'], [data-blink]) .strip {
     transition: none;
   }
 }
-#palace[data-phase='letters'] .palace-stage {
+html[data-experience] #palace:not([data-phase='ready']) .palace-stage {
   visibility: hidden;
 }
 #palace[data-view='patio'] .palace-stage:empty {
@@ -491,3 +487,88 @@ html[data-experience='palace'] #mode-switch i::before {
 .tile.open { scroll-padding-top: calc(var(--mast-height) + var(--bar) + 12px); }
 .tile.open .toy { height: calc(100svh - var(--bar) - var(--mast-height)); }
 html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
+
+/* The studio credit fades completely before the visitor opens their eyes. */
+#palace:not([data-phase='ready']) { min-height: 0; background: #060706; }
+#palace[data-phase='credit-out'] #name { opacity: 0; transition: opacity .32s ease-in; }
+.choice-room, .choice-set, .choice-set canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.choice-room { z-index: 4; isolation: isolate; container-type: size; overflow: hidden; color: #fff9e8; }
+/* Poster dimensions and tray centers are taken from the same three camera views.
+   Limit the cover crop so the choices remain reachable on unusual screen ratios. */
+.choice-room {
+  --frame-width: clamp(100cqw, 160cqh, 113cqw);
+  --frame-height: clamp(100cqh, 62.5cqw, 109cqh);
+  --gap: .21418; --drop: .28271; --tray-width: .2856;
+  --poster: url('./interview-wide.webp');
+}
+@media (max-aspect-ratio: 5/4) {
+  .choice-room {
+    --frame-width: clamp(100cqw, 106.25cqh, 113cqw);
+    --frame-height: clamp(100cqh, 94.12cqw, 109cqh);
+    --gap: .25886; --drop: .26825; --tray-width: .3657;
+    --poster: url('./interview-square.webp');
+  }
+}
+@media (max-aspect-ratio: 2/3) {
+  .choice-room {
+    --frame-width: clamp(100cqw, 46.21cqh, 113cqw);
+    --frame-height: clamp(100cqh, 216.41cqw, 109cqh);
+    --gap: .26854; --drop: .22294; --tray-width: .4085;
+    --poster: url('./interview-portrait.webp');
+  }
+}
+.choice-set { background: #26302e var(--poster) center / var(--frame-width) var(--frame-height) no-repeat; }
+.choice-set canvas { display: block; }
+.choice-room::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 49%, transparent 36%, #050a0952 91%, #02050499);
+}
+#pill-question {
+  position: absolute; z-index: 1; left: 0; right: 0; top: 29%; margin: 0;
+  text-align: center; color: #fff9e9; font: 400 clamp(42px, 6.7vw, 106px)/1 ISerif, Georgia, serif;
+  letter-spacing: -.042em; text-shadow: 0 2px 24px #111b19, 0 1px 5px #111b19;
+}
+#palace #pill-question:focus { outline: none; }
+.pill-choice {
+  --pin-x: calc(50% - var(--frame-width) * var(--gap));
+  --pin-y: calc(50% + var(--frame-height) * var(--drop));
+  --hit-width: calc(var(--frame-width) * var(--tray-width));
+  position: absolute; z-index: 2; left: var(--pin-x); top: var(--pin-y);
+  width: var(--hit-width); min-width: 64px; height: clamp(70px, 12svh, 110px);
+  transform: translate(-50%, -40%); border: 0; background: transparent;
+  touch-action: manipulation;
+}
+.pill-choice[data-pill='catalog'] { --pin-x: calc(50% + var(--frame-width) * var(--gap)); }
+.pill-choice span {
+  position: absolute; top: 94%; left: 50%; transform: translateX(-50%);
+  padding: .3em .65em .34em; font: 540 clamp(14px, 1.25vw, 20px)/1 Manrope, system-ui, sans-serif;
+  letter-spacing: .025em; color: #fff8e9; background: #18211ee8;
+  border: 1px solid #dfe8de5e; border-radius: 2px;
+}
+.pill-choice:is(:hover,:focus-visible) span { color: #15201f; background: #f0eee3; }
+#palace .pill-choice:focus-visible { outline: 2px solid #fcf3cc; border-radius: 50%; }
+#palace[data-phase='waking'] .choice-room { animation: desk-waking 1.05s both; }
+@keyframes desk-waking {
+  0%,8% { clip-path: ellipse(52% 0% at 50% 51%); filter: blur(7px) brightness(.53); }
+  41% { clip-path: ellipse(68% 21% at 50% 49%); filter: blur(2px) brightness(.87); }
+  54% { clip-path: ellipse(71% 17% at 50% 50%); }
+  100% { clip-path: ellipse(90% 85% at 50% 50%); filter: none; }
+}
+#palace[data-phase='choice-out'] .choice-room { opacity: 0; transition: opacity .22s ease-in; }
+@media (prefers-reduced-motion: reduce) {
+  #palace[data-phase='waking'] .choice-room { animation: none; }
+}
+
+@media (max-height: 450px) {
+  .pill-choice { height: 54px; }
+  .pill-choice span { top: 84%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #palace[data-phase='choice'] .choice-set:empty { animation: still-ballast 8.7s linear infinite; }
+  @keyframes still-ballast {
+    0%, 15%, 18%, 22%, 100% { filter: brightness(1); }
+    16.4% { filter: brightness(.91); }
+    20% { filter: brightness(.97); }
+  }
+}

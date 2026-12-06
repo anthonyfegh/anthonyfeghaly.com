@@ -1,0 +1,413 @@
+import * as T from './vendor/three.module.min.js';
+import { seeded } from './geometry.js';
+
+function texture(size, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  draw(canvas.getContext('2d'), size);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
+}
+
+function wornSurface(metal) {
+  const random = seeded(metal ? 194 : 816);
+  return texture(512, (ctx, n) => {
+    const grain = ctx.createImageData(n, n);
+    for (let i = 0; i < grain.data.length; i += 4) {
+      const shade = (metal ? 179 : 155) + (random() - 0.5) * (metal ? 19 : 38);
+      grain.data.set([shade, shade, shade, 255], i);
+    }
+    ctx.putImageData(grain, 0, 0);
+    for (let i = 0; i < 80; i++) {
+      const x = n * random(),
+        y = n * random(),
+        radius = n * (0.025 + random() * 0.3);
+      const wash = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      wash.addColorStop(0, 'rgba(27,30,25,.085)');
+      wash.addColorStop(1, 'transparent');
+      ctx.fillStyle = wash;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+    ctx.lineWidth = 0.65;
+    for (let i = 0; i < (metal ? 950 : 140); i++) {
+      const x = random() * n,
+        y = random() * n;
+      const length = (metal ? 100 : 7) * random() ** 3 + 1;
+      ctx.strokeStyle = i % 3 ? 'rgba(10,14,12,.13)' : 'rgba(243,239,222,.26)';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + length, y + length * (metal ? (random() - 0.5) * 0.12 : random() - 0.3));
+      ctx.stroke();
+    }
+  });
+}
+
+// Long white cards reflected in the pill shells and the rolled edges of the steel.
+function reflectionMap() {
+  const map = texture(256, (ctx, n) => {
+    ctx.fillStyle = '#343d3a';
+    ctx.fillRect(0, 0, n, n);
+    ctx.fillStyle = '#92918a';
+    ctx.fillRect(0, 0, n, n * 0.25);
+    ctx.fillStyle = '#faffeb';
+    ctx.fillRect(n * 0.22, n * 0.27, n * 0.34, n * 0.055);
+    ctx.fillStyle = '#bbd7e2';
+    ctx.fillRect(n * 0.7, n * 0.42, n * 0.15, n * 0.2);
+    ctx.fillStyle = '#131917';
+    ctx.fillRect(0, n * 0.68, n, n * 0.32);
+  });
+  map.mapping = T.EquirectangularReflectionMapping;
+  return map;
+}
+
+export function interrogationRoom(root, host, buttons, motion, signal) {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'low-power' });
+  if (!gl) return;
+  const renderer = new T.WebGLRenderer({ canvas, context: gl });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x171d1d);
+  scene.fog = new T.FogExp2(0x1e2929, 0.084);
+  const camera = new T.PerspectiveCamera(45, 1, 0.05, 22);
+  const concrete = wornSurface(false),
+    steel = wornSurface(true),
+    environment = reflectionMap();
+  scene.environment = environment;
+  scene.environmentIntensity = 0.42;
+  function paint(color, props = {}) {
+    return new T.MeshStandardMaterial({ color, ...props });
+  }
+  const plaster = paint(0x92978a, { map: concrete, roughness: 0.97 });
+  const dado = paint(0x667772, { map: concrete, roughness: 0.88 });
+  const frame = paint(0x313d39, { roughness: 0.5, metalness: 0.6 });
+  const edge = paint(0x888e83, { roughness: 0.32, metalness: 0.73 });
+  const dark = paint(0x232925);
+  const top = paint(0x8e958b, { map: steel, roughness: 0.55, metalness: 0.36 });
+  function mesh(geo, material, x, y, z, parent = scene) {
+    const object = new T.Mesh(geo, material);
+    object.position.set(x, y, z);
+    object.receiveShadow = object.castShadow = true;
+    parent.add(object);
+    return object;
+  }
+  function box(x, y, z, w, h, d, m, parent) {
+    return mesh(new T.BoxGeometry(w, h, d), m, x, y, z, parent);
+  }
+  function rod(a, b, r, m, parent) {
+    const start = new T.Vector3(...a),
+      delta = new T.Vector3(...b).sub(start);
+    const mid = start.addScaledVector(delta, 0.5);
+    const part = mesh(new T.CylinderGeometry(r, r, delta.length(), 12), m, mid.x, mid.y, mid.z, parent);
+    part.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), delta.normalize());
+    return part;
+  }
+  // Upper plaster and an enamel wainscot run around all three visible walls.
+  box(0, 1.8, -2.62, 7.6, 3.6, 0.12, plaster);
+  box(0, 0.52, -2.53, 7.6, 1.04, 0.08, dado);
+  box(0, 1.04, -2.46, 7.6, 0.023, 0.04, edge);
+  box(0, -0.045, 0, 7.6, 0.08, 8, dado);
+  for (const side of [-1, 1]) {
+    box(side * 3.48, 1.8, 0.4, 0.12, 3.6, 6.1, plaster);
+    box(side * 3.4, 0.52, 0.4, 0.08, 1.04, 6.1, dado);
+    box(side * 3.34, 1.04, 0.4, 0.04, 0.023, 6.1, edge);
+  }
+  // A one-way window with an inset gasket and distant reflected blinds.
+  box(-0.48, 1.86, -2.47, 2.95, 1.22, 0.13, frame);
+  box(-0.48, 1.86, -2.39, 2.82, 1.09, 0.04, dark);
+  const mirror = paint(0x243b3b, { metalness: 0.62, roughness: 0.24, map: concrete });
+  box(-0.48, 1.86, -2.36, 2.77, 1.04, 0.01, mirror);
+  const slat = paint(0x3e5553, { metalness: 0.56, roughness: 0.36 });
+  for (let i = 0; i < 9; i++) box(-0.48, 1.42 + i * 0.106, -2.35, 2.75, 0.026, 0.008, slat);
+  box(-0.48, 1.24, -2.38, 3.06, 0.046, 0.15, edge);
+  // A shut steel door, conduit and vent leave the rest of the set quiet.
+  box(2.07, 1.12, -2.46, 1.09, 2.25, 0.14, frame);
+  box(2.07, 1.08, -2.372, 0.97, 2.16, 0.045, dado);
+  box(1.76, 0.94, -2.31, 0.04, 0.16, 0.03, edge);
+  box(1.82, 0.97, -2.27, 0.14, 0.026, 0.036, edge);
+  box(2.07, 1.64, -2.337, 0.38, 0.28, 0.03, dark);
+  for (let i = 0; i < 7; i++) box(2.07, 1.53 + i * 0.036, -2.308, 0.355, 0.014, 0.025, frame);
+  rod([-2.63, 0, -2.42], [-2.63, 2.82, -2.42], 0.019, edge);
+  rod([-2.63, 2.82, -2.42], [3.36, 2.82, -2.42], 0.019, edge);
+  box(-2.63, 1.03, -2.39, 0.14, 0.2, 0.09, frame);
+  // The small CCTV housing is trained back on the visitor.
+  const cctv = new T.Group();
+  cctv.position.set(1.33, 2.1, -2.14);
+  cctv.rotation.set(0.16, -0.48, 0, 'YXZ');
+  scene.add(cctv);
+  box(1.33, 2.15, -2.33, 0.07, 0.07, 0.25, edge);
+  box(0, 0, 0, 0.19, 0.132, 0.29, dado, cctv);
+  box(0, -0.002, 0.149, 0.158, 0.104, 0.016, dark, cctv);
+  rod([0.018, 0, 0.153], [0.018, 0, 0.175], 0.038, frame, cctv);
+  rod([0.018, 0, 0.176], [0.018, 0, 0.179], 0.025, mirror, cctv);
+  const led = new T.MeshBasicMaterial({ color: 0xf16a48 });
+  box(-0.057, -0.028, 0.161, 0.014, 0.009, 0.009, led, cctv);
+  // The chair faces the visitor across the table.
+  const chair = new T.Group();
+  scene.add(chair);
+  chair.position.set(-0.2, 0, -1.13);
+  chair.rotation.y = -0.12;
+  for (const x of [-0.224, 0.224]) {
+    rod([x, 0.03, 0.19], [x, 0.48, 0.17], 0.016, edge, chair);
+    rod([x, 0.03, -0.21], [x, 1.07, -0.29], 0.017, edge, chair);
+  }
+  box(0, 0.46, 0, 0.5, 0.045, 0.45, frame, chair);
+  const back = box(0, 0.965, -0.273, 0.515, 0.225, 0.048, dado, chair);
+  back.rotation.x = -0.1;
+  box(0, 0.73, 0.45, 2.68, 0.083, 2.05, edge);
+  box(0, 0.778, 0.45, 2.66, 0.018, 2.04, top);
+  box(0, 0.66, 0.45, 2.49, 0.105, 1.91, frame);
+  for (const x of [-1.22, 1.22]) for (const z of [-0.45, 1.34]) box(x, 0.34, z, 0.048, 0.68, 0.048, frame);
+
+  // A wired desk microphone on its weighted base, on the interviewer's side.
+  const mic = new T.Group();
+  mic.position.set(-0.86, 0.79, -0.26);
+  scene.add(mic);
+  mesh(new T.CylinderGeometry(0.101, 0.119, 0.034, 32), frame, 0, 0.017, 0, mic);
+  const neck = new T.CatmullRomCurve3([
+    new T.Vector3(0, 0.026, 0),
+    new T.Vector3(0, 0.112, 0),
+    new T.Vector3(0.025, 0.2, 0.024),
+    new T.Vector3(0.083, 0.247, 0.067)
+  ]);
+  mesh(new T.TubeGeometry(neck, 16, 0.009, 8, false), edge, 0, 0, 0, mic);
+  rod([0.071, 0.238, 0.058], [0.152, 0.291, 0.113], 0.024, dark, mic);
+  for (let i = 0; i < 5; i++) {
+    const a = i / 6;
+    rod(
+      [0.092 + 0.048 * a, 0.252 + 0.032 * a, 0.073 + 0.033 * a],
+      [0.095 + 0.048 * a, 0.254 + 0.032 * a, 0.075 + 0.033 * a],
+      0.0245,
+      frame,
+      mic
+    );
+  }
+  const cable = new T.CatmullRomCurve3(
+    [
+      [0, 0.01, -0.05],
+      [-0.12, 0.008, -0.15],
+      [-0.21, 0.008, -0.16],
+      [-0.28, 0.008, -0.3],
+      [-0.3, -0.015, -0.327],
+      [-0.3, -0.24, -0.35]
+    ].map((p) => new T.Vector3(...p))
+  );
+  mesh(new T.TubeGeometry(cable, 32, 0.005, 6, false), dark, 0, 0, 0, mic);
+
+  const lampHousing = paint(0x39463d, { metalness: 0.6, roughness: 0.4 });
+  const bulb = new T.MeshBasicMaterial({ color: 0xf9ffe9, toneMapped: false });
+  for (const x of [-0.65, 0.65]) rod([x, 2.34, -1.76], [x, 3.5, -1.76], 0.008, dark);
+  box(0, 2.29, -1.76, 1.66, 0.1, 0.26, lampHousing);
+  for (const z of [-1.83, -1.69]) rod([-0.78, 2.227, z], [0.78, 2.227, z], 0.021, bulb);
+  scene.add(new T.HemisphereLight(0xc8d7dd, 0x535341, 0.9));
+  function spot(x, y, z, target, color, strength, angle) {
+    const light = new T.SpotLight(color, strength, 12, angle, 0.7);
+    light.position.set(x, y, z);
+    light.target.position.set(...target);
+    scene.add(light, light.target);
+    return light;
+  }
+  const practical = spot(-0.35, 2.8, 0.35, [0, 0.64, 0.22], 0xfff2d5, 26, 1.04);
+  practical.castShadow = true;
+  practical.shadow.mapSize.set(1024, 1024);
+  practical.shadow.bias = -0.00015;
+  spot(-1.28, 2.5, -1.65, [-0.5, 1.35, -2.55], 0xd0e6df, 8, 1.18);
+  spot(2.8, 2.12, -0.9, [2, 1.2, -2.55], 0xa8cddb, 9, 1.2);
+  spot(1.75, 1.9, 1.1, [0, 0.8, 0.5], 0xb8dbf4, 7, 1.09);
+  const trayMetal = paint(0xa6afa6, { metalness: 0.84, roughness: 0.29 });
+  const trayFloor = paint(0xaeb5a8, { map: steel, metalness: 0.58, roughness: 0.42 });
+  function turned(profile, material, parent) {
+    return mesh(
+      new T.LatheGeometry(
+        profile.map(([r, y]) => new T.Vector2(r, y)),
+        64
+      ),
+      material,
+      0,
+      0,
+      0,
+      parent
+    );
+  }
+  // Each pill has two independently coloured shells with a small overlapping cap.
+  function makeDose(index) {
+    const tray = new T.Group();
+    scene.add(tray);
+    const dish = turned(
+      [
+        [0, 0.008],
+        [0.86, 0.008],
+        [0.94, 0.014],
+        [0.985, 0.048],
+        [1, 0.052],
+        [0.998, 0.059],
+        [0.979, 0.06],
+        [0.94, 0.042],
+        [0.89, 0.025],
+        [0.84, 0.022],
+        [0, 0.022]
+      ],
+      trayMetal,
+      tray
+    );
+    dish.scale.set(0.36, 1, 0.237);
+    const bed = mesh(new T.CylinderGeometry(1, 1, 0.002, 64), trayFloor, 0, 0.023, 0, tray);
+    bed.scale.set(0.298, 1, 0.195);
+    const capsule = new T.Group();
+    tray.add(capsule);
+    capsule.position.y = 0.089;
+    capsule.rotation.set(0.16, index ? -0.33 : 0.37, Math.PI / 2 + 0.025, 'YXZ');
+    const colors = index ? [0x1042a2, 0x439ce5] : [0xa90f18, 0xed3d2c];
+    for (let half = 0; half < 2; half++) {
+      const radius = half ? 0.065 : 0.063,
+        profile = [
+          [0, 0],
+          [radius, 0],
+          [radius, 0.075]
+        ];
+      for (let j = 1; j <= 16; j++) {
+        const theta = (j * Math.PI) / 32;
+        profile.push([radius * Math.cos(theta), 0.075 + radius * Math.sin(theta)]);
+      }
+      const shell = turned(profile, paint(colors[half], { roughness: 0.2, metalness: 0.11 }), capsule);
+      if (!half) shell.rotation.z = Math.PI;
+      shell.position.y = half ? -0.004 : 0;
+    }
+    return { tray, capsule };
+  }
+  const doses = buttons.map((_, i) => makeDose(i));
+  let active = false,
+    raf,
+    lastLight = 1,
+    needsDraw = true,
+    lost = false;
+  const ray = new T.Vector3();
+  function resize() {
+    const width = root.clientWidth,
+      height = root.clientHeight;
+    if (lost || !width || !height) return;
+    const aspect = width / height;
+    camera.aspect = aspect;
+    const compact = T.MathUtils.clamp((1.22 - aspect) / 0.84, 0, 1);
+    camera.fov = 45 + compact * 11;
+    camera.position.set(0, 1.58, 2.16 + compact * 0.16);
+    camera.lookAt(0, 1.16, -0.78);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    renderer.setSize(width, height, false);
+    doses.forEach(({ tray }, i) => {
+      const scale = 1 - compact * 0.49;
+      const spread = Math.min(0.54, aspect * (0.4 + compact * 0.19));
+      tray.position.set((i ? 1 : -1) * spread, 0.788, 0.34);
+      tray.scale.setScalar(scale);
+      ray.set(tray.position.x, 0.788 + 0.082 * scale, 0.34).project(camera);
+      const b = buttons[i];
+      b.style.setProperty('--pin-x', (ray.x + 1) * 50 + '%');
+      b.style.setProperty('--pin-y', (1 - ray.y) * 50 + '%');
+      const middle = ray.x;
+      ray.set(tray.position.x + 0.36 * scale, 0.788 + 0.082 * scale, 0.34).project(camera);
+      b.style.setProperty('--hit-width', Math.max(58, (ray.x - middle) * width) + 'px');
+    });
+    renderer.shadowMap.needsUpdate = true;
+    needsDraw = true;
+    draw();
+  }
+  function draw() {
+    if (lost || document.hidden) return;
+    renderer.render(scene, camera);
+    needsDraw = false;
+  }
+  const hover = buttons.map(() => false);
+  function loop(now) {
+    if (!active || lost || document.hidden) return;
+    const t = now * 0.001;
+    // A ballast briefly loses power, with long intervals of steady illumination.
+    const beat = (t % 8.7) - 1.4;
+    const strength = motion.matches
+      ? 1
+      : 1 - 0.22 * Math.exp(-((beat / 0.115) ** 2)) - 0.065 * Math.exp(-(((beat - 0.41) / 0.16) ** 2));
+    if (Math.abs(strength - lastLight) > 0.009) {
+      lastLight = strength;
+      practical.intensity = 26 * strength;
+      bulb.color.setRGB(strength, strength, 0.85 * strength);
+      needsDraw = true;
+    }
+    doses.forEach(({ capsule }, i) => {
+      const y = hover[i] ? 0.113 : 0.089;
+      if (Math.abs(capsule.position.y - y) > 0.0005) {
+        capsule.position.y = motion.matches ? y : T.MathUtils.lerp(capsule.position.y, y, 0.16);
+        needsDraw = true;
+        renderer.shadowMap.needsUpdate = true;
+      }
+    });
+    if (needsDraw) draw();
+    if (!motion.matches) raf = requestAnimationFrame(loop);
+  }
+  function start() {
+    active = true;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+  buttons.forEach((b, i) => {
+    const update = () => {
+      hover[i] = b.matches(':hover,:focus-visible');
+      if (motion.matches && active) start();
+    };
+    for (const event of ['pointerenter', 'pointerleave', 'focus', 'blur'])
+      b.addEventListener(event, update, { signal });
+  });
+  canvas.addEventListener(
+    'webglcontextlost',
+    (event) => {
+      event.preventDefault();
+      lost = true;
+      canvas.remove();
+      for (const b of buttons) b.removeAttribute('style');
+    },
+    { signal }
+  );
+  motion.addEventListener(
+    'change',
+    () => {
+      if (active) start();
+    },
+    { signal }
+  );
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (active && !document.hidden) start();
+    },
+    { signal }
+  );
+  host.append(canvas);
+  const watcher = new ResizeObserver(resize);
+  watcher.observe(root);
+  resize();
+  return {
+    start,
+    dispose() {
+      active = false;
+      cancelAnimationFrame(raf);
+      watcher.disconnect();
+      const materials = new Set();
+      scene.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.geometry.dispose();
+          materials.add(obj.material);
+        }
+      });
+      for (const material of materials) material.dispose();
+      for (const map of [concrete, steel, environment]) map.dispose();
+      practical.shadow.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+    }
+  };
+}
