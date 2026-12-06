@@ -1,5 +1,8 @@
 import * as T from '../assets/palace/vendor/three.module.min.js';
-import { solids, staticMesh, seeded } from '../assets/palace/geometry.js';
+import { solids } from '../assets/palace/geometry.js';
+
+import { courtyardDoor } from '../assets/palace/courtyard-door.js';
+import { attach, pivot, jambs } from '../assets/palace/door-joinery.js';
 
 const iron = '#46433c',
   brass = '#bd9656',
@@ -11,92 +14,6 @@ const views = [
   { label: 'Open', yaw: 0.48, pitch: 0.19, opening: 1 },
   { label: 'Reverse', yaw: Math.PI - 0.35, pitch: 0.13, opening: 0.28 }
 ];
-
-function attach(parent, batch, material) {
-  const mesh = staticMesh(batch, material);
-  mesh.castShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-function pivot(parent, x, y, z) {
-  const group = new T.Group();
-  group.position.set(x, y, z);
-  parent.add(group);
-  return group;
-}
-function jambs(batch, half, height, arched = false) {
-  const width = 0.18;
-  for (const sign of [-1, 1]) {
-    const x = sign * (half + width / 2);
-    batch.box(x, height / 2, 0, width - 0.01, height, 0.27, '#998e7c');
-    for (let i = 0; i < 7; i++) {
-      const row = height / 7;
-      batch.box(
-        x,
-        (i + 0.5) * row,
-        0.003,
-        width + (i === 0 ? 0.045 : 0),
-        row - 0.009,
-        0.31,
-        ['#cebea4', lime, '#c5b69d', '#ddcdb0'][i % 4]
-      );
-    }
-  }
-  batch.box(0, 0.027, 0.04, 2 * (half + width) + 0.13, 0.054, 0.49, '#aaa08c');
-  if (!arched) {
-    batch.box(0, height + 0.09, 0, half * 2 + 0.43, 0.18, 0.34, lime);
-    batch.box(0, height + 0.197, 0, half * 2 + 0.5, 0.045, 0.37, '#b8aa91');
-  }
-}
-
-// Geometry is authored in hinge coordinates. A scrub and a reverse pass
-// evaluate precisely the same pose as playback.
-function courtyard(material) {
-  const root = new T.Group(),
-    stone = solids(),
-    leaf = solids(),
-    handle = solids();
-  const random = seeded(5721);
-  jambs(stone, 0.63, 2.26);
-  attach(root, stone, material);
-  const hinge = pivot(root, -0.62, 0.057, -0.02);
-  leaf.box(0.62, 1.09, -0.015, 1.24, 2.18, 0.085, '#394e48');
-  for (let i = 0; i < 8; i++) {
-    const x = (i + 0.5) * 0.155;
-    leaf.box(x, 1.093, 0.042, 0.149, 2.18, 0.052, ['#5a7768', '#648170', '#527061', '#718877'][i % 4]);
-    for (let j = 0; j < 11; j++) {
-      const y = 0.04 + random() * 2.06,
-        len = Math.min(0.09 + random() * 0.23, 2.18 - y);
-      leaf.box(
-        x + (random() - 0.5) * 0.124,
-        y + len / 2,
-        0.069,
-        0.002 + random() * 0.004,
-        len,
-        0.003,
-        j % 4 === 0 ? '#ada185' : '#496758'
-      );
-    }
-  }
-  for (const y of [0.23, 1.65, 2.01]) {
-    leaf.box(0.62, y, -0.078, 1.18, 0.095, 0.055, '#78674e');
-    leaf.box(0.22, y, 0.077, 0.42, 0.04, 0.016, iron);
-    for (const x of [0.06, 0.21, 0.38]) leaf.lump(x, y, 0.089, 0.012, 0.012, 0.006, '#ac9272');
-    leaf.cylinder(0.002, y, 0.001, 0.038, 0.038, 0.14, iron, 12);
-  }
-  leaf.rod([0.13, 0.31, -0.116], [1.11, 1.56, -0.116], 0.044, '#766650', 4);
-  leaf.box(1.075, 1.05, 0.081, 0.093, 0.23, 0.023, iron);
-  attach(hinge, leaf, material);
-  const lever = pivot(hinge, 1.075, 1.09, 0.106);
-  handle.rod([0, 0, 0], [0, 0, 0.068], 0.02, brass);
-  handle.rod([0, 0, 0.068], [-0.17, 0, 0.068], 0.023, brass, 12);
-  attach(lever, handle, material);
-  root.setOpening = (t) => {
-    lever.rotation.z = 0.43 * (step(t, 0, 0.13) - step(t, 0.28, 0.52));
-    hinge.rotation.y = 1.57 * step(t, 0.12, 0.98);
-  };
-  return root;
-}
 
 function sector(batch, cx, cy, inner, outer, a, b, depth, color) {
   const shape = new T.Shape();
@@ -223,7 +140,7 @@ export const doors = [
     room: 'Bedroom entrance',
     duration: 1850,
     description: 'Press the brass lever. Eight painted boards swing in together on old iron straps.',
-    build: courtyard,
+    build: courtyardDoor,
     palette: [
       ['Sage paint', '#648170'],
       ['Limestone', lime],

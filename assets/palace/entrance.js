@@ -107,7 +107,7 @@ function restoreItem() {
   } else return;
   pendingItem = null;
 }
-let stillFrame;
+let stillFrame, passageFilm;
 function prepareStill() {
   if (!root.classList.contains('still') || isCatalog()) return;
   const src = getComputedStyle(stage).backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
@@ -119,11 +119,35 @@ function prepareStill() {
 function snapshot(ctx, w, h) {
   if (world) world.capture(ctx, w, h);
   else if (stillFrame?.naturalWidth) {
-    const scale = Math.max(w / stillFrame.width, h / stillFrame.height);
-    const sw = stillFrame.width * scale, sh = stillFrame.height * scale;
-    ctx.drawImage(stillFrame, (w - sw) / 2, (h - sh) / 2, sw, sh);
+    const frame = passageFilm?.readyState >= 2 ? passageFilm : stillFrame;
+    const width = frame.videoWidth || frame.naturalWidth, height = frame.videoHeight || frame.naturalHeight;
+    const scale = Math.max(w / width, h / height);
+    ctx.drawImage(frame, (w-width*scale)/2, (h-height*scale)/2, width*scale, height*scale);
   } else return false;
   return true;
+}
+function stopPassageFilm() {
+  if (!passageFilm) return;
+  passageFilm.pause();
+  passageFilm.remove();
+  passageFilm = null;
+}
+function playStillPassage() {
+  // The still-photo version uses the same performance rendered at its two
+  // cover crops. Keep the patio poster in place while the clip is loading.
+  const film = document.createElement('video');
+  film.className = 'door-passage-film';
+  film.setAttribute('aria-hidden', 'true');
+  film.muted = true;
+  film.playsInline = true;
+  film.poster = stillFrame?.src || '';
+  film.src = matchMedia('(max-aspect-ratio: 6/5)').matches
+    ? '/assets/palace/passage-portrait.mp4' : '/assets/palace/passage.mp4';
+  const done = () => { if (passageFilm === film) stopPassageFilm(); };
+  film.onended = film.onerror = done;
+  root.append(film);
+  passageFilm = film;
+  film.play().catch(done);
 }
 function closeDialogs() {
   world?.resetInspection();
@@ -132,6 +156,10 @@ function closeDialogs() {
 }
 function showView(key, instant = false) {
   closeDialogs();
+  stopPassageFilm();
+  if (!instant && !motion.matches && root.classList.contains('still') && active === 'patio' && key === 'bedroom') {
+    playStillPassage();
+  }
   active = key;
   root.dataset.view = key;
   root.setAttribute('aria-label', rooms[key].title);
@@ -140,6 +168,7 @@ function showView(key, instant = false) {
   prepareStill();
 }
 roomMarks.querySelector('[data-object=door]').onclick = () => {
+  if (active !== 'patio' || isCatalog()) return;
   history.pushState({ palaceRoom: 'bedroom', fromPatio: true }, '');
   showView('bedroom');
   root.focus({ preventScroll: true });
@@ -199,6 +228,7 @@ function syncLocation() {
   function apply() {
     document.documentElement.dataset.experience = wantsCatalog ? 'catalog' : 'palace';
     if (wantsCatalog) {
+      stopPassageFilm();
       modeLabel.textContent = 'Immersive';
       modeSwitch.href = address(null);
       skipped = true;
@@ -425,6 +455,7 @@ const observer = new IntersectionObserver(([entry]) => {
 observer.observe(root);
 document.addEventListener('visibilitychange', visibility);
 motion.addEventListener('change', () => {
+  stopPassageFilm();
   cancelTransition();
   if (motion.matches) {
     skipped = true;

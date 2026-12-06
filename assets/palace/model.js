@@ -1,12 +1,13 @@
 import * as T from './vendor/three.module.min.js';
 import { solids, seeded } from './geometry.js';
 
+import { closedDoorSurfaces } from './courtyard-door.js';
+
 const white = '#f4f1e7',
   lime = '#e9e6d9',
   stone = '#ac9f87',
   timber = '#796249',
   shutters = '#668379';
-export const frontHinge = [-0.54, 0, 2.14];
 export const windows = [
   { x: -1.94, y: 1.88, w: 1.12, h: 1.2 },
   { x: 1.84, y: 1.93, w: 0.8, h: 1.0 }
@@ -55,20 +56,6 @@ export function makeHouse() {
       white
     );
 
-  // The door has a stone lintel and two slightly different jambs.
-  for (const x of [-0.65, 0.65])
-    for (let i = 0; i < 5; i++) {
-      stonework.box(
-        x,
-        0.61 + i * 0.435,
-        2.407,
-        0.23 + rng() * 0.045,
-        0.415,
-        0.13,
-        pick(['#c5bcab', '#d6cbb7', '#cfc3ad'])
-      );
-    }
-  stonework.box(0, 2.67, 2.414, 1.61, 0.25, 0.18, '#cbbfac');
   for (let i = 0; i < 15; i++)
     stonework.box(
       -3.16 + i * 0.45,
@@ -146,13 +133,7 @@ export function makeHouse() {
         joinery.box(sx - sign * w * 0.17, y + k * h, 2.546, 0.09, 0.037, 0.023, '#4e5850');
     }
   }
-  // An old painted plank door, held on the same hinge for the walk inside.
-  door.box(0, 1.49, 2.14, 1.08, 2.16, 0.11, '#48635e');
-  for (let i = 0; i < 7; i++)
-    door.box(-0.452 + i * 0.15, 1.49, 2.206, 0.142, 2.1, 0.026, pick(['#638078', '#58776d', '#638077']));
-  for (const y of [0.65, 1.88, 2.41]) door.box(0, y, 2.239, 1.01, 0.082, 0.041, '#516e65');
-  door.box(0.38, 1.41, 2.274, 0.064, 0.17, 0.028, '#443e35');
-  door.rod([0.38, 1.45, 2.3], [0.26, 1.45, 2.3], 0.025, '#b29b6e');
+  door.surfaces.push(...closedDoorSurfaces());
 
   // Sparse islands where generations of limewash have worn back to masonry.
   for (const [cx, cy, n] of [

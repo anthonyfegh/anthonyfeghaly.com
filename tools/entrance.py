@@ -17,6 +17,9 @@ def bundle(path, esbuild):
         if source.name == "entrance.js":
             js = subprocess.check_output([esbuild, str(source), "--bundle", "--minify",
                                           "--format=iife", "--log-level=error"], text=True)
+            for film in ("passage.mp4", "passage-portrait.mp4"):
+                asset = "assets/palace/" + film
+                js = js.replace("/" + asset, data_url(ROOT / asset))
         else:
             js = source.read_text()
         js = js.replace("fetch('/assets/dots.json')", "fetch('" + data_url(ROOT / "assets/dots.json") + "')")

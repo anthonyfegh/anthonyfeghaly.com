@@ -116,7 +116,6 @@ the terrain, olive groves, terraces and ridges. The moon, cloud cover and passin
 in `night.js`. It keeps time while the catalog is open and across reloads in the same tab. Reduced motion
 holds a still moonlit view. The mailbox, courtyard and house share the same 3D depth throughout the assembly.
 
-Each selection moves directly from the current camera pose to a fixed destination.
 The patio viewpoint looks straight down the center aisle to the front door.
 Both sides of the courtyard have space for exhibits. The mailbox opens
 Socials with GitHub and LinkedIn. Each profile asks for confirmation
@@ -124,14 +123,19 @@ before leaving. Across the aisle, the IE Forge globe carries the catalog toy’s
 dotted map and eight raised routes from Madrid. Drag it to spin, or click it
 to inspect the project. The Olivio Labs rug runs lengthwise along the patio path to the front door.
 Its woven pattern carries a thread from the Olivio mark to a member and back.
-The door opens directly into the Bedroom. The patio layout
+The front door uses the same hinged planks and working brass lever as the courtyard door in the showroom.
+The patio layout
 and object bounds live in `assets/palace/patio.js`. The object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
-The wider Bedroom is visible through the doorway during travel. Browser Back retraces
-navigation, and Escape returns from the Bedroom to the patio. The renderer sleeps while
-the catalog is open or the page is hidden. Inside the Bedroom, moonlight moves slowly across the floor. Still photographs
-provide the same controls when WebGL is unavailable.
+Opening the front door holds the camera on the patio. Once the leaf swings clear,
+`door-passage.js` pulls the current rendered view into the projected opening.
+The bedroom lamp appears first, followed by the live room at its final viewpoint.
+Escape or Browser Back returns to the patio, including mid-transition. Reduced motion
+enters the room immediately. Browsers without WebGL use the same controls and a
+prerendered passage matched to their landscape or portrait stills.
+The renderer sleeps while the catalog is open or the page is hidden. Inside the
+Bedroom, moonlight moves slowly across the floor.
 
 ## Item showroom
 

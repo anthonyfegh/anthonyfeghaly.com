@@ -3,11 +3,13 @@ import { itemHover } from './item-hover.js';
 import { itemInspection } from './item-inspect.js';
 import { items } from './items/index.js';
 import { beginAssembly } from './assembly.js';
-import { makeHouse, makeBedroom, bedroom, bedroomLamp, frontHinge } from './model.js';
+import { makeHouse, makeBedroom, bedroom, bedroomLamp } from './model.js';
 
 import { seeded, staticMesh } from './geometry.js';
 import { court, patioTargets } from './patio.js';
 import { countryside, lightCountry } from './countryside.js';
+import { courtyardDoor, fitHouseDoor } from './courtyard-door.js';
+import { doorPassage, takeFrame } from './door-passage.js';
 import { nightClock } from './night.js';
 
 const vector = (values) => new T.Vector3(...values);
@@ -15,8 +17,8 @@ const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const ease = (t) => t * t * (3 - 2 * t);
 const mix = T.MathUtils.lerp;
 
-// Each selection is a single flight. The patio and Bedroom cameras share
-// the door centerline, leaving the display areas to either side of the walk.
+// The patio and Bedroom are separate viewpoints. Only the name assembly
+// travels along the lane.
 const stops = {
   lane: { eye: [10.8, 1.79, 30.5], at: [0, 2.12, 1.25], fov: 46, halfWidth: 9 },
   patio: { eye: [0, 1.84, court.front + 3.8], at: [0, 1.84, 2.26], fov: 47, halfWidth: 5.2 },
@@ -200,8 +202,7 @@ export function createWorld(host, targets) {
   interior.add(staticMesh(makeBedroom(), roomMaterial(packets[3].material, setting.sky.uniforms.elapsed)));
   exterior.add(...packets);
   scene.add(exterior, interior, setting.group);
-  // While approaching the open door, only the part of the larger room
-  // actually seen through the opening belongs in the exterior view.
+  // From the patio, clip the larger Bedroom to the opening behind the leaf.
   const opening = [
     [-0.54, 0.41, 2.42],
     [0.54, 0.41, 2.42],
@@ -219,15 +220,17 @@ export function createWorld(host, targets) {
       }
     for (const mesh of interior.children) mesh.material.clippingPlanes = framed ? aperture : null;
   }
-  const door = packets[7],
-    hinge = vector(frontHinge);
+  const closedDoor = packets[7];
+  const door = fitHouseDoor(courtyardDoor(closedDoor.material));
+  exterior.add(door);
+  closedDoor.visible = false;
   let progress = 1,
-    angle = 0,
+    doorOpen = 0,
     view = 'patio',
     width = 1,
     height = 1;
   let pose,
-    flight = null;
+    passage = null;
   let visible = false,
     frame = 0;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -241,7 +244,7 @@ export function createWorld(host, targets) {
   const hover = itemHover({
     surface: root, renderer, scene, camera, redraw: requestDraw,
     activate: inspection.open,
-    enabled: () => visible && !flight && !inspection.active && root.dataset.phase === 'ready' &&
+    enabled: () => visible && !passage && !inspection.active && root.dataset.phase === 'ready' &&
       !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
   });
   function stop(key) {
@@ -273,11 +276,10 @@ export function createWorld(host, targets) {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
-  function swing(value) {
-    if (angle === value) return;
-    angle = value;
-    door.rotation.y = angle;
-    door.position.copy(hinge).sub(hinge.clone().applyQuaternion(door.quaternion));
+  function setDoor(value) {
+    if (doorOpen === value) return;
+    doorOpen = value;
+    door.setOpening(value);
     renderer.shadowMap.needsUpdate = true;
   }
   const nightTime = nightClock();
@@ -293,7 +295,7 @@ export function createWorld(host, targets) {
   };
   function lightAndLayers(time) {
     const inside = pose.eye.z < 2.12;
-    interior.visible = inside || angle > 0.01;
+    interior.visible = inside || doorOpen > .1;
     frameDoorway(pose.eye);
     exterior.visible = !inside;
     setting.group.visible = !inside;
@@ -334,11 +336,21 @@ export function createWorld(host, targets) {
   function draw(time) {
     frame = 0;
     if (!visible || document.hidden) return;
-    if (flight) {
-      const t = clamp((time - flight.time) / flight.duration);
-      pose = blend(flight.from, stop(view), ease(t));
-      swing(mix(flight.initialAngle, flight.finalAngle, ease(clamp(t * 1.7))));
-      if (t === 1) flight = null;
+    clearTimeout(tick);
+    if (passage) {
+      if (passage.last !== null) passage.elapsed += Math.min(85, Math.max(0, time - passage.last));
+      passage.last = time;
+      if (passage.elapsed < openingTime) setDoor(clamp(passage.elapsed / 820));
+      else {
+        if (!passage.effect) preparePassage(time);
+        const t = clamp((passage.elapsed - openingTime) / absorptionTime);
+        if (t < 1) {
+          passage.effect.draw(t);
+          requestDraw();
+          return;
+        }
+        finishPassage();
+      }
     }
     if (mailFlight) {
       const t = calm.matches ? 1 : clamp((time - mailFlight.start) / 320);
@@ -357,8 +369,7 @@ export function createWorld(host, targets) {
     renderer.render(scene, inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
-    clearTimeout(tick);
-    if (flight || mailFlight || flashing || inspection.moving) requestDraw();
+    if (passage || mailFlight || flashing || inspection.moving) requestDraw();
     else if (progress === 1 && !calm.matches) tick = setTimeout(requestDraw, previousInside ? 360 : itemsMoving ? 24 : 65);
   }
   function requestDraw() {
@@ -368,7 +379,11 @@ export function createWorld(host, targets) {
     width = Math.max(1, host.clientWidth);
     height = Math.max(1, host.clientHeight);
     renderer.setSize(width, height, false);
-    if (!flight) pose = progress < 1 ? approach(progress) : stop(view);
+    if (passage) {
+      passage.effect?.dispose();
+      passage.effect = null;
+      pose = stop('patio');
+    } else pose = progress < 1 ? approach(progress) : stop(view);
     aim();
     requestDraw();
   }
@@ -386,6 +401,8 @@ export function createWorld(host, targets) {
   function assemble(t) {
     const approaching = progress < 1 || t < 1;
     progress = clamp(t);
+    closedDoor.visible = progress < 1;
+    door.visible = !closedDoor.visible;
     if (approaching) pose = approach(progress);
     if (progress === 1 && assembly) {
       assembly.dispose();
@@ -394,26 +411,47 @@ export function createWorld(host, targets) {
     if (progress === 1 || progress === 0) renderer.shadowMap.needsUpdate = true;
     requestDraw();
   }
+  const openingTime = 940, absorptionTime = 2140;
+  function screenPoint(point) {
+    const p = point.clone().project(camera);
+    return new T.Vector2(.5 + p.x / 2, .5 + p.y / 2);
+  }
+  function preparePassage(time) {
+    // Two locked cameras, captured once. Neither crosses the sill.
+    pose = stop('patio');
+    setDoor(1);
+    aim();
+    lightAndLayers(time);
+    renderer.render(scene, camera);
+    const patio = takeFrame(renderer);
+    const lower = screenPoint(opening[0]), upper = screenPoint(opening[2]);
+    const mouth = new T.Vector4((lower.x + upper.x)/2, (lower.y + upper.y)/2,
+      (upper.x - lower.x)/2, (upper.y - lower.y)/2);
+    pose = stop('bedroom');
+    aim();
+    lightAndLayers(time);
+    renderer.render(scene, camera);
+    passage.effect = doorPassage(renderer, patio, takeFrame(renderer), mouth, screenPoint(lamp.position));
+  }
+  function finishPassage() {
+    passage?.effect?.dispose();
+    passage = null;
+  }
   function go(key, instant = false) {
     if (!(key in stops)) return;
     inspection.reset();
     hover.reset();
+    const entering = key === 'bedroom' && view === 'patio' && progress === 1;
+    finishPassage();
     view = key;
     for (const target of targets) target.hidden = true;
-    const next = stop(key);
-    const finalAngle = key === 'bedroom' ? 1.48 : 0;
-    if (instant || calm.matches) {
-      flight = null;
-      pose = next;
-      swing(finalAngle);
+    if (entering && visible && !instant && !calm.matches) {
+      pose = stop('patio');
+      setDoor(0);
+      passage = { elapsed: 0, last: null, effect: null };
     } else {
-      flight = {
-        from: pose,
-        time: performance.now(),
-        duration: clamp(690 + 34 * pose.eye.distanceTo(next.eye), 700, 1800),
-        initialAngle: angle,
-        finalAngle
-      };
+      pose = stop(key);
+      setDoor(key === 'bedroom' ? 1 : 0);
     }
     requestDraw();
   }
@@ -427,7 +465,7 @@ export function createWorld(host, targets) {
         right = 0,
         top = height,
         bottom = 0;
-      if (!flight) {
+      if (!passage) {
         for (const x of [-0.5, 0.5])
           for (const y of [-0.5, 0.5]) {
             for (const z of mark.depth ? [-mark.depth / 2, mark.depth / 2] : [0]) {
@@ -468,6 +506,11 @@ export function createWorld(host, targets) {
     if (on) requestDraw();
     else {
       hover.reset();
+      if (passage && document.documentElement.dataset.experience === 'catalog') {
+        finishPassage();
+        pose = stop(view);
+        setDoor(view === 'bedroom' ? 1 : 0);
+      } else if (passage) passage.last = null;
       clearTimeout(tick);
       cancelAnimationFrame(frame);
       frame = 0;
@@ -479,7 +522,8 @@ export function createWorld(host, targets) {
   calm.addEventListener('change', requestDraw);
   // Copy in the same frame as the render. WebGL can discard its buffer after presentation.
   function capture(context, w, h) {
-    renderer.render(scene, inspection.frame(performance.now()));
+    if (passage?.effect) passage.effect.draw(clamp((passage.elapsed-openingTime)/absorptionTime));
+    else renderer.render(scene, inspection.frame(performance.now()));
     context.drawImage(renderer.domElement, 0, 0, w, h);
   }
   function inspect(id) {
