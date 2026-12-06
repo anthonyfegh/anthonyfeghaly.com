@@ -1,4 +1,4 @@
-import { courtRooms, isCourtRoom } from './court-rooms.js';
+import { houseRooms, isHouseRoom } from './house-rooms.js';
 import { oliCameraLock } from './oli-camera.js';
 import { greetingGate, patioArrival, patioWalkLastFrame } from './garden-path.js';
 import { walkIndex } from './walk-index.js';
@@ -206,10 +206,10 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
     show(value, still, key, offset = 0) {
       if (guard.open) return;
       room = key;
-      const place = isCourtRoom(key) ? 'into ' + courtRooms[key].title : key === 'patio' ? 'along the garden path' : 'through the entrance hall';
+      const place = isHouseRoom(key) ? 'into ' + houseRooms[key].title : key === 'patio' ? 'along the garden path' : 'through the entrance hall';
       track.setAttribute('aria-label', 'Walk ' + place + '. Scroll down to move forward or up to retrace your steps.');
       position = entryPosition(room, value);
-      track.style.setProperty('--walk-span', isCourtRoom(key) ? .36 : 1 - entryPosition(room));
+      track.style.setProperty('--walk-span', isHouseRoom(key) ? .36 : 1 - entryPosition(room));
       track.hidden = false;
       if (key === 'patio') index.show(offset);
       else index.hide();
@@ -240,7 +240,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
           film.hidden = false;
           if (room === 'patio') {
             showFrame(Math.min(1, filmFrame() / patioWalkLastFrame));
-          } else if (isCourtRoom(room)) showFrame(filmFrame() / lastFrame());
+          } else if (isHouseRoom(room)) showFrame(filmFrame() / lastFrame());
         };
         film.hidden = true;
         track.before(film);

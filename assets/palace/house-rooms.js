@@ -1,35 +1,19 @@
 import * as T from './vendor/three.module.min.js';
 import { solids, staticMesh } from './geometry.js';
 
-// The open end of each room faces the court. Its local back wall is z=0.
-export const courtRooms = {
-  skills: { title: 'Skills', x: -5.58, z: 2.98, yaw: 0.22, signX: -1.6 },
-  projects: { title: 'Projects', x: 5.6, z: 2.98, yaw: -0.22, signX: 1.6 }
-};
-export const isCourtRoom = (key) => Object.hasOwn(courtRooms, key);
-const ground = 0.155,
-  up = new T.Vector3(0, 1, 0),
-  signZ = 11.74;
+export const houseRooms = { skills: { title: 'Skills' }, projects: { title: 'Projects' } };
+export const isHouseRoom = key => Object.hasOwn(houseRooms, key);
 
-function toCourt(room, x, y, z) {
-  const local = new T.Vector3(x, y, z).applyAxisAngle(up, room.yaw);
-  return local.add(new T.Vector3(room.x, ground, room.z));
-}
-export function courtRoomPose(key, t, aspect) {
-  const room = courtRooms[key];
-  const eye = toCourt(room, 0, 1.59, T.MathUtils.lerp(7.25, 2.12, t));
-  const at = toCourt(room, 0, 1.59, 0);
+// Each interior has its own coordinates. Its selected door is always at z=0.
+export function houseRoomPose(t, aspect) {
+  const eye = new T.Vector3(0, 1.59, T.MathUtils.lerp(5.3, 2.12, t));
+  const at = new T.Vector3(0, 1.59, 0);
   const fov = Math.max(54, T.MathUtils.radToDeg(2 * Math.atan(0.4 / aspect)));
   return { eye, at, fov, offsetX: 0, offsetY: 0 };
 }
-export const courtMarks = {};
-for (const [id, room] of Object.entries(courtRooms)) {
-  const opening = toCourt(room, 0, 1.38, 2.68),
-    leaf = toCourt(room, 0, 1.32, 0.22);
-  courtMarks[id] = { ...opening, width: 3.42, height: 2.7, depth: 0.12, yaw: room.yaw };
-  courtMarks[id + '-sign'] = { x: room.signX, y: 1.02, z: signZ, width: 1.26, height: 0.42, depth: 0.09 };
-  courtMarks[id + '-door'] = { ...leaf, room: id, width: 1.31, height: 2.45, depth: 0.15, yaw: room.yaw };
-}
+export const roomDoors = Object.fromEntries(Object.keys(houseRooms).map(room => [
+  room + '-door', { room, x: 0, y: 1.32, z: 0.26, width: 1.31, height: 2.45, depth: 0.15 }
+]));
 
 function paintedPanel(parent, x, y, z, width, height, paint, yaw = 0) {
   const canvas = document.createElement('canvas');
@@ -48,7 +32,7 @@ function paintedPanel(parent, x, y, z, width, height, paint, yaw = 0) {
   parent.add(panel);
   return panel;
 }
-function lettering(title, face, background, ink, direction = 0) {
+function lettering(title, face, background, ink) {
   return (ctx, w, h) => {
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, w, h);
@@ -58,19 +42,7 @@ function lettering(title, face, background, ink, direction = 0) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = face + ' ' + Math.floor(h * 0.65) + 'px Georgia, serif';
-    ctx.fillText(title, w * 0.5 - direction * h * 0.2, h * 0.55, w - h * (direction ? 1.12 : 0.52));
-    if (direction) {
-      ctx.translate(direction > 0 ? w - h * 0.4 : h * 0.4, h * 0.5);
-      ctx.scale(direction, 1);
-      ctx.beginPath();
-      ctx.moveTo(-h * 0.17, 0);
-      ctx.lineTo(h * 0.13, 0);
-      ctx.lineTo(0, -h * 0.13);
-      ctx.moveTo(h * 0.13, 0);
-      ctx.lineTo(0, h * 0.13);
-      ctx.lineWidth = h * 0.035;
-      ctx.stroke();
-    }
+    ctx.fillText(title, w * 0.5, h * 0.55, w - h * 0.52);
   };
 }
 
@@ -217,22 +189,15 @@ function proof(kind) {
 }
 function printRoom(group, s) {
   const cedar = '#70463e',
-    ink = '#354947',
-    steel = '#4b5352';
+    ink = '#354947';
   s.box(0, 1.53, -0.06, 3.7, 3.06, 0.21, '#ad8b75');
   for (const side of [-1, 1]) {
     s.box(side * 1.76, 0.61, 1.29, 0.19, 1.22, 2.86, ink);
     for (const z of [0.01, 1.29, 2.65]) s.box(side * 1.76, 1.54, z, 0.14, 3.08, 0.14, cedar);
     s.box(side * 1.76, 2.69, 1.3, 0.12, 0.1, 2.82, cedar);
   }
-  // North-light roof in two bays, with high glazing under each tilted sheet.
-  for (const z of [0.63, 2.02]) {
-    s.box(0, 3.04, z, 3.91, 0.12, 1.49, steel, [0.24, 0, 0]);
-    s.box(0, 3.05, z - 0.66, 3.65, 0.32, 0.045, '#95aeb0');
-    for (let j = -2; j <= 2; j++) s.box(j * 0.74, 3.05, z - 0.69, 0.045, 0.36, 0.065, steel);
-  }
-  s.box(0, 2.85, 2.68, 3.89, 0.38, 0.17, cedar);
-  paintedPanel(group, 0, 2.85, 2.78, 1.66, 0.32, lettering('Projects', 'bold', '#75473d', '#ffe3ad'));
+  s.box(0, 2.85, 0.07, 3.75, 0.38, 0.17, cedar);
+  paintedPanel(group, 0, 2.85, 0.17, 1.66, 0.32, lettering('Projects', 'bold', '#75473d', '#ffe3ad'));
   s.box(0, 1.23, 0.13, 1.58, 2.46, 0.17, '#483c35');
   for (const side of [-1, 1]) {
     s.box(side * 0.35, 1.18, 0.24, 0.68, 2.31, 0.08, '#547065');
@@ -271,56 +236,45 @@ function printRoom(group, s) {
     s.box(-1.15, 0.47 + 0.036 * j, 1.1, 0.48, 0.026, 0.64, '#c6af8a', [0, 0.02 * j, 0]);
   s.rod([-1.28, 0.86, 1.89], [-1.28, 0.82, 2.12], 0.027, cedar);
 }
-export function buildCourtRooms(setting, material) {
-  for (const [key, room] of Object.entries(courtRooms)) {
-    const group = new T.Group(),
-      s = solids();
-    group.position.set(room.x, ground, room.z);
-    group.rotation.y = room.yaw;
-    s.box(0, -0.015, 1.37, 3.88, 0.075, 3.15, '#af9c80');
-    for (let iz = 0; iz < 5; iz++)
-      for (let ix = 0; ix < 6; ix++) {
-        const tile = (ix + iz) % 3;
-        s.box(
-          (ix - 2.5) * 0.605,
-          0.021,
-          iz * 0.565 + 0.16,
-          0.598,
-          0.018,
-          0.557,
-          (key === 'skills' ? ['#ac9c83', '#b2a288', '#b6a58c'] : ['#9b795f', '#a07f64', '#a28368'])[tile]
-        );
-      }
-    if (key === 'skills') workshop(group, s);
-    else printRoom(group, s);
-    const lampZ = 1.5;
-    s.rod([0, 2.92, lampZ], [0, 2.6, lampZ], 0.012, '#423f39');
-    s.cylinder(0, 2.56, lampZ, 0.065, 0.24, 0.14, key === 'skills' ? '#6e7466' : '#986247', 16);
-    const bulb = new T.Mesh(new T.SphereGeometry(0.072, 12, 8), new T.MeshBasicMaterial({ color: '#fff1bc' }));
-    bulb.position.set(0, 2.48, lampZ);
-    const light = new T.PointLight(key === 'skills' ? '#ffe9bd' : '#ffd4af', 11, 5, 2);
-    light.position.set(0.03, 2.38, lampZ);
-    const mesh = staticMesh(s, material);
-    mesh.castShadow = true;
-    group.add(mesh, bulb, light);
-    setting.add(group);
-
-    const sign = new T.Group(),
-      stake = solids(),
-      dir = Math.sign(room.signX);
-    sign.position.set(room.signX, ground, signZ);
-    stake.box(0, 0.47, -0.075, 0.075, 0.94, 0.085, '#695843');
-    stake.box(0, 0.86, 0, 1.22, 0.35, 0.065, '#634e3e');
-    paintedPanel(
-      sign,
-      0,
-      0.86,
-      0.036,
-      1.19,
-      0.33,
-      lettering(room.title, 'bold', key === 'skills' ? '#365d64' : '#784b40', '#ffe4ae', dir)
-    );
-    sign.add(staticMesh(stake, material));
-    setting.add(sign);
+// A common plaster shell, ceiling joists and terracotta border tie both rooms to the house.
+export function buildHouseRoom(key) {
+  const scene = new T.Scene();
+  const s = solids();
+  const skills = key === 'skills';
+  const trim = skills ? '#657a75' : '#596960';
+  s.box(0, 1.69, -0.23, 4.12, 3.4, 0.2, '#c5b697');
+  s.box(0, 3.39, 3.6, 4.12, 0.16, 8.0, '#d6c6a9');
+  s.box(0, -0.05, 3.6, 4.12, 0.10, 8.0, '#756a59');
+  s.box(0, 1.69, 7.6, 4.12, 3.4, 0.18, '#c5b697');
+  for (const side of [-1, 1]) {
+    const x = side * 2.02;
+    s.box(x, 1.68, 3.6, 0.18, 3.4, 8.0, '#cdbb9d');
+    s.box(side * 1.92, 0.49, 3.6, 0.08, 0.98, 8.0, trim);
+    for (const y of [0.09, 0.96]) s.box(side * 1.86, y, 3.6, 0.095, 0.065, 8.0, '#89735c');
+    for (const z of [3.15, 4.0, 4.85, 5.7, 6.55]) s.box(side * 1.87, 0.48, z, 0.04, 0.86, 0.05, trim);
   }
+  for (const z of [0.25, 2.8, 4.85, 6.9]) s.box(0, 3.19, z, 3.96, 0.23, 0.18, '#80664e');
+  const tiles = skills ? ['#ac9c83', '#b2a288', '#b6a58c'] : ['#9b795f', '#a07f64', '#a28368'];
+  for (let iz = 0; iz < 14; iz++) {
+    for (let ix = 0; ix < 7; ix++) {
+      const border = ix === 0 || ix === 6;
+      s.box((ix - 3) * .56, .006, iz * .56, .552, .018, .552,
+        border ? (iz % 2 ? trim : '#ceb68b') : tiles[(ix + iz) % 3]);
+    }
+  }
+  if (skills) workshop(scene, s);
+  else printRoom(scene, s);
+  const lampZ = 1.5, lampX = skills ? 0 : -1.05;
+  s.rod([lampX, skills ? 2.98 : 3.35, lampZ], [lampX, 2.6, lampZ], 0.012, '#423f39');
+  s.cylinder(lampX, 2.56, lampZ, 0.065, 0.24, 0.14, skills ? '#6e7466' : '#986247', 16);
+  const bulb = new T.Mesh(new T.SphereGeometry(0.072, 12, 8), new T.MeshBasicMaterial({ color: '#fff1bc' }));
+  bulb.position.set(lampX, 2.48, lampZ);
+  const light = new T.PointLight(skills ? '#ffe9bd' : '#ffd4af', 8, 6);
+  light.position.set(lampX, 2.38, lampZ);
+  const lightFromHall = new T.PointLight('#ffdfb6', 13, 9);
+  lightFromHall.position.set(-0.88, 2.9, 4.2);
+  const shade = new T.HemisphereLight('#f0dfc8', '#aba294', 0.75);
+  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: T.DoubleSide });
+  scene.add(staticMesh(s, material), bulb, light, shade, lightFromHall);
+  return scene;
 }

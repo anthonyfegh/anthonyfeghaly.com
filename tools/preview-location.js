@@ -1,4 +1,4 @@
-import { courtRoomPose, isCourtRoom } from '../assets/palace/court-rooms.js';
+import { buildHouseRoom, houseRoomPose, isHouseRoom } from '../assets/palace/house-rooms.js';
 // Injected by tools/entrance.py into the standalone HTML only.
 import { Group, PerspectiveCamera, Raycaster, Vector2 } from '../assets/palace/vendor/three.module.min.js';
 import { aimGardenCamera, gardenPose, patioWalkLastFrame } from '../assets/palace/garden-path.js';
@@ -10,7 +10,7 @@ let readLiveView;
 function registerView(read) { readLiveView = read; }
 export { registerView as 'import.meta.palaceReview' };
 
-let filmGeometry;
+const filmGeometry = {};
 async function filmedView(room, film, uv, bounds) {
   if (!film || film.hidden || film.seeking || film.readyState < 2 || !Number.isFinite(film.duration)) return null;
   const width = film.videoWidth, height = film.videoHeight;
@@ -23,18 +23,19 @@ async function filmedView(room, film, uv, bounds) {
   const walk = room === 'patio' ? Math.min(1, frame / patioWalkLastFrame) : frame / last;
   const camera = new PerspectiveCamera(36, width / height, .045, 260);
   const porch = Math.max(0, frame - patioWalkLastFrame) / Math.max(1, last - patioWalkLastFrame);
-  const pose = isCourtRoom(room) ? courtRoomPose(room, walk, width / height) : room === 'patio' ? gardenPose(walk, width / height, porch) : walkPose(walk, width / height);
+  const pose = isHouseRoom(room) ? houseRoomPose(walk, width / height) : room === 'patio' ? gardenPose(walk, width / height, porch) : walkPose(walk, width / height);
   aimGardenCamera(camera, pose, width, height);
   // Undo the centered object-fit: cover crop before casting through the recorded frame.
   const scale = Math.max(bounds.width / width, bounds.height / height);
   uv.x *= bounds.width / (scale * width);
   uv.y *= bounds.height / (scale * height);
-  if (!filmGeometry) {
+  if (isHouseRoom(room)) filmGeometry[room] ??= buildHouseRoom(room);
+  else if (!filmGeometry.patio) {
     const { buildPalaceGeometry } = await import('../assets/palace/world.js');
     const { exterior, interior, setting } = buildPalaceGeometry();
-    filmGeometry = { patio: new Group().add(exterior, setting.group), bedroom: interior };
+    Object.assign(filmGeometry, { patio: new Group().add(exterior, setting.group), bedroom: interior });
   }
-  return { scene: filmGeometry[isCourtRoom(room) ? 'patio' : room], camera, walk, frame };
+  return { scene: filmGeometry[room], camera, walk, frame };
 }
 
 function surfaceAt({ scene, camera }, uv) {

@@ -1,4 +1,4 @@
-import { courtMarks, courtRoomPose, isCourtRoom } from './court-rooms.js';
+import { roomDoors, houseRoomPose, isHouseRoom } from './house-rooms.js';
 import * as T from './vendor/three.module.min.js';
 
 const gardenLeg = [
@@ -90,7 +90,7 @@ const projected = new T.Vector3();
 export function gardenTargets(buttons, camera, width, height, room = 'patio') {
   for (const link of buttons) {
     const id = link.dataset.object,
-      mark = courtMarks[id] || exhibits[id];
+      mark = roomDoors[id] || exhibits[id];
     if (!mark || (mark.room || 'patio') !== room) { link.hidden = true; continue; }
     let left = width,
       right = 0,
@@ -137,7 +137,7 @@ export function stillGardenTargets(marks, buttons) {
     const width = marks.clientWidth,
       height = marks.clientHeight;
     if (!width || !height) return;
-    const pose = isCourtRoom(room) ? courtRoomPose(room, position, width / height) : gardenPose(position, width / height);
+    const pose = isHouseRoom(room) ? houseRoomPose(position, width / height) : gardenPose(position, width / height);
     aimGardenCamera(camera, pose, width, height);
     gardenTargets(buttons, camera, width, height, room);
   };

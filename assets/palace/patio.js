@@ -1,4 +1,3 @@
-import { buildCourtRooms } from './court-rooms.js';
 import { items, buildItem } from './items/index.js';
 import { gardenLight } from './garden-light.js';
 import { exhibits } from './garden-path.js';
@@ -54,7 +53,6 @@ export function buildPatio(setting, material) {
   }
 
   setting.add(staticMesh(masonry, material));
-  buildCourtRooms(setting, material);
   const mailbox = buildItem(items.find(item => item.id === 'mailbox'), material);
   mailbox.position.set(exhibits.mailbox.x, exhibits.mailbox.base, exhibits.mailbox.z);
   mailbox.rotation.y = exhibits.mailbox.yaw;
