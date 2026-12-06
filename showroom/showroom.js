@@ -1,5 +1,6 @@
 import * as T from '../assets/palace/vendor/three.module.min.js';
 import { items, buildItem } from '../assets/palace/items/index.js';
+import { oliCameraLock, oliCameraTake } from '../assets/palace/oli-camera.js';
 import { doors } from './doors.js';
 import { itemHover } from '../assets/palace/item-hover.js';
 import { itemInspection } from '../assets/palace/item-inspect.js';
@@ -63,14 +64,21 @@ let views = standardViews, framing = standardViews[0], maxZoom = 2.8;
 let item, model, targetY = 1, yaw, pitch, zoom = 1, view = 0;
 let spinning = false, previousTime = null, frame = 0;
 let opening = 0, travel = null;
-let thumbnails = [], explicitPlayback = false;
+let thumbnails = [], oliTake = null;
+const oliLock = oliCameraLock(document.body);
+function stopOli() {
+  if (!oliTake) return;
+  oliTake = null;
+  model.resetEntrance();
+  oliLock.close();
+}
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 calm.addEventListener('change', schedule);
 const inspection = renderer && itemInspection(canvas, camera, schedule);
 const hover = renderer && itemHover({
   surface: stage, renderer, scene, camera, redraw: schedule,
   activate: (object, trigger) => model.setOpening ? toggleDoor() : inspection.open(object, trigger),
-  enabled: () => interactive && !inspection.active
+  enabled: () => interactive && !inspection.active && !oliTake
 });
 const clamp = T.MathUtils.clamp;
 const buttons = views.map(({ label }, i) => {
@@ -116,11 +124,11 @@ function draw(time) {
   }
   aim(yaw, pitch, stage.clientWidth / stage.clientHeight, zoom);
   camera.updateMatrixWorld();
-  const animating = model.advance?.(time, !calm.matches || explicitPlayback, camera.position);
-  if (!animating) explicitPlayback = false;
+  if (oliTake && !oliTake(camera, time)) stopOli();
+  const animating = model.advance?.(time, !calm.matches, camera.position);
   renderer.render(scene, inspection.frame(time));
   const flashing = hover.draw(time);
-  if (spinning || animating || flashing || inspection.moving || travel) schedule();
+  if (oliTake || spinning || animating || flashing || inspection.moving || travel) schedule();
 }
 function setOpening(value) {
   opening = value;
@@ -150,8 +158,9 @@ $('.oli-play').onclick = () => {
   pitch = .29;
   zoom = 2.45;
   view = null;
-  explicitPlayback = true;
-  model.playEntrance();
+  hover.reset();
+  oliTake = oliCameraTake(model);
+  oliLock.showModal();
   sync();
   schedule();
 };
@@ -246,6 +255,7 @@ function orbit(dx, dy) {
 
 function selectItem(next) {
   if (item === next) return;
+  stopOli();
   const compare = model?.setOpening && doors.includes(next)
     ? { opening, view, yaw, pitch, zoom, framing } : null;
   inspection?.reset();
@@ -256,7 +266,6 @@ function selectItem(next) {
     model.traverse(node => { if (node.isMesh) node.geometry.dispose(); });
   }
   item = next;
-  explicitPlayback = false;
   travel = null;
   opening = compare?.opening ?? 0;
   const doorStudy = doors.includes(next);
@@ -326,7 +335,7 @@ function displayMode() {
   turn.hidden = !interactive;
   $('.reset').hidden = !interactive;
   $('.tools').hidden = !interactive;
-  $('.oli-play').hidden = !interactive || !model.playEntrance;
+  $('.oli-play').hidden = !interactive || !model.poseEntrance;
   $('.door-motion').hidden = !interactive || !model.setOpening;
   if (interactive && model.setOpening) help.textContent = 'Open the door or scrub its opening. Drag to rotate.';
   sync();
@@ -334,6 +343,7 @@ function displayMode() {
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();
   interactive = false;
+  stopOli();
   inspection?.reset();
   hover?.reset();
   spinning = false;
@@ -412,7 +422,7 @@ stage.addEventListener('keydown', e => {
   }
   e.preventDefault();
 });
-document.addEventListener('visibilitychange', () => { previousTime = null; schedule(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopOli(); previousTime = null; schedule(); });
 new ResizeObserver(resize).observe(stage);
 for (const [label, entries] of [['Patio items', items], ['Door studies', doors]]) {
   const group = document.createElement('optgroup');

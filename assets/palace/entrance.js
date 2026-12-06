@@ -115,7 +115,7 @@ let stillPosition = 0;
 const walk = roomWalk(root, value => world?.setWalk(value), value => {
   stillPosition = Math.min(1,Math.max(0,value));
   placeStillTargets(stillPosition);
-});
+}, done => world?.playGreeting(done), () => world?.endGreeting());
 function refreshWalk() {
   const still = root.classList.contains('still');
   if (root.dataset.phase === 'ready' && !isCatalog() && !passageFilm && (world?.canWalk || still)) {
@@ -144,7 +144,6 @@ function snapshot(ctx, w, h) {
     const width = frame.videoWidth || frame.naturalWidth, height = frame.videoHeight || frame.naturalHeight;
     const scale = Math.max(w / width, h / height);
     ctx.drawImage(frame, (w-width*scale)/2, (h-height*scale)/2, width*scale, height*scale);
-    if (frame === walk.film) walk.overlay(ctx, (w-width*scale)/2, (h-height*scale)/2, width*scale, height*scale);
   } else return false;
   return true;
 }
@@ -185,7 +184,6 @@ function showView(key, instant = false, position = 0) {
     frame.height = walk.film.videoHeight;
     const ctx = frame.getContext('2d');
     ctx.drawImage(walk.film,0,0);
-    walk.overlay(ctx, 0, 0, frame.width, frame.height);
     poster = frame.toDataURL('image/jpeg');
   }
   walk.hide();

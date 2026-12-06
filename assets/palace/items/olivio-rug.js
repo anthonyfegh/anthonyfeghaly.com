@@ -501,7 +501,7 @@ export function makeOlivioRug(shared) {
     looseWool(shared, pixels)
   );
   root.add(runner, entrance.group);
-  root.playEntrance = entrance.play;
+  root.poseEntrance = entrance.stage;
   root.resetEntrance = entrance.reset;
   root.setPassageBend = amount => {
     entrance.group.visible = amount === 0;
@@ -510,7 +510,6 @@ export function makeOlivioRug(shared) {
       mesh.morphTargetInfluences[0] = amount;
     }
   };
-  root.advance = (time, animate, eye) => entrance.advance(time, animate, eye);
   root.dispose = () => {
     entrance.dispose();
     chart.dispose();

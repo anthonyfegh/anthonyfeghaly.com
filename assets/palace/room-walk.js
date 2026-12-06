@@ -1,8 +1,10 @@
+import { oliCameraLock } from './oli-camera.js';
+import { greetingGate } from './garden-path.js';
 import { oliFilm } from './oli-film.js';
 
 // A native scroll surface gives the walk the same wheel, keyboard and touch
 // behaviour as a page. Its normalized offset is also the still-mode film time.
-export function roomWalk(root, move, showFrame) {
+export function roomWalk(root, move, showFrame, playLive, stopLive) {
   const track = document.createElement('div'),
     hint = document.createElement('p');
   track.className = 'walk-track';
@@ -27,6 +29,25 @@ export function roomWalk(root, move, showFrame) {
     film = null, greeting = null,
     load = null,
     localFilm = null;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const guard = oliCameraLock(root);
+  let armed = true, placedTop = null;
+  function placeTrack() {
+    track.scrollTop = position * range();
+    placedTop = track.scrollTop;
+  }
+  function unlock() {
+    if (guard.open) guard.close();
+    delete root.dataset.followingOli;
+  }
+  function cancelGreeting() {
+    if (!guard.open) return;
+    if (greeting) greeting.stop();
+    else stopLive();
+    unlock();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelGreeting(); });
+  motion.addEventListener('change', () => { if (motion.matches) cancelGreeting(); });
   const range = () => track.scrollHeight - track.clientHeight;
   function seek() {
     if (!film || !Number.isFinite(film.duration) || film.seeking) return;
@@ -70,14 +91,36 @@ export function roomWalk(root, move, showFrame) {
     'scroll',
     () => {
       if (track.hidden || !range()) return;
-      position = Math.min(1, Math.max(0, track.scrollTop / range()));
-      if (position > 0.008) hint.hidden = true;
+      // Restoring history and pinning the take move the native scroll surface
+      // too. Neither counts as a visitor crossing the gate.
+      if (track.scrollTop === placedTop) return;
+      placedTop = null;
+      if (guard.open) {
+        placeTrack();
+        return;
+      }
+      const next = Math.min(1, Math.max(0, track.scrollTop / range()));
+      if (next < .56) armed = true;
+      const crossing = room === 'patio' && armed && position < greetingGate && next >= greetingGate;
+      if (crossing) armed = false;
+      const play = crossing && !motion.matches && !document.hidden &&
+        !document.querySelector('dialog[open], .mode-curtain');
+      position = play ? greetingGate : next;
+      if (position > .008) hint.hidden = true;
       move(position);
       seek();
+      if (play) {
+        root.dataset.followingOli = '';
+        placeTrack();
+        guard.showModal();
+        if (greeting) greeting.play(unlock);
+        else if (!playLive(unlock)) unlock();
+      }
     },
     { passive: true }
   );
   function hide() {
+    cancelGreeting();
     track.hidden = hint.hidden = true;
     greeting?.remove();
     greeting = null;
@@ -101,15 +144,16 @@ export function roomWalk(root, move, showFrame) {
     get film() {
       return film;
     },
-    overlay(ctx, x, y, w, h) { greeting?.capture(ctx, x, y, w, h); },
     hide,
     show(value, still, key) {
+      if (guard.open) return;
       room = key;
       const place = key === 'patio' ? 'along the garden path' : 'through the entrance hall';
       track.setAttribute('aria-label', 'Walk ' + place + '. Scroll down to move forward or up to retrace your steps.');
       position = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
+      armed = position < greetingGate;
       track.hidden = false;
-      track.scrollTop = position * range();
+      placeTrack();
       hint.hidden = position > 0.008;
       if (still && !film) {
         film = document.createElement('video');
@@ -126,13 +170,12 @@ export function roomWalk(root, move, showFrame) {
           if (room === 'patio') {
             const progress = film.currentTime / Math.max(.001, film.duration - 1 / 30);
             showFrame(progress);
-            greeting?.frame(progress, film.videoWidth, film.videoHeight);
           }
           seek();
         };
         film.hidden = true;
         track.before(film);
-        if (room === 'patio') { greeting = oliFilm(track); showFrame(0); }
+        if (room === 'patio') { greeting = oliFilm(track, portrait); showFrame(0); }
         source();
       }
       seek();

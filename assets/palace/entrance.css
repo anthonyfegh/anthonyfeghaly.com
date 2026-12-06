@@ -42,6 +42,7 @@
   z-index: 3; overflow: hidden auto; overscroll-behavior: contain;
   touch-action: pan-y pinch-zoom; scrollbar-width: none;
 }
+#palace[data-following-oli] .walk-track { overflow: hidden; touch-action: none; }
 .walk-track::-webkit-scrollbar { display: none; }
 .walk-track:focus { outline: none; }
 .walk-track:focus-visible { box-shadow: inset 0 0 0 2px #c7b497; }

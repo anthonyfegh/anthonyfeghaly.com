@@ -19,18 +19,13 @@ export const exhibits = {
   door: { x: 0, z: 2.26, y: 1.49, width: 1.05, height: 2.08, depth: 0.12 }
 };
 export const doorApproach = 0.9;
-// Trigger on arrival at the terrace, and rearm only after a real walk back.
-export function gardenGreeting() {
-  let armed = true;
-  return position => {
-    if (position < .56) armed = true;
-    if (armed && position >= .82) { armed = false; return true; }
-    return false;
-  };
-}
+export const greetingGate = .82;
 export function gardenPose(t, aspect) {
   const eye = route.getPointAt(t);
   const narrow = 1 - T.MathUtils.smoothstep(aspect, 0.46, 1.5);
+  const roadside = 1 - T.MathUtils.smootherstep(t, 0, .24);
+  eye.x += .35 * roadside;
+  eye.z += 1.50 * roadside;
   const terrace = T.MathUtils.smoothstep(t, 0.73, 1);
   // Give the globe and the near edge of the runner space together in portrait.
   eye.z += (0.78 + 0.37 * narrow) * terrace;
@@ -38,14 +33,16 @@ export function gardenPose(t, aspect) {
   const towards = route.getPointAt(Math.min(1, t + 0.18));
   const lead = 1 - T.MathUtils.smoothstep(t, 0.68, 0.9);
   const at = new T.Vector3(towards.x * lead * 0.66, eye.y - 0.38 - 0.77 * (1 - lead), eye.z - 6.1);
-  // Meet the envelope face-on, then look down the path as the post passes.
-  const mailbox = exhibits.mailbox;
-  const greeting = 1 - T.MathUtils.smoothstep(t, 0.12, 0.32);
-  const mailboxHeading = (mailbox.x - eye.x) / Math.max(1, eye.z - mailbox.z);
-  at.x = T.MathUtils.lerp(at.x, eye.x + mailboxHeading * (eye.z - at.z), greeting);
+  // Split the opening sightline between the post and the cottage. Ease back
+  // to the walking tangent before we reach the post.
+  const mailboxYaw = Math.atan2(exhibits.mailbox.x - 4.5, 32.75 - exhibits.mailbox.z);
+  const houseYaw = Math.atan2(-4.5, 32.75 - exhibits.door.z);
+  const openingYaw = .5 * (mailboxYaw + houseYaw);
+  at.x = T.MathUtils.lerp(at.x, eye.x + Math.tan(openingYaw) * (eye.z - at.z), roadside);
   const pathFov = 51 + 24 * narrow;
+  const openingFov = Math.max(pathFov, T.MathUtils.radToDeg(2 * Math.atan(.44 / aspect)));
   const terraceFov = Math.max(pathFov + 7, T.MathUtils.radToDeg(2 * Math.atan(0.56 / aspect)));
-  return { eye, at, fov: T.MathUtils.lerp(pathFov, terraceFov, terrace), offsetX: (0.035 + 0.115 * narrow) * terrace, offsetY: 0 };
+  return { eye, at, fov: T.MathUtils.lerp(pathFov, terraceFov, terrace) + (openingFov - pathFov) * roadside, offsetX: (0.035 + 0.115 * narrow) * terrace, offsetY: 0 };
 }
 export function aimGardenCamera(camera, pose, width, height) {
   camera.aspect = width / height;

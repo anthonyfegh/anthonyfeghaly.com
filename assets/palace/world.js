@@ -7,10 +7,11 @@ import { makeHouse } from './model.js';
 import { makeInterior, entranceLight, portalFocus, walkPose } from './interior.js';
 
 import { seeded, staticMesh } from './geometry.js';
-import { gardenPose, aimGardenCamera, gardenGreeting, gardenTargets } from './garden-path.js';
+import { gardenPose, aimGardenCamera, greetingGate, gardenTargets } from './garden-path.js';
 import { countryside, lightCountry } from './countryside.js';
 import { courtyardDoor, fitHouseDoor } from './courtyard-door.js';
 import { doorPassage, takeFrame } from './door-passage.js';
+import { oliCameraTake } from './oli-camera.js';
 import { nightClock } from './night.js';
 
 const vector = (values) => new T.Vector3(...values);
@@ -268,7 +269,7 @@ export function createWorld(host, targets, arrived) {
     width = 1,
     height = 1;
   let pose,
-    passage = null;
+    passage = null, greeting = null;
   let visible = false,
     frame = 0;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -282,7 +283,7 @@ export function createWorld(host, targets, arrived) {
   const hover = itemHover({
     surface: root, renderer, scene, camera, redraw: requestDraw,
     activate: inspection.open,
-    enabled: () => visible && view === 'patio' && !passage && !inspection.active && root.dataset.phase === 'ready' &&
+    enabled: () => visible && view === 'patio' && !passage && !greeting && !inspection.active && root.dataset.phase === 'ready' &&
       !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
   });
   let walked = 0, walkTarget = 0, lastStep = null, approachPosition = 0;
@@ -346,7 +347,23 @@ export function createWorld(host, targets, arrived) {
     }
     previousInside = inside;
   }
-  const greet = gardenGreeting();
+  function endGreeting() {
+    if (!greeting) return;
+    const { done } = greeting;
+    greeting = null;
+    setting.rug.resetEntrance();
+    pose = stop(view);
+    done();
+    requestDraw();
+  }
+  function playGreeting(done) {
+    if (!visible || calm.matches || view !== 'patio' || passage || inspection.active) return false;
+    hover.reset();
+    walkTarget = greetingGate;
+    greeting = { render: oliCameraTake(setting.rug), done };
+    requestDraw();
+    return true;
+  }
   let mailPose = 0,
     mailFlight = null;
   function setMailOpen(open) {
@@ -385,18 +402,16 @@ export function createWorld(host, targets, arrived) {
     if (!passage && walked !== walkTarget) {
       const dt = lastStep === null ? 16 : clamp(time - lastStep, 0, 100);
       walked = mix(walked, walkTarget, 1 - Math.exp(-dt / 58));
-      if (calm.matches || Math.abs(walkTarget - walked) < .00004) walked = walkTarget;
+      if (calm.matches || Math.abs(walkTarget - walked) < (greeting ? .002 : .00004)) walked = walkTarget;
       lastStep = walked === walkTarget ? null : time;
       if (view === 'patio') approachPosition = walked;
       pose = stop(view);
     }
     aim();
+    if (greeting && walked === walkTarget && !greeting.render(camera, time)) endGreeting();
     lightAndLayers(time);
     let itemsMoving = false;
     if (!previousInside) {
-      if (view === 'patio' && progress === 1 && !passage && !inspection.active && greet(approachPosition) && !calm.matches) {
-        setting.rug.playEntrance();
-      }
       for (const item of setting.items) {
         if (item.advance?.(time, !calm.matches, camera.position)) itemsMoving = true;
       }
@@ -404,7 +419,7 @@ export function createWorld(host, targets, arrived) {
     renderer.render(scene, inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
-    if (passage || mailFlight || flashing || inspection.moving || walked !== walkTarget) requestDraw();
+    if (greeting || passage || mailFlight || flashing || inspection.moving || walked !== walkTarget) requestDraw();
     else if (progress === 1 && !calm.matches) tick = setTimeout(requestDraw, previousInside ? 360 : itemsMoving ? 24 : 65);
   }
   function requestDraw() {
@@ -469,14 +484,14 @@ export function createWorld(host, targets, arrived) {
     passage = null;
   }
   function setWalk(value) {
-    if (passage || inspection.active) return;
+    if (greeting || passage || inspection.active) return;
     walkTarget = clamp(value);
     requestDraw();
   }
   function go(key, instant = false, position = 0) {
     if (key !== 'patio' && key !== 'bedroom') return;
     if (key === 'patio') approachPosition = clamp(position);
-    else { setting.rug.resetEntrance(); greet(0); }
+    endGreeting();
     walked = walkTarget = clamp(position);
     lastStep = null;
     inspection.reset();
@@ -496,12 +511,13 @@ export function createWorld(host, targets, arrived) {
     requestDraw();
   }
   function placeLinks() {
-    if (view === 'patio' && !passage) gardenTargets(targets,camera,width,height,approachPosition);
+    if (view === 'patio' && !passage && !greeting) gardenTargets(targets,camera,width,height,approachPosition);
   }
   function setVisible(on) {
     visible = on;
     if (on) requestDraw();
     else {
+      endGreeting();
       hover.reset();
       if (passage && document.documentElement.dataset.experience === 'catalog') {
         finishPassage();
@@ -525,9 +541,9 @@ export function createWorld(host, targets, arrived) {
   }
   function inspect(id) {
     const item = setting.items.find(object => object.userData.palaceItem === id);
-    if (!item) return;
+    if (!item || greeting) return;
     scene.updateMatrixWorld(true);
     inspection.open(item, targets.find(button => button.dataset.object === id));
   }
-  return { setWalk, get canWalk() { return !passage; }, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
+  return { playGreeting, endGreeting, setWalk, get canWalk() { return !passage; }, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
 }

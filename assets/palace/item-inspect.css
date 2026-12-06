@@ -37,3 +37,10 @@ dialog.item-inspection {
 .inspect-stay,.inspect-visit { display:inline-block; padding:8px 10px; border:1px solid #a7aa91; border-radius:3px; text-decoration:none; background:transparent; }
 .inspect-visit { margin:6px; background:#364c3a; color:#fbf5df; }
 .inspect-paper :focus-visible { outline:2px solid #805338; outline-offset:2px; }
+
+.oli-camera-lock[open] {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; outline: 0; background: transparent;
+  touch-action: none; overscroll-behavior: none; cursor: default;
+}
+.oli-camera-lock::backdrop { background: transparent; }

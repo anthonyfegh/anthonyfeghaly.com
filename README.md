@@ -121,10 +121,12 @@ Socials with GitHub and LinkedIn. Each profile asks for confirmation
 before leaving. On the right of the patio, the IE Forge globe carries the catalog toy’s
 dotted map and eight raised routes from Madrid. Drag it to spin, or click it
 to inspect the project. Ground-set lights pick out the mailbox and globe at night.
-The Olivio runner fills the aisle from the gate to the front steps. On approach, Oli runs in,
-opens the woven logo and jumps through. Walking back down the path rearms the encounter.
-The showroom can replay it on demand. The filmed walk uses transparent poses baked from the
-same rig with `tools/oli-atlas.js`.
+The Olivio runner fills the aisle from the gate to the front steps. Crossing the patio
+gate pauses the walk for a 3.55-second shot that follows Oli to the hatch, then returns
+to the walking view. Backing down the path rearms the encounter. Restoring a saved
+position bypasses the trigger. Reduced motion keeps the walk uninterrupted.
+The showroom can replay the performance on demand. The filmed walk uses portrait and
+landscape recordings of the same camera movement.
 The front door uses the same hinged planks and working brass lever as the courtyard door in the showroom.
 The outdoor route and item positions live in `assets/palace/garden-path.js`. The object buttons are
 projected onto their models and can also be activated by touch or keyboard.

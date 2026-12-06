@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import logo from './olivio-logo.json' with { type: 'json' };
 import { makeOli } from './oli.js';
-import { oliBeat, oliDuration, lidWidth } from './oli-motion.js';
+import { oliBeat, oliScale, lidWidth } from './oli-motion.js';
 
 const depth = lidWidth * logo.height / logo.width;
 const ease = T.MathUtils.smootherstep, mix = T.MathUtils.lerp;
@@ -99,7 +99,7 @@ function hatch() {
   const lug = new T.Mesh(new T.TorusGeometry(.045, .011, 8, 24), brass);
   lug.scale.y = .55;
   lug.rotation.y = Math.PI / 2;
-  lug.position.set(-.51, .025, depth / 2 - .075);
+  lug.position.set(-.42, .025, depth / 2 - .23);
   hinge.add(lug);
   const handle = new T.Vector3();
   return { group, handle,
@@ -117,6 +117,7 @@ function hatch() {
 export function makeOliEntrance() {
   const group = new T.Group(), portal = hatch(), oli = makeOli();
   const actor = oli.actor;
+  actor.scale.setScalar(oliScale);
   const shade = document.createElement('canvas');
   shade.width = shade.height = 64;
   const ctx = shade.getContext('2d'), grad = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
@@ -128,49 +129,47 @@ export function makeOliEntrance() {
   const shadeMap = new T.CanvasTexture(shade);
   const shadowMat = new T.MeshBasicMaterial({ map: shadeMap, transparent: true, depthWrite: false });
   const shadow = new T.Mesh(new T.PlaneGeometry(1.18, .66), shadowMat);
+  shadow.scale.setScalar(oliScale);
   shadow.rotation.x = -Math.PI / 2;
   // After his head disappears, the last thing visible is a mitten drawing the lid shut.
   const handMat = new T.MeshStandardMaterial({ color: '#4a392c', emissive: '#4a392c', emissiveIntensity: .28 });
   const mitten = new T.Mesh(new T.SphereGeometry(1, 18, 12), handMat);
-  mitten.scale.set(.054, .05, .048);
-  const sleeve = new T.Mesh(new T.CylinderGeometry(.031, .039, 1, 12), handMat);
+  mitten.scale.set(.054, .05, .048).multiplyScalar(oliScale);
+  const sleeve = new T.Mesh(new T.CylinderGeometry(.031 * oliScale, .039 * oliScale, 1, 12), handMat);
   const innerElbow = new T.Vector3(), armAxis = new T.Vector3(), up = new T.Vector3(0, 1, 0);
   group.add(portal.group, shadow, actor, mitten, sleeve);
   group.traverse(o => {
     if (o.isMesh) { o.userData.inspectionDecoration = true; o.raycast = () => {}; }
   });
   const eye = new T.Vector3();
-  let elapsed = null, last = null;
   function reset() {
-    elapsed = last = null;
     portal.open(0);
     actor.visible = shadow.visible = mitten.visible = sleeve.visible = false;
   }
   reset();
-  function stage(t, viewer) {
-    // All beats follow one clock. Changing walking speed only changes the point of view.
-    const { stride, look, pull, hop, opening, reach, x, y, z } = oliBeat(t);
-    const step = t * 10.1;
+  function stage(t, viewer, entryX) {
+    const { stride, look, pull, hop, opening, reach, x, y, z } = oliBeat(t, entryX);
+    const step = t * 20;
     portal.open(opening);
     actor.position.set(x, y, z);
     if (viewer) { eye.copy(viewer); group.worldToLocal(eye); }
     else eye.set(0, 1.8, 5);
     const heading = Math.atan2(eye.x - actor.position.x, eye.z - actor.position.z);
-    const pitch = Math.atan2(eye.y - (actor.position.y + .87), Math.max(.4, Math.hypot(eye.x - actor.position.x, eye.z - actor.position.z)));
-    actor.rotation.y = mix(1.71 - .93 * ease(t, 2.92, 3.59) - .32 * ease(t, 4.63, 5.06), heading, look);
+    const pitch = Math.atan2(eye.y - (actor.position.y + .87 * oliScale), Math.max(.4, Math.hypot(eye.x - actor.position.x, eye.z - actor.position.z)));
+    actor.rotation.y = mix(1.71 - .93 * ease(t, 1.29, 1.56) - .32 * ease(t, 2.05, 2.37), heading, look);
     oli.pose({
-      stride, step, dip: .12 * pulse(t, 1.78, 1.98, 2.25) + .22 * pulse(t, 3.28, 3.59, 4.22) + .16 * pulse(t, 4.39, 4.66, 4.88),
-      tilt: .15 * stride - pitch * look + .51 * pulse(t, 3.12, 3.60, 4.35) + .20 * hop,
+      stride, step, dip: .12 * pulse(t, .91, 1.06, 1.16) + .22 * pulse(t, 1.39, 1.56, 1.96) + .16 * pulse(t, 1.98, 2.08, 2.24),
+      tilt: .15 * stride - pitch * look + .51 * pulse(t, 1.37, 1.56, 1.98) + .20 * hop,
       glance: -.12 * look + .058 * Math.sin(step) * stride,
-      blink: pulse(t, 2.69, 2.77, 2.86), grip: ease(t, 3.21, 3.56) * (1 - ease(t, 4.46, 4.72)),
-      handle: portal.handle, tuck: pulse(t, 4.69, 5.04, 5.51)
+      blink: pulse(t, 1.21, 1.25, 1.30), grip: ease(t, 1.37, 1.55) * (1 - ease(t, 1.99, 2.10)),
+      handle: portal.handle, tuck: pulse(t, 2.08, 2.32, 2.65)
     });
-    actor.visible = t < 5.67;
-    shadow.visible = t < 5.43;
+    actor.visible = t < 2.72;
+    shadow.visible = t < 2.60;
     shadow.position.set(actor.position.x, .038, actor.position.z);
-    shadowMat.opacity = 1 - .82 * pulse(t, 4.68, 5.10, 5.45);
+    shadowMat.opacity = 1 - .82 * pulse(t, 2.08, 2.35, 2.60);
     mitten.visible = sleeve.visible = reach > .012;
-    innerElbow.set(-.34, .033, -.27);
+    innerElbow.set(-.35, .033, -.39);
     mitten.position.copy(innerElbow).lerp(portal.handle, reach);
     armAxis.subVectors(mitten.position, innerElbow);
     sleeve.position.copy(innerElbow).lerp(mitten.position, .5);
@@ -178,17 +177,7 @@ export function makeOliEntrance() {
     sleeve.quaternion.setFromUnitVectors(up, armAxis.normalize());
   }
   return {
-    group, reset,
-    play() { elapsed = 0; last = null; },
-    advance(time, animate, viewer) {
-      if (!animate) { reset(); return false; }
-      if (elapsed === null) return false;
-      if (last !== null) elapsed += Math.min(.12, Math.max(0, time - last) / 1000);
-      last = time;
-      if (elapsed >= oliDuration) { reset(); return false; }
-      stage(elapsed, viewer);
-      return true;
-    },
+    group, reset, stage,
     dispose() {
       portal.dispose(); oli.dispose();
       for (const res of [shadeMap, shadowMat, shadow.geometry, handMat, mitten.geometry, sleeve.geometry]) res.dispose();
