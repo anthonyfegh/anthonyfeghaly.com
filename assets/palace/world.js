@@ -53,7 +53,7 @@ function limewash() {
   return texture;
 }
 
-function surfacePackets() {
+function surfacePackets(fittings) {
   const material = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.88,
@@ -81,7 +81,12 @@ function surfacePackets() {
       addFace(a, mid, c, paint);
       addFace(mid, b, c, paint);
     }
-    for (const { geometry, color } of surfaces) {
+    const loose = new Map();
+    for (const { geometry, color, fitting } of surfaces) {
+      if (fitting) {
+        if (!loose.has(fitting)) loose.set(fitting, []);
+        loose.get(fitting).push({ geometry: geometry.clone(), color });
+      }
       const p = geometry.attributes.position,
         index = geometry.index,
         length = index ? index.count : p.count;
@@ -93,6 +98,17 @@ function surfacePackets() {
         addFace(...points, paint);
       }
       geometry.dispose();
+    }
+    // The name animation needs one porch mesh. At the door, exchange it for
+    // the same chair and pots with individual pivots at their centres.
+    for (const [name, surfaces] of loose) {
+      const fitting = staticMesh({ surfaces }, material);
+      fitting.geometry.computeBoundingBox();
+      fitting.geometry.boundingBox.getCenter(fitting.position);
+      fitting.geometry.translate(-fitting.position.x, -fitting.position.y, -fitting.position.z);
+      fitting.name = name;
+      fitting.castShadow = true;
+      fittings.add(fitting);
     }
     // A pair of destination triangles starts as one patch of flat letter artwork.
     if (faces.length % 2) {
@@ -194,13 +210,15 @@ export function createWorld(host, targets) {
   const lamp = new T.PointLight('#ffcb88', 14, 9, 2);
   lamp.position.set(...bedroomLamp);
   scene.add(sky, keyLight, rim, lamp);
-  const packets = surfacePackets();
+  const fittings = new T.Group();
+  const packets = surfacePackets(fittings);
   const exterior = new T.Group(),
     interior = new T.Group(),
     setting = countryside();
   const haze = new T.Fog('#323748', 29, 151);
   interior.add(staticMesh(makeBedroom(), roomMaterial(packets[3].material, setting.sky.uniforms.elapsed)));
-  exterior.add(...packets);
+  fittings.visible = false;
+  exterior.add(...packets, fittings);
   scene.add(exterior, interior, setting.group);
   // From the patio, clip the larger Bedroom to the opening behind the leaf.
   const opening = [
@@ -342,14 +360,16 @@ export function createWorld(host, targets) {
       passage.last = time;
       if (passage.elapsed < openingTime) setDoor(clamp(passage.elapsed / 820));
       else {
-        if (!passage.effect) preparePassage(time);
         const t = clamp((passage.elapsed - openingTime) / absorptionTime);
         if (t < 1) {
+          if (!passage.effect) preparePassage(time);
+          lightAndLayers(time);
           passage.effect.draw(t);
           requestDraw();
           return;
         }
         finishPassage();
+        pose = stop('bedroom');
       }
     }
     if (mailFlight) {
@@ -417,21 +437,18 @@ export function createWorld(host, targets) {
     return new T.Vector2(.5 + p.x / 2, .5 + p.y / 2);
   }
   function preparePassage(time) {
-    // Two locked cameras, captured once. Neither crosses the sill.
-    pose = stop('patio');
-    setDoor(1);
-    aim();
-    lightAndLayers(time);
-    renderer.render(scene, camera);
-    const patio = takeFrame(renderer);
-    const lower = screenPoint(opening[0]), upper = screenPoint(opening[2]);
-    const mouth = new T.Vector4((lower.x + upper.x)/2, (lower.y + upper.y)/2,
-      (upper.x - lower.x)/2, (upper.y - lower.y)/2);
     pose = stop('bedroom');
     aim();
     lightAndLayers(time);
     renderer.render(scene, camera);
-    passage.effect = doorPassage(renderer, patio, takeFrame(renderer), mouth, screenPoint(lamp.position));
+    const room = takeFrame(renderer), lampUV = screenPoint(lamp.position);
+    pose = stop('patio');
+    setDoor(1);
+    aim();
+    passage.effect = doorPassage({
+      renderer, scene, camera, opening, room, lamp: lampUV, interior,
+      items: setting.items, flagstones: setting.flagstones, fittings, porch: packets[11]
+    });
   }
   function finishPassage() {
     passage?.effect?.dispose();

@@ -128,9 +128,11 @@ The patio layout
 and object bounds live in `assets/palace/patio.js`. The object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
-Opening the front door holds the camera on the patio. Once the leaf swings clear,
-`door-passage.js` pulls the current rendered view into the projected opening.
-The bedroom lamp appears first, followed by the live room at its final viewpoint.
+Once the front door swings clear, the rug curls, flagstones lift, and the exhibits
+and porch furniture spiral into the doorway on staggered 3D paths. The patio camera
+stays in place while its lens magnifies the opening. A view of the Bedroom sits
+behind the moving objects and fills the screen as the jamb passes out of sight.
+`door-passage.js` handles the choreography and restores each object on exit.
 Escape or Browser Back returns to the patio, including mid-transition. Reduced motion
 enters the room immediately. Browsers without WebGL use the same controls and a
 prerendered passage matched to their landscape or portrait stills.

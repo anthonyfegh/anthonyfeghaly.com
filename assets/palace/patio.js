@@ -19,6 +19,7 @@ export function buildPatio(setting, material) {
   const masonry = solids(),
     random = seeded(11591);
   const { left, right, front, back } = court;
+  const flagstones = [];
   const limestone = ['#c8b99f', '#d4c7b1', '#c4b8a4', '#cec0aa', '#c3b39c'];
   function quad(a, b, c, d, colour) {
     masonry.face([a, b, c, a, c, d], colour);
@@ -40,7 +41,14 @@ export function buildPatio(setting, material) {
       const length = col % 2 && row === 0 ? 0.54 : 1.04 + random() * 0.23;
       const end = Math.min(z + length, front - 0.01);
       const paint = limestone[Math.floor(random() * limestone.length)];
-      paving(x0, z, x1, end, 0.155, paint);
+      if (Math.abs((x0 + x1) / 2) < 3.2 && row > 0 && (col + 2 * row) % 5 === 0) {
+        const slab = solids();
+        slab.box(0, 0, 0, x1 - x0, .068, end - z, paint);
+        const stone = staticMesh(slab, material);
+        stone.position.set((x0 + x1) / 2, .121, (z + end) / 2);
+        stone.castShadow = true;
+        flagstones.push(stone);
+      } else paving(x0, z, x1, end, 0.155, paint);
       z = end + 0.016;
       row++;
     }
@@ -59,7 +67,9 @@ export function buildPatio(setting, material) {
   const forge = buildItem(items.find(item => item.id === 'forge'), material);
   forge.position.set(forgePosition.x, 0, forgePosition.z);
   const rug = buildItem(items.find(item => item.id === 'olivio'), material);
+  // Prepare the cloth before the first patio render so its first lift is smooth.
+  rug.setPassageBend(0);
   rug.position.set(rugPosition.x, rugPosition.y, rugPosition.z);
-  setting.add(mailbox, forge, rug);
-  return { letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge, rug] };
+  setting.add(mailbox, forge, rug, ...flagstones);
+  return { letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge, rug], flagstones };
 }

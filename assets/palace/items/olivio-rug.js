@@ -397,6 +397,31 @@ function looseWool(shared, pixels) {
   return fibres;
 }
 
+// Curl every layer around the same diagonal fold, including the yarn at
+// the edge. A relative morph keeps the resting weave and its hit area exact.
+function curlEdge(mesh) {
+  const geometry = mesh.geometry;
+  const { position, normal } = geometry.attributes;
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  const curl = new Float32Array(position.count * 3);
+  const normals = new Float32Array(normal.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const length = Math.max(0, position.getX(i) + .16 - .17 * position.getZ(i));
+    const angle = 1.2 * length;
+    const sin = Math.sin(angle), cos = Math.cos(angle);
+    curl[i * 3] = sin / 1.2 - length;
+    curl[i * 3 + 1] = (1 - cos) / 1.2;
+    const nx = normal.getX(i), ny = normal.getY(i);
+    normals[i * 3] = (cos - 1) * nx - sin * ny;
+    normals[i * 3 + 1] = sin * nx + (cos - 1) * ny;
+  }
+  geometry.morphTargetsRelative = true;
+  geometry.morphAttributes.position = [new T.BufferAttribute(curl, 3)];
+  geometry.morphAttributes.normal = [new T.BufferAttribute(normals, 3)];
+  mesh.updateMorphTargets();
+}
+
 export function makeOlivioRug(shared) {
   const root = new T.Group(),
     { chart, pathMap, pixels } = loomChart(),
@@ -478,6 +503,12 @@ export function makeOlivioRug(shared) {
     looseWool(shared, pixels)
   );
   root.add(runner);
+  root.setPassageBend = amount => {
+    for (const mesh of runner.children) {
+      if (!mesh.morphTargetInfluences) curlEdge(mesh);
+      mesh.morphTargetInfluences[0] = amount;
+    }
+  };
   let elapsed = 1.5,
     last;
   root.advance = (time, animate) => {

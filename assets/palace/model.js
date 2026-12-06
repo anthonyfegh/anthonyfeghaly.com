@@ -203,11 +203,13 @@ export function makeHouse() {
     for (const z of [-0.17, 0.17]) porch.box(seatX + x, 0.38, seatZ + z, 0.045, 0.53, 0.045, timber);
   for (const x of [-0.2, 0.2]) porch.box(seatX + x, 0.89, seatZ - 0.19, 0.05, 0.97, 0.05, timber);
   for (const y of [0.93, 1.13, 1.29]) porch.box(seatX, y, seatZ - 0.19, 0.44, 0.066, 0.047, timber);
+  for (const surface of porch.surfaces) surface.fitting = 'chair';
   for (const [x, z, r] of [
     [-0.98, 2.77, 0.23],
     [2.77, 3.27, 0.2],
     [-1.42, 2.63, 0.14]
   ]) {
+    const first = porch.surfaces.length;
     porch.cylinder(x, 0.27, z, r, r * 0.65, 0.39, '#ac7054');
     porch.cylinder(x, 0.47, z, r * 1.08, r * 1.08, 0.064, '#bb8261');
     porch.cylinder(x, 0.507, z, r * 0.95, r * 0.95, 0.016, '#605342');
@@ -220,6 +222,7 @@ export function makeHouse() {
       porch.lump(ex, y - 0.04, ez, 0.073, 0.047, 0.061, '#788659', a);
       porch.lump(ex, y + 0.035, ez, 0.043, 0.039, 0.043, pick(['#b85c50', '#c07163', '#c78773']), a);
     }
+    for (const surface of porch.surfaces.slice(first)) surface.fitting = 'pot-' + x;
   }
   // A small high window faces the lane on the gable end.
   joinery.box(3.36, 2.13, 0.77, 0.07, 0.87, 0.68, '#b3aa97');
