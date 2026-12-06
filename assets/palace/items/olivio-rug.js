@@ -174,10 +174,6 @@ function loomChart() {
   }
   ink.restore();
   pen.drawImage(luminous, 0, 0);
-  // Emissive maps sample RGB. Black backing keeps every unmarked stitch dark.
-  ink.globalCompositeOperation = 'destination-over';
-  ink.fillStyle = '#000';
-  ink.fillRect(0, 0, cols, rows);
   // Abrash: slight changes in dye strength follow whole passes of the weft.
   const img = pen.getImageData(0, 0, cols, rows),
     random = seeded(9017);
@@ -421,6 +417,101 @@ function curlEdge(mesh) {
   mesh.updateMorphTargets();
 }
 
+// A relief of the same woven chart, traced around the supplied mark. Its UVs
+// register with the stitches on the runner when the last fold settles flat.
+function liftedOlive(chart, lightMap, relief) {
+  const shape = logo.layers[0].path.match(/[-\d.]+,[-\d.]+/g).map((pair) => pair.split(',').map(Number));
+  const vertices = [],
+    uvs = [],
+    indices = [],
+    rings = 23,
+    count = shape.length;
+  for (let j = 0; j <= rings; j++) {
+    const radius = j === 0 ? 1 : (rings - j) / (rings - 1);
+    for (const [px, py] of shape) {
+      const x = (px / logo.width - 0.5) * 0.5 * radius;
+      const y = (0.5 - py / logo.height) * ((0.5 * logo.height) / logo.width) * radius;
+      // Rounded olive under the cream yarn, with a shallower hexagonal selvage.
+      const a = (x * 0.86 - y * 0.51) / 0.143,
+        b = (x * 0.51 + y * 0.86) / 0.218;
+      const fruit = Math.max(0, 1 - a * a - b * b);
+      vertices.push(
+        x,
+        y,
+        j === 0 ? -0.018 : 0.009 + 0.026 * (1 - radius * radius) + 0.059 * Math.pow(fruit, 0.72)
+      );
+      uvs.push(0.5 + y / rugSize.width, 0.5 - x / rugSize.depth);
+    }
+    if (!j) continue;
+    for (let i = 0; i < count; i++) {
+      const a = (j - 1) * count + i,
+        b = (j - 1) * count + ((i + 1) % count);
+      indices.push(a, b, a + count, b, b + count, a + count);
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const face = new T.MeshStandardMaterial({
+    map: chart,
+    emissiveMap: lightMap,
+    emissive: 0xfff0cc,
+    emissiveIntensity: 0.7,
+    roughness: 0.92,
+    bumpMap: relief,
+    bumpScale: 0.0018,
+    side: T.DoubleSide
+  });
+  const olive = new T.Mesh(geo, face);
+  olive.name = 'Woven olive relief';
+
+  const threads = [];
+  for (let i = 0; i < 13; i++) {
+    const t = i / 12,
+      x = (t - 0.5) * 0.49;
+    for (let k = 0; k < 8; k++) {
+      for (const h of [k / 8, (k + 1) / 8]) {
+        threads.push(
+          x * (1 + 1.35 * h) + 0.015 * Math.sin(i + h * 5) * Math.sin(Math.PI * h),
+          h * (0.69 + 0.14 * Math.abs(2 * t - 1)),
+          0.07 * Math.cos(i * 2.7) * (1 - h) + 0.27 * h * h
+        );
+      }
+    }
+  }
+  const yarn = new T.BufferGeometry();
+  yarn.setAttribute('position', new T.Float32BufferAttribute(threads, 3));
+  const fibers = new T.LineSegments(
+    yarn,
+    new T.LineBasicMaterial({ color: '#d2c288', transparent: true, opacity: 0.43, depthWrite: false })
+  );
+  fibers.frustumCulled = false;
+  const raised = new T.Group();
+  raised.add(olive, fibers);
+  olive.userData.inspectionDecoration = true;
+  return {
+    raised,
+    update(amount) {
+      raised.visible = amount > 0.001;
+      olive.position.y = 0.024 + 1.39 * amount;
+      olive.rotation.x = -Math.PI / 2 + 1.34 * amount;
+      olive.scale.set(1 + 2.35 * amount, 1 + 2.35 * amount, amount * 2.8);
+      fibers.position.y = 0.024;
+      fibers.scale.set(1, amount, amount);
+      fibers.material.opacity = 0.43 * amount;
+      face.emissiveIntensity = 0.32 + 0.39 * amount;
+    },
+    dispose() {
+      geo.dispose();
+      face.dispose();
+      yarn.dispose();
+      fibers.material.dispose();
+    }
+  };
+}
+
 export function makeOlivioRug(shared) {
   const root = new T.Group(),
     { chart, logoLight, pixels } = loomChart(),
@@ -435,10 +526,16 @@ export function makeOlivioRug(shared) {
     roughness: 0.99,
     metalness: 0
   });
+  const lifted = liftedOlive(chart,logoLight,relief);
+  const uncovered = {value:0};
   wool.onBeforeCompile = (shader) => {
+    shader.uniforms.uncovered = uncovered;
+    shader.fragmentShader = 'uniform float uncovered;\n' + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       `#include <map_fragment>
+       float footprint = texture2D(emissiveMap,vEmissiveMapUv).a;
+       diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.018,.038,.032),footprint*uncovered);
        float yarnLight = .29 + 1.15 * texture2D(bumpMap,vBumpMapUv).r;
        diffuseColor.rgb *= yarnLight;`
     ).replace(
@@ -446,7 +543,7 @@ export function makeOlivioRug(shared) {
       `#include <emissivemap_fragment>
        // Pale threads already catch the room light; carry more glow in the coloured wool.
        float pale = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-       totalEmissiveRadiance *= yarnLight * (1. - .48 * clamp(pale, 0., 1.));`
+       totalEmissiveRadiance *= (1. - uncovered) * yarnLight * (1. - .48 * clamp(pale, 0., 1.));`
     );
   };
   const top = new T.PlaneGeometry(1, 1, 80, 48),
@@ -495,7 +592,16 @@ export function makeOlivioRug(shared) {
     bindings(shared),
     looseWool(shared, pixels)
   );
-  root.add(runner);
+  root.add(runner,lifted.raised);
+  let distant = 0, inspected = 0;
+  function settle() {
+    const amount = distant * (1-inspected);
+    lifted.update(amount);
+    uncovered.value = T.MathUtils.smoothstep(amount,.001,.09);
+  }
+  root.setOliveLift = amount => { distant = amount; settle(); };
+  root.setInspection = progress => { inspected = progress; settle(); };
+  settle();
   root.setPassageBend = amount => {
     for (const mesh of runner.children) {
       if (!mesh.morphTargetInfluences) curlEdge(mesh);
@@ -511,6 +617,7 @@ export function makeOlivioRug(shared) {
     return animate;
   };
   root.dispose = () => {
+    lifted.dispose();
     chart.dispose();
     logoLight.dispose();
     relief.dispose();

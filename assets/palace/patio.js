@@ -1,21 +1,11 @@
 import { items, buildItem } from './items/index.js';
 import { gardenLight } from './garden-light.js';
-import { rugSize } from './items/olivio-rug.js';
+import { exhibits } from './garden-path.js';
 import { solids, seeded, staticMesh } from './geometry.js';
 
 // A level court faces the facade. The center aisle leads from the lane to the
 // door. Either side is usable floor for Anthony's rotating selection of work.
 export const court = { left: -7.65, right: 7.65, back: 2.31, front: 12.51, gateHalfWidth: 1.7 };
-export const mailboxPosition = { x: -2.25, z: 6.6 };
-const forgePosition = { x: -mailboxPosition.x, z: mailboxPosition.z };
-const rugPosition = { x: 0, y: .164, z: 9.40 };
-export const patioTargets = {
-  mailbox: { x: mailboxPosition.x, y: 1.06, z: mailboxPosition.z + 0.21, width: 0.82, height: 1.55 },
-  forge: { x: forgePosition.x, y: 1.15, z: forgePosition.z, width: 1.36, height: 1.98 },
-  olivio: { ...rugPosition, width: rugSize.depth, height: .09, depth: rugSize.width + 2 * rugSize.fringe },
-  door: { x: 0, y: 1.49, z: 2.26, width: 1.05, height: 2.08 }
-};
-
 export function buildPatio(setting, material) {
   const masonry = solids(),
     random = seeded(11591);
@@ -64,24 +54,24 @@ export function buildPatio(setting, material) {
 
   setting.add(staticMesh(masonry, material));
   const mailbox = buildItem(items.find(item => item.id === 'mailbox'), material);
-  mailbox.position.set(mailboxPosition.x, 0, mailboxPosition.z);
+  mailbox.position.set(exhibits.mailbox.x, exhibits.mailbox.base, exhibits.mailbox.z);
   const forge = buildItem(items.find(item => item.id === 'forge'), material);
-  forge.position.set(forgePosition.x, 0, forgePosition.z);
+  forge.position.set(exhibits.forge.x, exhibits.forge.base, exhibits.forge.z);
   const rug = buildItem(items.find(item => item.id === 'olivio'), material);
   // Prepare the cloth before the first patio render so its first lift is smooth.
   rug.setPassageBend(0);
-  rug.position.set(rugPosition.x, rugPosition.y, rugPosition.z);
+  rug.position.set(exhibits.olivio.x, exhibits.olivio.base, exhibits.olivio.z);
   setting.add(mailbox, forge, rug, ...flagstones);
   const postLight = gardenLight(setting, material, {
-    x: mailbox.position.x - .52, z: mailbox.position.z + .94,
+    x: mailbox.position.x - .23, z: mailbox.position.z + .90, y: .045,
     aim: [mailbox.position.x, 1.32, mailbox.position.z + .22], color: '#ffc28b', power: 11
   });
   const atlasLight = gardenLight(setting, material, {
-    x: forge.position.x + .57, z: forge.position.z + .98,
+    x: forge.position.x + .34, z: forge.position.z + .84, y: .045,
     aim: [forge.position.x, 1.22, forge.position.z], color: '#c4ddff', power: 10
   });
   return {
-    letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge, rug], flagstones,
+    rug, letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge, rug], flagstones,
     setGardenLights(level) { postLight(level); atlasLight(level); }
   };
 }

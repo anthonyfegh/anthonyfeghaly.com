@@ -78,7 +78,7 @@ export function itemInspection(canvas, camera, redraw) {
     bounds.makeEmpty();
     const inverse = item.matrixWorld.clone().invert();
     item.traverseVisible(mesh => {
-      if (!mesh.isMesh || !camera.layers.test(mesh.layers)) return;
+      if (!mesh.isMesh || mesh.userData.inspectionDecoration || !camera.layers.test(mesh.layers)) return;
       const shape = mesh.isInstancedMesh || mesh.isSkinnedMesh ? mesh : mesh.geometry;
       if (!shape.boundingBox) shape.computeBoundingBox();
       bounds.union(measured.copy(shape.boundingBox).applyMatrix4(matrix.multiplyMatrices(inverse, mesh.matrixWorld)));

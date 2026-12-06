@@ -1,3 +1,4 @@
+import { pathPoints } from './garden-path.js';
 import { buildPatio, court } from './patio.js';
 import * as T from './vendor/three.module.min.js';
 import { solids, seeded, staticMesh } from './geometry.js';
@@ -170,13 +171,8 @@ export function countryside() {
   const road = makeRoad(
     group,
     [
-      [12, 33],
-      [8.6, 23],
-      [6.35, 18.5],
-      [1.5, 16.9],
-      [-4.7, 15.8],
-      [-9.7, 13.4],
-      [-11.2, 8.6],
+      [20, 38], [13, 33], [8, 30.3], [3.5, 29.5], [-3, 28.1],
+      [-9.7, 24.3], [-11.2, 12.6],
       [-11.4, 1.9],
       [-9, -10],
       [-14, -18],
@@ -189,17 +185,23 @@ export function countryside() {
   );
   const path = makeRoad(
     group,
-    [
-      [0.5, 16.75],
-      [0.08, 15.15],
-      [0, court.front + 0.38],
-      [0, court.front - 0.15]
-    ],
-    1.15,
+    pathPoints,
+    .95,
     random,
     roadMat,
     true
   );
+  // Worn, irregular steps mark the walking trail between patches of gravel.
+  const trailRandom = seeded(913);
+  for (let i = 3; i < path.length - 1; i += 2) {
+    const point = path[i], tangent = path[i+1].clone().sub(path[i-1]).normalize();
+    const stagger = .23 * Math.sin(i * 1.8);
+    const x = point.x + tangent.z * stagger, z = point.z - tangent.x * stagger;
+    const step = new T.CylinderGeometry(1,1,1,6 + Math.floor(trailRandom()*3));
+    palette.place(step, rock[i % rock.length], x, elevation(x,z)+.071, z,
+      [0, Math.atan2(tangent.x,tangent.z) + .4*(trailRandom()-.5), 0],
+      [.35+.17*trailRandom(), .022, .25+.08*trailRandom()]);
+  }
   makeRoad(
     group,
     [
@@ -215,7 +217,7 @@ export function countryside() {
   );
   const nearRoad = (x, z) =>
     road.some((p) => Math.abs(p.z - z) < 2.1 && (p.x - x) ** 2 + (p.z - z) ** 2 < 4.4) ||
-    path.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 0.63);
+    path.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.12);
 
   function stoneWall(ax, az, bx, bz, rows) {
     const len = Math.hypot(bx - ax, bz - az),

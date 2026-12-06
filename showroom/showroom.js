@@ -116,6 +116,7 @@ function draw(time) {
   }
   aim(yaw, pitch, stage.clientWidth / stage.clientHeight, zoom);
   camera.updateMatrixWorld();
+  model.setOliveLift?.(1-T.MathUtils.smoothstep(zoom, .8, 2.25));
   const animating = model.advance?.(time, !calm.matches);
   renderer.render(scene, inspection.frame(time));
   const flashing = hover.draw(time);
@@ -168,6 +169,7 @@ function previewViews() {
       renderer.shadowMap.needsUpdate = true;
     }
     aim(v.yaw, v.pitch, 1, v.zoom ?? 1, v);
+    model.setOliveLift?.(1-T.MathUtils.smoothstep(v.zoom ?? 1, .8, 2.25));
     renderer.render(scene, camera);
     return canvas.toDataURL('image/webp');
   });

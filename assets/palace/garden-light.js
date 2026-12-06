@@ -3,9 +3,9 @@ import { solids, staticMesh } from './geometry.js';
 
 // A sealed brass well set into the flagstone. The spotlight lights the actual
 // exhibit; the transparent cone catches just a little of its light in the air.
-export function gardenLight(setting, material, { x, z, aim, color, power }) {
+export function gardenLight(setting, material, { x, y, z, aim, color, power }) {
   const well = new T.Group();
-  well.position.set(x, .157, z);
+  well.position.set(x, y, z);
   setting.add(well);
 
   const metal = solids();

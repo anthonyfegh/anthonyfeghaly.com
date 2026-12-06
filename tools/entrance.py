@@ -17,7 +17,7 @@ def bundle(path, esbuild):
         if source.name == "entrance.js":
             js = subprocess.check_output([esbuild, str(source), "--bundle", "--minify",
                                           "--format=iife", "--log-level=error"], text=True)
-            for film in ("passage.mp4", "passage-portrait.mp4", "walk.mp4", "walk-portrait.mp4"):
+            for film in ("passage.mp4", "passage-portrait.mp4", "walk.mp4", "walk-portrait.mp4", "footpath.mp4", "footpath-portrait.mp4"):
                 asset = "assets/palace/" + film
                 js = js.replace("/" + asset, data_url(ROOT / asset))
         else:
@@ -33,7 +33,9 @@ def bundle(path, esbuild):
         defer = ' defer' if source.name != 'catalog-entry.js' else ''
         return f'<script{defer} src="data:text/javascript;base64,{code}"></script>'
 
-    page = path.read_text()
+    # The fonts are already in the embedded CSS. A crossorigin preload from a
+    # local catalog frame asks WebKit to fetch the same font across file origins.
+    page = re.sub(r'<link rel="preload"[^>]+as="font"[^>]*>', '', path.read_text())
     page = re.sub(r'<link rel="stylesheet" href="([^"]+)">',
                   lambda m: '<style>' + inline_css(ROOT / m[1].lstrip('/')) + '</style>', page)
     page = re.sub(r'<script (?:type="module" )?src="([^"]+)"(?: defer)?></script>', script, page)

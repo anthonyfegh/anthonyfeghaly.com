@@ -1,5 +1,6 @@
 import { address, catalogAlias, catalogFor, catalogReader, currentPath, isCatalogPage, palaceFor, projectId, supported } from './catalog-location.js';
 import { cancelTransition, changeExperience } from './mode-transition.js';
+import { stillGardenTargets } from './garden-path.js';
 import { roomWalk } from './room-walk.js';
 import { letterArtwork } from './letter-art.js';
 
@@ -85,7 +86,7 @@ const roomMarks = root.querySelector('.room-marks');
 const mailbag = root.querySelector('.mailbag');
 const targets = [...roomMarks.querySelectorAll('[data-object]')];
 const mailbox = targets.find((button) => button.dataset.object === 'mailbox');
-const rooms = { patio: { title: 'Patio' }, bedroom: { title: 'Entrance hall' } };
+const rooms = { patio: { title: 'Garden path and patio' }, bedroom: { title: 'Entrance hall' } };
 const isCatalog = () => document.documentElement.dataset.experience === 'catalog';
 const readerHost = document.getElementById('catalog-reader');
 const reader = catalogReader(readerHost, path => {
@@ -109,16 +110,21 @@ function restoreItem() {
   pendingItem = null;
 }
 let stillFrame, passageFilm, arrivalPosition = 0;
-const walk = roomWalk(root, value => world?.setWalk(value));
+const placeStillTargets = stillGardenTargets(roomMarks,targets);
+let stillPosition = 0;
+const walk = roomWalk(root, value => world?.setWalk(value), value => {
+  stillPosition = Math.min(1,Math.max(0,value));
+  placeStillTargets(stillPosition);
+});
 function refreshWalk() {
   const still = root.classList.contains('still');
-  if (active === 'bedroom' && !isCatalog() && !passageFilm && (world?.canWalk || still)) {
-    walk.show(arrivalPosition, still);
+  if (root.dataset.phase === 'ready' && !isCatalog() && !passageFilm && (world?.canWalk || still)) {
+    walk.show(arrivalPosition, still, active);
   }
 }
 function rememberWalk() {
-  if (active === 'bedroom' && !isCatalog() && !currentPath() && walk.active) {
-    history.replaceState({ ...history.state, palaceWalk: walk.position }, '');
+  if (!isCatalog() && !currentPath() && walk.active) {
+    history.replaceState({ ...history.state, palaceRoom: active, palaceWalk: walk.position }, '');
   }
 }
 root.querySelector('.walk-track').addEventListener('scrollend', rememberWalk);
@@ -147,7 +153,7 @@ function stopPassageFilm() {
   passageFilm.remove();
   passageFilm = null;
 }
-function playStillPassage() {
+function playStillPassage(poster) {
   // The still-photo version uses the same performance rendered at its two
   // cover crops. Keep the patio poster in place while the clip is loading.
   const film = document.createElement('video');
@@ -155,7 +161,7 @@ function playStillPassage() {
   film.setAttribute('aria-hidden', 'true');
   film.muted = true;
   film.playsInline = true;
-  film.poster = stillFrame?.src || '';
+  film.poster = poster || stillFrame?.src || '';
   film.src = matchMedia('(max-aspect-ratio: 6/5)').matches
     ? '/assets/palace/passage-portrait.mp4' : '/assets/palace/passage.mp4';
   const done = () => { if (passageFilm === film) { stopPassageFilm(); refreshWalk(); } };
@@ -170,23 +176,31 @@ function closeDialogs() {
   if (mailbag.open) mailbag.close();
 }
 function showView(key, instant = false, position = 0) {
+  const filmEntry = !instant && !motion.matches && root.classList.contains('still') && active === 'patio' && key === 'bedroom';
+  let poster;
+  if (filmEntry && walk.film?.readyState >= 2) {
+    const frame = document.createElement('canvas');
+    frame.width = walk.film.videoWidth;
+    frame.height = walk.film.videoHeight;
+    frame.getContext('2d').drawImage(walk.film,0,0);
+    poster = frame.toDataURL('image/jpeg');
+  }
   walk.hide();
   arrivalPosition = Number.isFinite(position) ? position : 0;
   closeDialogs();
   stopPassageFilm();
-  if (!instant && !motion.matches && root.classList.contains('still') && active === 'patio' && key === 'bedroom') {
-    playStillPassage();
-  }
+  if (filmEntry) playStillPassage(poster);
   active = key;
   root.dataset.view = key;
   root.setAttribute('aria-label', rooms[key].title);
-  finish();
+  finish(false);
   world?.go(key, instant, arrivalPosition);
   prepareStill();
   refreshWalk();
 }
 roomMarks.querySelector('[data-object=door]').onclick = () => {
   if (active !== 'patio' || isCatalog()) return;
+  rememberWalk();
   history.pushState({ palaceRoom: 'bedroom', fromPatio: true }, '');
   showView('bedroom');
   if (!walk.active) root.focus({ preventScroll: true });
@@ -209,7 +223,7 @@ window.addEventListener('keydown', (e) => {
     if (history.state?.fromPatio) history.back();
     else {
       history.replaceState({ palaceRoom: 'patio' }, '');
-      showView('patio');
+      showView('patio', true, 1);
       root.focus({ preventScroll: true });
     }
   }
@@ -232,10 +246,12 @@ function goCatalog(path, fromPage = false, y) {
     history.replaceState({ ...history.state, catalogY: current.y }, '', address(current.path));
   } else if (!isCatalog()) {
     history.replaceState({ ...history.state, palaceRoom: active, palaceItem: inspectedItem(),
-      palaceWalk: active === 'bedroom' && walk.active ? walk.position : 0 }, '');
+      palaceWalk: walk.active ? walk.position : arrivalPosition }, '');
   }
-  const palaceWalk = history.state?.palaceWalk;
-  history.pushState({ palaceWalk, catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
+  const previous = history.state || {};
+  const walkRoom = fromPage ? previous.walkRoom : active;
+  const walkItem = fromPage ? previous.walkItem : inspectedItem() || palaceFor(path).item;
+  history.pushState({ palaceWalk: previous.palaceWalk, walkRoom, walkItem, catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
   syncLocation();
 }
 function syncLocation() {
@@ -303,7 +319,10 @@ function toggleMode(explicitItem) {
     const catalog = rememberCatalog();
     const { room, item } = palaceFor(catalog.path);
     history.replaceState({ ...history.state, catalogY: catalog.y }, '', address(catalog.path));
-    history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: history.state?.palaceWalk, catalog }, '', address(null));
+    const saved = history.state;
+    const vantage = {mailbox:.08, forge:.40, olivio:1};
+    const position = saved?.walkRoom === room && (!item || saved.walkItem === item) && saved.palaceWalk != null ? saved.palaceWalk : (vantage[item] ?? 0);
+    history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: position, catalog }, '', address(null));
     syncLocation();
   } else {
     const item = explicitItem || inspectedItem();
@@ -338,7 +357,7 @@ socialLinks.forEach((link) => {
   };
 });
 let take = 0;
-function finish() {
+function finish(enableWalk = true) {
   take++;
   cancelAnimationFrame(animation);
   animation = 0;
@@ -351,6 +370,7 @@ function finish() {
     modeSwitch.href = address(catalogFor(active, history.state?.palaceItem));
   }
   sequence.hidden = true;
+  if (enableWalk && !walk.active) refreshWalk();
 }
 function intro() {
   if (!world || motion.matches) {
@@ -358,6 +378,7 @@ function intro() {
     return;
   }
   skipped = false;
+  walk.hide();
   world.go('patio', true);
   world.resize();
   world.assemble(0);
@@ -374,7 +395,7 @@ function intro() {
   function build() {
     let previous, elapsed = 0;
     function animate(now) {
-      // A slow frame should extend the approach, never skip across the patio.
+      // Give the letters the same assembly time on slower frames.
       if (previous !== undefined) elapsed += Math.min(80, now - previous);
       previous = now;
       const t = Math.min(1, elapsed / 3000);
@@ -505,6 +526,7 @@ new ResizeObserver(() => {
     world?.setVisible(seen);
   }
   prepareStill();
+  if (root.classList.contains('still') && active === 'patio') placeStillTargets(stillPosition);
   oldWidth = root.clientWidth;
   oldHeight = root.clientHeight;
 }).observe(root);

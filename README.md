@@ -95,7 +95,7 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 ## The mental palace entrance
 
 Serve the checkout with `python3 -m http.server 8000` and open the root page.
-The letters assemble the house as the camera approaches the patio gate from the lane. The top-right switch dissolves the current
+The letters assemble the house from a fixed viewpoint on the country lane. Scroll or swipe to follow the footpath to the patio. The top-right switch dissolves the current
 view into its catalog and opens like eyelids on the way back. Room destinations are mapped
 in `assets/palace/catalog-location.js`. The patio opens `/catalog/`, the bedroom opens
 `/catalog/contents/`, and the mailbox opens Find me. The Olivio rug and Forge globe
@@ -111,25 +111,22 @@ using their measured text baselines, gradients, SVGs and accents. `assembly.js`
 maps that artwork onto the house meshes. Each letter lifts from its tile, folds
 into its part of the model, and takes on the architectural material as it lands.
 
-The camera starts down the lane and finishes facing the front door squarely. `countryside.js` builds
+`countryside.js` builds
 the terrain, olive groves, terraces and ridges. The moon, cloud cover and passing gusts share a night clock
 in `night.js`. It keeps time while the catalog is open and across reloads in the same tab. Reduced motion
 holds a still moonlit view. The mailbox, courtyard and house share the same 3D depth throughout the assembly.
 
-The patio viewpoint looks straight down the center aisle to the front door.
-Both sides of the courtyard have space for exhibits. The mailbox opens
+The footpath passes the mailbox first, then the globe, and ends on the patio. The mailbox opens
 Socials with GitHub and LinkedIn. Each profile asks for confirmation
-before leaving. Across the aisle, the IE Forge globe carries the catalog toy’s
+before leaving. Farther up the path, the IE Forge globe carries the catalog toy’s
 dotted map and eight raised routes from Madrid. Drag it to spin, or click it
 to inspect the project. The Olivio Labs rug runs lengthwise along the patio path to the front door.
-Ground-set lights pick out the mailbox and globe at night. Only the woven Olivio mark breathes with light on the rug.
+Ground-set lights pick out the mailbox and globe at night. The Olivio mark stands above the runner on loose threads. Its height, tilt and size follow the distance to the rug until it sits flush with the weave.
 The front door uses the same hinged planks and working brass lever as the courtyard door in the showroom.
-The patio layout
-and object bounds live in `assets/palace/patio.js`. The object buttons are
+The outdoor route and item positions live in `assets/palace/garden-path.js`. The object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
-Once the front door swings clear, the rug curls, flagstones lift, and the exhibits
-and porch furniture spiral into the doorway on staggered 3D paths. The patio camera
+Once the front door swings clear, the rug curls, flagstones lift, and the porch furniture spirals into the doorway on staggered 3D paths. The patio camera
 stays in place while its lens magnifies the opening. A view of the entrance hall sits
 behind the moving objects and fills the screen as the jamb passes out of sight.
 `door-passage.js` handles the choreography and restores each object on exit.

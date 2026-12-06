@@ -45,7 +45,8 @@
 .walk-track::-webkit-scrollbar { display: none; }
 .walk-track:focus { outline: none; }
 .walk-track:focus-visible { box-shadow: inset 0 0 0 2px #c7b497; }
-.walk-track > div { height: calc(100% + 3900px); }
+.walk-overlay { position:sticky; top:0; height:100%; pointer-events:none; }
+.walk-length { height:3900px; }
 .walk-film { z-index: 2; object-fit: cover; pointer-events: none; }
 .walk-hint {
   position: absolute; z-index: 4; left: 50%; bottom: max(1.3rem, env(safe-area-inset-bottom));
@@ -216,12 +217,12 @@ html[data-experience='catalog'] #palace,
 html:not([data-experience]) #palace {
   display: none;
 }
-html[data-experience='palace'] #palace[data-view='bedroom'] { touch-action: pan-y pinch-zoom; }
+
 html[data-experience='palace'] #palace {
   height: 100dvh;
   min-height: 0;
   overflow: clip;
-  touch-action: pinch-zoom;
+  touch-action: pan-y pinch-zoom;
   outline: 0;
 }
 /* Keep the outgoing page in place while the visitor refocuses on the room. */
@@ -462,57 +463,6 @@ html[data-blink] #palace {
   min-width: 44px;
   min-height: 44px;
 }
-.still [data-object='mailbox'] {
-  left: 29.88%;
-  top: 45.56%;
-  width: 6.20%;
-  height: 18.76%;
-}
-.still [data-object='forge'] {
-  left: 61.62%;
-  top: 41.95%;
-  width: 10.07%;
-  height: 23.45%;
-}
-.still [data-object='olivio'] {
-  left: 37.63%;
-  top: 67.33%;
-  width: 24.74%;
-  height: 16.01%;
-}
-.still [data-object='door'] {
-  left: 47.31%;
-  top: 39.85%;
-  width: 5.37%;
-  height: 17.02%;
-}
-@media (max-aspect-ratio: 6/5) {
-  .still [data-object='mailbox'] {
-    left: 12.17%;
-    top: 45.53%;
-    width: 11.66%;
-    height: 10.52%;
-  }
-  .still [data-object='forge'] {
-    left: 71.84%;
-    top: 43.51%;
-    width: 18.92%;
-    height: 13.15%;
-  }
-  .still [data-object='olivio'] {
-    left: 26.75%;
-    top: 57.74%;
-    width: 46.50%;
-    height: 8.97%;
-  }
-  .still [data-object='door'] {
-    left: 44.76%;
-    top: 42.33%;
-    width: 10.48%;
-    height: 9.55%;
-  }
-}
-
 /* Without scripting the patio photograph still opens the native catalog anchor. */
 html:not([data-experience], .direct):not(:has(:target)) #palace { display: block; }
 html:not([data-experience], .direct):not(:has(:target)) :is(#catalog, #wall) { display: none; }

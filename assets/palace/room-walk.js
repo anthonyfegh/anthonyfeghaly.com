@@ -1,16 +1,16 @@
 // A native scroll surface gives the walk the same wheel, keyboard and touch
 // behaviour as a page. Its normalized offset is also the still-mode film time.
-export function roomWalk(root, move) {
+export function roomWalk(root, move, showFrame) {
   const track = document.createElement('div'),
     hint = document.createElement('p');
   track.className = 'walk-track';
   track.tabIndex = 0;
   track.setAttribute('role', 'region');
-  track.setAttribute(
-    'aria-label',
-    'Walk through the entrance hall. Scroll down to move forward or up to retrace your steps.'
-  );
-  track.append(document.createElement('div'));
+  const overlay = document.createElement('div'), spacer = document.createElement('div');
+  overlay.className = 'walk-overlay';
+  overlay.append(root.querySelector('.room-marks'));
+  spacer.className = 'walk-length';
+  track.append(overlay, spacer);
   hint.className = 'walk-hint';
   hint.setAttribute('aria-hidden', 'true');
   for (const text of ['Scroll to walk', 'Swipe to walk']) {
@@ -21,7 +21,7 @@ export function roomWalk(root, move) {
   track.hidden = hint.hidden = true;
   root.append(track, hint);
   const portrait = matchMedia('(max-aspect-ratio: 6/5)');
-  let position = 0,
+  let room, position = 0,
     film = null,
     load = null,
     localFilm = null;
@@ -41,7 +41,9 @@ export function roomWalk(root, move) {
     if (!film) return;
     releaseSource();
     film.hidden = true;
-    const url = portrait.matches ? '/assets/palace/walk-portrait.mp4' : '/assets/palace/walk.mp4';
+    const url = room === 'patio'
+      ? (portrait.matches ? '/assets/palace/footpath-portrait.mp4' : '/assets/palace/footpath.mp4')
+      : (portrait.matches ? '/assets/palace/walk-portrait.mp4' : '/assets/palace/walk.mp4');
     if (url.startsWith('data:')) {
       film.src = url;
       return;
@@ -77,6 +79,7 @@ export function roomWalk(root, move) {
     track.hidden = hint.hidden = true;
     if (film) {
       releaseSource();
+      film.onloadeddata = film.onseeked = film.onloadedmetadata = null;
       film.removeAttribute('src');
       film.load();
       film.remove();
@@ -95,7 +98,10 @@ export function roomWalk(root, move) {
       return film;
     },
     hide,
-    show(value, still) {
+    show(value, still, key) {
+      room = key;
+      const place = key === 'patio' ? 'along the garden path' : 'through the entrance hall';
+      track.setAttribute('aria-label', 'Walk ' + place + '. Scroll down to move forward or up to retrace your steps.');
       position = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
       track.hidden = false;
       track.scrollTop = position * range();
@@ -106,12 +112,18 @@ export function roomWalk(root, move) {
         film.setAttribute('aria-hidden', 'true');
         film.playsInline = film.muted = true;
         film.preload = 'auto';
-        film.onloadedmetadata = film.onseeked = seek;
-        film.onloadeddata = () => {
-          if (film) film.hidden = false;
+        film.onloadedmetadata = seek;
+        // A restored seek can complete before loadeddata. Both events must
+        // position the buttons for the frame that is actually on screen.
+        film.onloadeddata = film.onseeked = () => {
+          if (!film) return;
+          film.hidden = false;
+          if (room === 'patio') showFrame(film.currentTime / Math.max(.001, film.duration - 1 / 30));
+          seek();
         };
         film.hidden = true;
         track.before(film);
+        if (room === 'patio') showFrame(0);
         source();
       }
       seek();

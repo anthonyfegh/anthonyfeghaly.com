@@ -15,8 +15,8 @@ export const items = [
         { name: 'LinkedIn', detail: 'Anthony El Feghaly', stamp: 'in', href: 'https://www.linkedin.com/in/anthony-el-feghaly-897638295' }
       ]
     },
-    room: 'Patio',
-    description: 'The red mailbox at the patio gate holds postcards for GitHub and LinkedIn.',
+    room: 'Garden path',
+    description: 'The red mailbox beside the garden path holds postcards for GitHub and LinkedIn.',
     build: makeMailbox,
     palette: [
       ['Oxide red', mailboxColors.metal],
@@ -29,7 +29,7 @@ export const items = [
   {
     id: 'forge',
     name: 'IE Forge',
-    room: 'Patio',
+    room: 'Garden path',
     description: 'Eight gold routes connect Madrid to IE entrepreneurs around the world.',
     menu: {
       description: 'A home for IE’s entrepreneurs, one city at a time.',
@@ -43,7 +43,7 @@ export const items = [
     id: 'olivio',
     name: 'Olivio Labs',
     room: 'Patio',
-    description: 'The olive at the heart of this wool runner slowly brightens and dims in the weave.',
+    description: 'The olive rises out of this wool runner. Move closer and it settles back into the weave.',
     menu: {
       description: 'Olivio spots changes in gym attendance and helps the team reach out.',
       links: [{ name: 'Olivio Labs', detail: 'oliviolabs.com', href: 'https://oliviolabs.com' }]

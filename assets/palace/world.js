@@ -7,7 +7,7 @@ import { makeHouse } from './model.js';
 import { makeInterior, entranceLight, portalFocus, walkPose } from './interior.js';
 
 import { seeded, staticMesh } from './geometry.js';
-import { court, patioTargets } from './patio.js';
+import { gardenPose, aimGardenCamera, oliveLift, gardenTargets } from './garden-path.js';
 import { countryside, lightCountry } from './countryside.js';
 import { courtyardDoor, fitHouseDoor } from './courtyard-door.js';
 import { doorPassage, takeFrame } from './door-passage.js';
@@ -17,13 +17,6 @@ const vector = (values) => new T.Vector3(...values);
 const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
 const ease = (t) => t * t * (3 - 2 * t);
 const mix = T.MathUtils.lerp;
-
-// The patio and Bedroom are separate viewpoints. Only the name assembly
-// travels along the lane.
-const stops = {
-  lane: { eye: [10.8, 1.79, 30.5], at: [0, 2.12, 1.25], fov: 46, halfWidth: 9 },
-  patio: { eye: [0, 1.84, court.front + 3.8], at: [0, 1.84, 2.26], fov: 47, halfWidth: 5.2 }
-};
 
 // Mineral flecks and overlapping coats of limewash. The material uses a second
 // UV channel so the original branded artwork can retain its own mapping.
@@ -292,36 +285,13 @@ export function createWorld(host, targets, arrived) {
     enabled: () => visible && view === 'patio' && !passage && !inspection.active && root.dataset.phase === 'ready' &&
       !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
   });
-  let walked = 0, walkTarget = 0, lastStep = null;
+  let walked = 0, walkTarget = 0, lastStep = null, approachPosition = 0;
   function stop(key) {
     if (key === 'bedroom') return walkPose(walked, width / height);
-    const data = stops[key],
-      eye = vector(data.eye),
-      at = vector(data.at);
-    // Keep the doorway and mailbox reachable on narrow displays.
-    const fit = T.MathUtils.radToDeg(2 * Math.atan(data.halfWidth / (eye.distanceTo(at) * width / height)));
-    return { eye, at, fov: Math.max(data.fov, fit), offsetX: 0, offsetY: key === 'patio' ? 0.045 : 0 };
-  }
-  function blend(a, b, t) {
-    return {
-      eye: a.eye.clone().lerp(b.eye, t),
-      at: a.at.clone().lerp(b.at, t),
-      fov: mix(a.fov, b.fov, t),
-      offsetX: mix(a.offsetX, b.offsetX, t),
-      offsetY: mix(a.offsetY, b.offsetY, t)
-    };
-  }
-  function approach(t) {
-    return blend(stop('lane'), stop('patio'), ease(t));
+    return gardenPose(approachPosition, width / height);
   }
   function aim() {
-    camera.aspect = width / height;
-    camera.fov = pose.fov;
-    camera.setViewOffset(width, height, pose.offsetX * width, pose.offsetY * height, width, height);
-    camera.position.copy(pose.eye);
-    camera.lookAt(pose.at);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    aimGardenCamera(camera, pose, width, height);
   }
   function setDoor(value) {
     if (doorOpen === value) return;
@@ -411,12 +381,13 @@ export function createWorld(host, targets, arrived) {
       setting.letter.parent.setInspection(mailPose);
       if (t === 1) mailFlight = null;
     }
-    if (view === 'bedroom' && !passage && walked !== walkTarget) {
+    if (!passage && walked !== walkTarget) {
       const dt = lastStep === null ? 16 : clamp(time - lastStep, 0, 100);
       walked = mix(walked, walkTarget, 1 - Math.exp(-dt / 58));
       if (calm.matches || Math.abs(walkTarget - walked) < .00004) walked = walkTarget;
       lastStep = walked === walkTarget ? null : time;
-      pose = stop('bedroom');
+      if (view === 'patio') approachPosition = walked;
+      pose = stop(view);
     }
     aim();
     lightAndLayers(time);
@@ -426,6 +397,7 @@ export function createWorld(host, targets, arrived) {
         if (item.advance?.(time, !calm.matches)) itemsMoving = true;
       }
     }
+    if (!previousInside) setting.rug.setOliveLift(oliveLift(camera.position));
     renderer.render(scene, inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
@@ -443,7 +415,7 @@ export function createWorld(host, targets, arrived) {
       passage.effect?.dispose();
       passage.effect = null;
       pose = stop('patio');
-    } else pose = progress < 1 ? approach(progress) : stop(view);
+    } else pose = stop(view);
     aim();
     requestDraw();
   }
@@ -459,11 +431,10 @@ export function createWorld(host, targets, arrived) {
     renderer.render(scene, camera);
   }
   function assemble(t) {
-    const approaching = progress < 1 || t < 1;
     progress = clamp(t);
     closedDoor.visible = progress < 1;
     door.visible = !closedDoor.visible;
-    if (approaching) pose = approach(progress);
+
     if (progress === 1 && assembly) {
       assembly.dispose();
       assembly = null;
@@ -487,7 +458,7 @@ export function createWorld(host, targets, arrived) {
     aim();
     passage.effect = doorPassage({
       renderer, scene, camera, opening, room, focusUV, interior,
-      items: setting.items, flagstones: setting.flagstones, fittings, porch: packets[11]
+      items: [setting.rug], flagstones: setting.flagstones, fittings, porch: packets[11]
     });
   }
   function finishPassage() {
@@ -495,12 +466,13 @@ export function createWorld(host, targets, arrived) {
     passage = null;
   }
   function setWalk(value) {
-    if (view !== 'bedroom' || passage) return;
+    if (passage || inspection.active) return;
     walkTarget = clamp(value);
     requestDraw();
   }
   function go(key, instant = false, position = 0) {
-    if (!(key in stops) && key !== 'bedroom') return;
+    if (key !== 'patio' && key !== 'bedroom') return;
+    if (key === 'patio') approachPosition = clamp(position);
     walked = walkTarget = clamp(position);
     lastStep = null;
     inspection.reset();
@@ -519,51 +491,8 @@ export function createWorld(host, targets, arrived) {
     }
     requestDraw();
   }
-  // Project the visible face of each object onto the viewport.
-  const projected = new T.Vector3();
   function placeLinks() {
-    if (view !== 'patio') return;
-    for (const link of targets) {
-      const mark = patioTargets[link.dataset.object];
-      let left = width,
-        right = 0,
-        top = height,
-        bottom = 0;
-      if (!passage) {
-        for (const x of [-0.5, 0.5])
-          for (const y of [-0.5, 0.5]) {
-            for (const z of mark.depth ? [-mark.depth / 2, mark.depth / 2] : [0]) {
-              projected.set(mark.x + x * mark.width, mark.y + y * mark.height, mark.z + z).project(camera);
-              if (Math.abs(projected.z) > 1) continue;
-              const px = ((projected.x + 1) * width) / 2,
-                py = ((1 - projected.y) * height) / 2;
-              left = Math.min(left, px);
-              right = Math.max(right, px);
-              top = Math.min(top, py);
-              bottom = Math.max(bottom, py);
-            }
-          }
-      }
-      if (right > left && bottom > top) {
-        const padX = Math.max(0, (44 - (right - left)) / 2);
-        const padY = Math.max(0, (44 - (bottom - top)) / 2);
-        left -= padX;
-        right += padX;
-        top -= padY;
-        bottom += padY;
-      }
-      left = Math.max(0, left);
-      right = Math.min(width, right);
-      top = Math.max(0, top);
-      bottom = Math.min(height, bottom);
-      link.hidden = right <= left || bottom <= top;
-      if (!link.hidden) {
-        link.style.left = left + 'px';
-        link.style.top = top + 'px';
-        link.style.width = right - left + 'px';
-        link.style.height = bottom - top + 'px';
-      }
-    }
+    if (view === 'patio' && !passage) gardenTargets(targets,camera,width,height,approachPosition);
   }
   function setVisible(on) {
     visible = on;
@@ -596,5 +525,5 @@ export function createWorld(host, targets, arrived) {
     scene.updateMatrixWorld(true);
     inspection.open(item, targets.find(button => button.dataset.object === id));
   }
-  return { setWalk, get canWalk() { return view === 'bedroom' && !passage; }, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
+  return { setWalk, get canWalk() { return !passage; }, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
 }
