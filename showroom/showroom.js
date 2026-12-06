@@ -424,7 +424,7 @@ stage.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopOli(); previousTime = null; schedule(); });
 new ResizeObserver(resize).observe(stage);
-for (const [label, entries] of [['Patio items', items], ['Door studies', doors]]) {
+for (const [label, entries] of [['Items', items], ['Door studies', doors]]) {
   const group = document.createElement('optgroup');
   group.label = label;
   for (const entry of entries) group.append(new Option(entry.name, entry.id));

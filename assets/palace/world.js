@@ -356,11 +356,11 @@ export function createWorld(host, targets, arrived) {
     done();
     requestDraw();
   }
-  function playGreeting(done) {
+  function playGreeting(done, started) {
     if (!visible || calm.matches || view !== 'patio' || passage || inspection.active) return false;
     hover.reset();
     walkTarget = greetingGate;
-    greeting = { render: oliCameraTake(setting.rug), done };
+    greeting = { render: oliCameraTake(setting.rug), done, started };
     requestDraw();
     return true;
   }
@@ -408,7 +408,13 @@ export function createWorld(host, targets, arrived) {
       pose = stop(view);
     }
     aim();
-    if (greeting && walked === walkTarget && !greeting.render(camera, time)) endGreeting();
+    if (greeting && walked === walkTarget) {
+      if (!greeting.render(camera, time)) endGreeting();
+      else if (greeting.started) {
+        greeting.started();
+        greeting.started = null;
+      }
+    }
     lightAndLayers(time);
     let itemsMoving = false;
     if (!previousInside) {

@@ -8,11 +8,11 @@ export function oliFilm(track, portrait) {
   film.setAttribute('aria-hidden', 'true');
   film.preload = 'auto';
   track.before(film);
-  let onDone, stallTimer;
+  let onDone, onStart, stallTimer;
   function stop() {
     clearTimeout(stallTimer);
     const done = onDone;
-    onDone = null;
+    onDone = onStart = null;
     film.pause();
     film.hidden = true;
     done?.();
@@ -26,13 +26,20 @@ export function oliFilm(track, portrait) {
     film.src = portrait.matches ? '/assets/palace/oli-portrait.mp4' : '/assets/palace/oli.mp4';
   }
   film.onended = film.onerror = stop;
-  film.onplaying = () => { if (onDone) { film.hidden = false; watch(); } };
+  film.onplaying = () => {
+    if (!onDone) return;
+    film.hidden = false;
+    onStart?.();
+    onStart = null;
+    watch();
+  };
   film.ontimeupdate = watch;
   portrait.addEventListener('change', source);
   source();
   return {
-    play(done) {
+    play(done, started) {
       onDone = done;
+      onStart = started;
       film.currentTime = 0;
       watch();
       film.play().catch(stop);

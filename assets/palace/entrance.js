@@ -115,7 +115,7 @@ let stillPosition = 0;
 const walk = roomWalk(root, value => world?.setWalk(value), value => {
   stillPosition = Math.min(1,Math.max(0,value));
   placeStillTargets(stillPosition);
-}, done => world?.playGreeting(done), () => world?.endGreeting());
+}, (done, started) => world?.playGreeting(done, started), () => world?.endGreeting());
 function refreshWalk() {
   const still = root.classList.contains('still');
   if (root.dataset.phase === 'ready' && !isCatalog() && !passageFilm && (world?.canWalk || still)) {
@@ -206,10 +206,8 @@ roomMarks.querySelector('[data-object=door]').onclick = () => {
   showView('bedroom');
   if (!walk.active) root.focus({ preventScroll: true });
 };
-// The flat patio and touch controls lead to the corresponding catalog project.
-for (const id of ['forge', 'olivio']) {
-  roomMarks.querySelector(`[data-object=${id}]`).onclick = () => goCatalog(catalogFor(active, id));
-}
+// The flat patio and touch controls lead to the rug's catalog project.
+roomMarks.querySelector('[data-object=olivio]').onclick = () => goCatalog(catalogFor(active, 'olivio'));
 mailbox.onclick = () => {
   if (!mailbag.open) mailbag.showModal();
   mailbag.querySelector('[data-social]').focus();
@@ -321,7 +319,7 @@ function toggleMode(explicitItem) {
     const { room, item } = palaceFor(catalog.path);
     history.replaceState({ ...history.state, catalogY: catalog.y }, '', address(catalog.path));
     const saved = history.state;
-    const vantage = {mailbox:.12, forge:.96, olivio:1};
+    const vantage = {mailbox:.12, olivio:1};
     const position = saved?.walkRoom === room && (!item || saved.walkItem === item) && saved.palaceWalk != null ? saved.palaceWalk : (vantage[item] ?? 0);
     history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: position, catalog }, '', address(null));
     syncLocation();

@@ -31,7 +31,18 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
     localFilm = null;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const guard = oliCameraLock(root);
-  let armed = true, placedTop = null;
+  const seenKey = 'palace.oliEntrance.seen';
+  let seenOnPage = false, placedTop = null;
+  function hasSeenOli() {
+    if (seenOnPage) return true;
+    try { return sessionStorage.getItem(seenKey) === '1'; }
+    catch { return false; }
+  }
+  function markOliSeen() {
+    seenOnPage = true;
+    try { sessionStorage.setItem(seenKey, '1'); }
+    catch { /* The in-memory flag covers this page when storage is disabled. */ }
+  }
   function placeTrack() {
     track.scrollTop = position * range();
     placedTop = track.scrollTop;
@@ -100,10 +111,8 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
         return;
       }
       const next = Math.min(1, Math.max(0, track.scrollTop / range()));
-      if (next < .56) armed = true;
-      const crossing = room === 'patio' && armed && position < greetingGate && next >= greetingGate;
-      if (crossing) armed = false;
-      const play = crossing && !motion.matches && !document.hidden &&
+      const crossing = room === 'patio' && position < greetingGate && next >= greetingGate;
+      const play = crossing && !hasSeenOli() && !motion.matches && !document.hidden &&
         !document.querySelector('dialog[open], .mode-curtain');
       position = play ? greetingGate : next;
       if (position > .008) hint.hidden = true;
@@ -113,8 +122,8 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
         root.dataset.followingOli = '';
         placeTrack();
         guard.showModal();
-        if (greeting) greeting.play(unlock);
-        else if (!playLive(unlock)) unlock();
+        if (greeting) greeting.play(unlock, markOliSeen);
+        else if (!playLive(unlock, markOliSeen)) unlock();
       }
     },
     { passive: true }
@@ -151,7 +160,6 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
       const place = key === 'patio' ? 'along the garden path' : 'through the entrance hall';
       track.setAttribute('aria-label', 'Walk ' + place + '. Scroll down to move forward or up to retrace your steps.');
       position = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
-      armed = position < greetingGate;
       track.hidden = false;
       placeTrack();
       hint.hidden = position > 0.008;
@@ -175,7 +183,10 @@ export function roomWalk(root, move, showFrame, playLive, stopLive) {
         };
         film.hidden = true;
         track.before(film);
-        if (room === 'patio') { greeting = oliFilm(track, portrait); showFrame(0); }
+        if (room === 'patio') {
+          if (!hasSeenOli()) greeting = oliFilm(track, portrait);
+          showFrame(0);
+        }
         source();
       }
       seek();

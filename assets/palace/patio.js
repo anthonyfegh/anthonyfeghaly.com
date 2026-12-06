@@ -56,23 +56,17 @@ export function buildPatio(setting, material) {
   const mailbox = buildItem(items.find(item => item.id === 'mailbox'), material);
   mailbox.position.set(exhibits.mailbox.x, exhibits.mailbox.base, exhibits.mailbox.z);
   mailbox.rotation.y = exhibits.mailbox.yaw;
-  const forge = buildItem(items.find(item => item.id === 'forge'), material);
-  forge.position.set(exhibits.forge.x, exhibits.forge.base, exhibits.forge.z);
   const rug = buildItem(items.find(item => item.id === 'olivio'), material);
   // Prepare the cloth before the first patio render so its first lift is smooth.
   rug.setPassageBend(0);
   rug.position.set(exhibits.olivio.x, exhibits.olivio.base, exhibits.olivio.z);
-  setting.add(mailbox, forge, rug, ...flagstones);
+  setting.add(mailbox, rug, ...flagstones);
   const postLight = gardenLight(setting, material, {
     x: mailbox.position.x + .05, z: mailbox.position.z + .93, y: .029,
     aim: [mailbox.position.x + .10, 1.26, mailbox.position.z + .20], color: '#ffc28b', power: 11
   });
-  const atlasLight = gardenLight(setting, material, {
-    x: forge.position.x + .57, z: forge.position.z + .98, y: .157,
-    aim: [forge.position.x, 1.22, forge.position.z], color: '#c4ddff', power: 10
-  });
   return {
-    rug, letter: mailbox.getObjectByName('postcard'), items: [mailbox, forge, rug], passageItems: [forge, rug], flagstones,
-    setGardenLights(level) { postLight(level); atlasLight(level); }
+    rug, letter: mailbox.getObjectByName('postcard'), items: [mailbox, rug], passageItems: [rug], flagstones,
+    setGardenLights: postLight
   };
 }

@@ -1,7 +1,7 @@
 // Catalog addresses are shared by the standalone preview and the hosted site.
 const patio = '/catalog/', directory = patio + 'contents/', skills = patio + 'skills/';
 const wall = '/#catalog';
-const counterparts = { mailbox: patio + '#find', forge: '/play/forge/', olivio: '/play/olivio/' };
+const counterparts = { mailbox: patio + '#find', olivio: '/play/olivio/' };
 const roomCatalog = { patio, bedroom: directory };
 export function catalogFor(room, item) {
   return counterparts[item] || roomCatalog[room];

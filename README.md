@@ -98,8 +98,7 @@ Serve the checkout with `python3 -m http.server 8000` and open the root page.
 The letters assemble the house from a fixed viewpoint on the country lane. Scroll or swipe to follow the footpath to the patio. The top-right switch dissolves the current
 view into its catalog and opens like eyelids on the way back. Room destinations are mapped
 in `assets/palace/catalog-location.js`. The patio opens `/catalog/`, the bedroom opens
-`/catalog/contents/`, and the mailbox opens Find me. The Olivio rug and Forge globe
-open their respective `/play/` stories. A catalog page without a 3D counterpart
+`/catalog/contents/`, and the mailbox opens Find me. The Olivio rug opens its `/play/olivio/` story. A catalog page without a 3D counterpart
 returns to the bedroom and remembers the selection and reading position for the return trip.
 The project wall keeps its `/#catalog` address. Run `python3 tools/entrance.py` with
 esbuild on PATH to export the palace and these catalog pages together for offline use.
@@ -118,13 +117,12 @@ holds a still moonlit view. The mailbox, courtyard and house share the same 3D d
 
 The mailbox faces visitors from the left verge of the footpath. The walk curves past it and ends on the patio. The mailbox opens
 Socials with GitHub and LinkedIn. Each profile asks for confirmation
-before leaving. On the right of the patio, the IE Forge globe carries the catalog toy’s
-dotted map and eight raised routes from Madrid. Drag it to spin, or click it
-to inspect the project. Ground-set lights pick out the mailbox and globe at night.
+before leaving. A ground-set light picks out the mailbox at night. The IE Forge globe is
+kept in the showroom, where it can be spun and inspected.
 The Olivio runner fills the aisle from the gate to the front steps. Crossing the patio
 gate pauses the walk for a 3.55-second shot that follows Oli to the hatch, then returns
-to the walking view. Backing down the path rearms the encounter. Restoring a saved
-position bypasses the trigger. Reduced motion keeps the walk uninterrupted.
+to the walking view. Once playback starts, the tab remembers it across return walks,
+room changes and reloads. Restoring a saved position bypasses the trigger. Reduced motion keeps the walk uninterrupted.
 The showroom can replay the performance on demand. The filmed walk uses portrait and
 landscape recordings of the same camera movement.
 The front door uses the same hinged planks and working brass lever as the courtyard door in the showroom.
@@ -155,8 +153,8 @@ views all use that pose. Switching between door studies keeps the angle and open
 The collection picker, camera presets, turntable and zoom work from the registry
 in `assets/palace/items/index.js`. An entry supplies its id, name, room and a model factory
 returning a fresh Three.js object. The review camera fits the model automatically.
-A description and named palette are optional. The patio and showroom both build
-the same models. Open `/showroom/#forge` for the globe or `/showroom/#olivio` for the rug. Place future room items with
+A description and named palette are optional. The showroom includes placed items and
+models awaiting a location. Open `/showroom/#forge` for the globe or `/showroom/#olivio` for the rug. Place future room items with
 `buildItem(entry, material)` from the registry. The root and all of its visible
 meshes then participate in the same desktop hover interaction in both views.
 Crossing an item's silhouette produces one brief warm outline. Holding the

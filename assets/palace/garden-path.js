@@ -14,7 +14,6 @@ const route = new T.CatmullRomCurve3(
 );
 export const exhibits = {
   mailbox: { x: -0.88, z: 24.26, base: -0.12, y: 0.915, yaw: 0.62, width: 0.82, height: 1.74, depth: 0.55 },
-  forge: { x: 2.25, z: 6.6, base: 0, y: 1.15, width: 1.36, height: 1.98, depth: 1.1 },
   olivio: { x: 0, z: 7.84, base: 0.164, y: 0.208, width: 3.22, height: 0.09, depth: 9.28 },
   door: { x: 0, z: 2.26, y: 1.49, width: 1.05, height: 2.08, depth: 0.12 }
 };
@@ -27,7 +26,7 @@ export function gardenPose(t, aspect) {
   eye.x += .35 * roadside;
   eye.z += 1.50 * roadside;
   const terrace = T.MathUtils.smoothstep(t, 0.73, 1);
-  // Give the globe and the near edge of the runner space together in portrait.
+  // Keep the near edge of the runner in frame on portrait screens.
   eye.z += (0.78 + 0.37 * narrow) * terrace;
   eye.y = 1.67 + 0.13 * T.MathUtils.smoothstep(t, 0.84, 0.97);
   const towards = route.getPointAt(Math.min(1, t + 0.18));

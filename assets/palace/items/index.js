@@ -29,7 +29,7 @@ export const items = [
   {
     id: 'forge',
     name: 'IE Forge',
-    room: 'Patio',
+    room: 'Showroom',
     description: 'Eight gold routes connect Madrid to IE entrepreneurs around the world.',
     menu: {
       description: 'A home for IE’s entrepreneurs, one city at a time.',

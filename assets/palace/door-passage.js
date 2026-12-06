@@ -3,8 +3,7 @@ import * as T from './vendor/three.module.min.js';
 const smooth = T.MathUtils.smoothstep;
 const mix = T.MathUtils.lerp;
 
-// The three exhibits get a beat each. Pitch the rug up to show the weave
-// and let the two upright objects roll in opposite attitudes along the current.
+// Motion profiles are applied only to exhibits participating in this passage.
 const exhibits = {
   olivio: { start: 0, end: 0.66, lift: 0.85, turn: -4.7, spin: [0.96, -0.95, 0.38], pivotY: 0 },
   mailbox: { start: 0.11, end: 0.77, lift: 1.32, turn: 4.4, spin: [-0.64, 2.1, -1.0], pivotY: 0.92 },
