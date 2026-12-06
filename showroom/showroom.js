@@ -63,7 +63,7 @@ let views = standardViews, framing = standardViews[0], maxZoom = 2.8;
 let item, model, targetY = 1, yaw, pitch, zoom = 1, view = 0;
 let spinning = false, previousTime = null, frame = 0;
 let opening = 0, travel = null;
-let thumbnails = [];
+let thumbnails = [], explicitPlayback = false;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 calm.addEventListener('change', schedule);
 const inspection = renderer && itemInspection(canvas, camera, schedule);
@@ -87,8 +87,6 @@ const buttons = views.map(({ label }, i) => {
 });
 
 function aim(angle, elevation, aspect, scale, preset = framing) {
-  // In the orthographic showroom, zoom represents the distance along the approach.
-  model.setViewingDistance?.(11.2 / scale);
   const x = preset.focusX ?? 0, z = preset.focusZ ?? 0;
   const fit = preset.fitWidth ? preset.zoom : 0;
   // The normalized model fits inside a unit sphere. Leave room for its
@@ -118,7 +116,8 @@ function draw(time) {
   }
   aim(yaw, pitch, stage.clientWidth / stage.clientHeight, zoom);
   camera.updateMatrixWorld();
-  const animating = model.advance?.(time, !calm.matches);
+  const animating = model.advance?.(time, !calm.matches || explicitPlayback, camera.position);
+  if (!animating) explicitPlayback = false;
   renderer.render(scene, inspection.frame(time));
   const flashing = hover.draw(time);
   if (spinning || animating || flashing || inspection.moving || travel) schedule();
@@ -145,6 +144,17 @@ function toggleDoor() {
   schedule();
 }
 doorPlay.onclick = toggleDoor;
+$('.oli-play').onclick = () => {
+  inspection.reset();
+  setView(0);
+  pitch = .29;
+  zoom = 2.45;
+  view = null;
+  explicitPlayback = true;
+  model.playEntrance();
+  sync();
+  schedule();
+};
 doorPosition.oninput = () => {
   travel = null;
   view = null;
@@ -246,6 +256,7 @@ function selectItem(next) {
     model.traverse(node => { if (node.isMesh) node.geometry.dispose(); });
   }
   item = next;
+  explicitPlayback = false;
   travel = null;
   opening = compare?.opening ?? 0;
   const doorStudy = doors.includes(next);
@@ -275,7 +286,8 @@ function selectItem(next) {
     list.append(row);
   }
   model = buildItem(item, material);
-  const bounds = new T.Box3().setFromObject(model);
+  // Frame the cloth itself even when Oli is running in from offstage.
+  const bounds = new T.Box3().setFromObject(model.getObjectByName('Woven runner') || model);
   const center = bounds.getCenter(new T.Vector3()), size = bounds.getSize(new T.Vector3());
   const scale = 2 / (size.length() || 1);
   model.position.sub(new T.Vector3(center.x, bounds.min.y, center.z));
@@ -314,6 +326,7 @@ function displayMode() {
   turn.hidden = !interactive;
   $('.reset').hidden = !interactive;
   $('.tools').hidden = !interactive;
+  $('.oli-play').hidden = !interactive || !model.playEntrance;
   $('.door-motion').hidden = !interactive || !model.setOpening;
   if (interactive && model.setOpening) help.textContent = 'Open the door or scrub its opening. Drag to rotate.';
   sync();

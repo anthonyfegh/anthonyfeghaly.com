@@ -144,6 +144,7 @@ function snapshot(ctx, w, h) {
     const width = frame.videoWidth || frame.naturalWidth, height = frame.videoHeight || frame.naturalHeight;
     const scale = Math.max(w / width, h / height);
     ctx.drawImage(frame, (w-width*scale)/2, (h-height*scale)/2, width*scale, height*scale);
+    if (frame === walk.film) walk.overlay(ctx, (w-width*scale)/2, (h-height*scale)/2, width*scale, height*scale);
   } else return false;
   return true;
 }
@@ -182,7 +183,9 @@ function showView(key, instant = false, position = 0) {
     const frame = document.createElement('canvas');
     frame.width = walk.film.videoWidth;
     frame.height = walk.film.videoHeight;
-    frame.getContext('2d').drawImage(walk.film,0,0);
+    const ctx = frame.getContext('2d');
+    ctx.drawImage(walk.film,0,0);
+    walk.overlay(ctx, 0, 0, frame.width, frame.height);
     poster = frame.toDataURL('image/jpeg');
   }
   walk.hide();

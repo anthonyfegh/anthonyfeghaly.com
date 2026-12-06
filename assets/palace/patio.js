@@ -64,7 +64,7 @@ export function buildPatio(setting, material) {
   rug.position.set(exhibits.olivio.x, exhibits.olivio.base, exhibits.olivio.z);
   setting.add(mailbox, forge, rug, ...flagstones);
   const postLight = gardenLight(setting, material, {
-    x: mailbox.position.x + .05, z: mailbox.position.z + .93, y: .096,
+    x: mailbox.position.x + .05, z: mailbox.position.z + .93, y: .029,
     aim: [mailbox.position.x + .10, 1.26, mailbox.position.z + .20], color: '#ffc28b', power: 11
   });
   const atlasLight = gardenLight(setting, material, {

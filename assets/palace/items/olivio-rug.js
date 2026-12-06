@@ -1,9 +1,10 @@
 import * as T from '../vendor/three.module.min.js';
-import { oliveLiftAtDistance } from '../garden-path.js';
+import { makeOliEntrance } from './oli-entrance.js';
+import { lidWidth } from './oli-motion.js';
 import { seeded } from '../geometry.js';
 import logo from './olivio-logo.json' with { type: 'json' };
 
-export const rugSize = { width: 3.04, depth: 1.8, fringe: 0.16 };
+export const rugSize = { width: 8.96, depth: 3.22, fringe: 0.16 };
 export const dyes = {
   pine: '#263e39',
   moss: '#71805b',
@@ -14,7 +15,7 @@ export const dyes = {
   ember: '#ed6940',
   ink: '#223632'
 };
-const cols = 304,
+const cols = 500,
   rows = 180,
   tau = Math.PI * 2;
 
@@ -109,6 +110,11 @@ function loomChart() {
       );
       diamond(sx(83), y - side * 10, 3, 3, dyes.madder);
     }
+    for (const step of [147, 177, 207]) {
+      diamond(sx(step), cy, 10, 12, dyes.moss);
+      diamond(sx(step), cy, 7, 9, dyes.pine);
+      diamond(sx(step), cy, 3, 4, step === 177 ? dyes.madder : dyes.flax);
+    }
     const x = sx(103);
     diamond(x, cy, 20, 24, dyes.flax);
     diamond(x, cy, 17, 21, dyes.madder);
@@ -166,8 +172,7 @@ function loomChart() {
   ink.save();
   ink.translate(cx, cy);
   ink.rotate(Math.PI / 2);
-  const stitchScale = 50 / logo.width;
-  ink.scale(stitchScale, stitchScale);
+  ink.scale(lidWidth * rows / rugSize.depth / logo.width, lidWidth * cols / rugSize.width / logo.width);
   ink.translate(-logo.width / 2, -logo.height / 2);
   for (const layer of logo.layers) {
     ink.fillStyle = layer.fill;
@@ -404,10 +409,11 @@ function curlEdge(mesh) {
   const normals = new Float32Array(normal.count * 3);
   for (let i = 0; i < position.count; i++) {
     const length = Math.max(0, position.getX(i) + .16 - .17 * position.getZ(i));
-    const angle = 1.2 * length;
+    const curvature = 3.65 / width;
+    const angle = curvature * length;
     const sin = Math.sin(angle), cos = Math.cos(angle);
-    curl[i * 3] = sin / 1.2 - length;
-    curl[i * 3 + 1] = (1 - cos) / 1.2;
+    curl[i * 3] = sin / curvature - length;
+    curl[i * 3 + 1] = (1 - cos) / curvature;
     const nx = normal.getX(i), ny = normal.getY(i);
     normals[i * 3] = (cos - 1) * nx - sin * ny;
     normals[i * 3 + 1] = sin * nx + (cos - 1) * ny;
@@ -416,101 +422,6 @@ function curlEdge(mesh) {
   geometry.morphAttributes.position = [new T.BufferAttribute(curl, 3)];
   geometry.morphAttributes.normal = [new T.BufferAttribute(normals, 3)];
   mesh.updateMorphTargets();
-}
-
-// A relief of the same woven chart, traced around the supplied mark. Its UVs
-// register with the stitches on the runner when the last fold settles flat.
-function liftedOlive(chart, lightMap, relief) {
-  const shape = logo.layers[0].path.match(/[-\d.]+,[-\d.]+/g).map((pair) => pair.split(',').map(Number));
-  const vertices = [],
-    uvs = [],
-    indices = [],
-    rings = 23,
-    count = shape.length;
-  for (let j = 0; j <= rings; j++) {
-    const radius = j === 0 ? 1 : (rings - j) / (rings - 1);
-    for (const [px, py] of shape) {
-      const x = (px / logo.width - 0.5) * 0.5 * radius;
-      const y = (0.5 - py / logo.height) * ((0.5 * logo.height) / logo.width) * radius;
-      // Rounded olive under the cream yarn, with a shallower hexagonal selvage.
-      const a = (x * 0.86 - y * 0.51) / 0.143,
-        b = (x * 0.51 + y * 0.86) / 0.218;
-      const fruit = Math.max(0, 1 - a * a - b * b);
-      vertices.push(
-        x,
-        y,
-        j === 0 ? -0.018 : 0.009 + 0.026 * (1 - radius * radius) + 0.059 * Math.pow(fruit, 0.72)
-      );
-      uvs.push(0.5 + y / rugSize.width, 0.5 - x / rugSize.depth);
-    }
-    if (!j) continue;
-    for (let i = 0; i < count; i++) {
-      const a = (j - 1) * count + i,
-        b = (j - 1) * count + ((i + 1) % count);
-      indices.push(a, b, a + count, b, b + count, a + count);
-    }
-  }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const face = new T.MeshStandardMaterial({
-    map: chart,
-    emissiveMap: lightMap,
-    emissive: 0xfff0cc,
-    emissiveIntensity: 0.7,
-    roughness: 0.92,
-    bumpMap: relief,
-    bumpScale: 0.0018,
-    side: T.DoubleSide
-  });
-  const olive = new T.Mesh(geo, face);
-  olive.name = 'Woven olive relief';
-
-  const threads = [];
-  for (let i = 0; i < 13; i++) {
-    const t = i / 12,
-      x = (t - 0.5) * 0.49;
-    for (let k = 0; k < 8; k++) {
-      for (const h of [k / 8, (k + 1) / 8]) {
-        threads.push(
-          x * (1 + 1.35 * h) + 0.015 * Math.sin(i + h * 5) * Math.sin(Math.PI * h),
-          h * (0.69 + 0.14 * Math.abs(2 * t - 1)),
-          0.07 * Math.cos(i * 2.7) * (1 - h) + 0.27 * h * h
-        );
-      }
-    }
-  }
-  const yarn = new T.BufferGeometry();
-  yarn.setAttribute('position', new T.Float32BufferAttribute(threads, 3));
-  const fibers = new T.LineSegments(
-    yarn,
-    new T.LineBasicMaterial({ color: '#d2c288', transparent: true, opacity: 0.43, depthWrite: false })
-  );
-  fibers.frustumCulled = false;
-  const raised = new T.Group();
-  raised.add(olive, fibers);
-  olive.userData.inspectionDecoration = true;
-  return {
-    raised,
-    update(amount) {
-      raised.visible = amount > 0.001;
-      olive.position.y = 0.024 + 1.39 * amount;
-      olive.rotation.x = -Math.PI / 2 + 1.34 * amount;
-      olive.scale.set(1 + 2.35 * amount, 1 + 2.35 * amount, amount * 2.8);
-      fibers.position.y = 0.024;
-      fibers.scale.set(1, amount, amount);
-      fibers.material.opacity = 0.43 * amount;
-      face.emissiveIntensity = 0.32 + 0.39 * amount;
-    },
-    dispose() {
-      geo.dispose();
-      face.dispose();
-      yarn.dispose();
-      fibers.material.dispose();
-    }
-  };
 }
 
 export function makeOlivioRug(shared) {
@@ -527,16 +438,11 @@ export function makeOlivioRug(shared) {
     roughness: 0.99,
     metalness: 0
   });
-  const lifted = liftedOlive(chart,logoLight,relief);
-  const uncovered = {value:0};
+  const entrance = makeOliEntrance();
   wool.onBeforeCompile = (shader) => {
-    shader.uniforms.uncovered = uncovered;
-    shader.fragmentShader = 'uniform float uncovered;\n' + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       `#include <map_fragment>
-       float footprint = texture2D(emissiveMap,vEmissiveMapUv).a;
-       diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.018,.038,.032),footprint*uncovered);
        float yarnLight = .29 + 1.15 * texture2D(bumpMap,vBumpMapUv).r;
        diffuseColor.rgb *= yarnLight;`
     ).replace(
@@ -544,7 +450,7 @@ export function makeOlivioRug(shared) {
       `#include <emissivemap_fragment>
        // Pale threads already catch the room light; carry more glow in the coloured wool.
        float pale = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-       totalEmissiveRadiance *= (1. - uncovered) * yarnLight * (1. - .48 * clamp(pale, 0., 1.));`
+       totalEmissiveRadiance *= yarnLight * (1. - .48 * clamp(pale, 0., 1.));`
     );
   };
   const top = new T.PlaneGeometry(1, 1, 80, 48),
@@ -585,6 +491,7 @@ export function makeOlivioRug(shared) {
   // Place the warp along the gate-to-door axis. The item root keeps the
   // patio heading used by the shared overhead inspection camera.
   const runner = new T.Group();
+  runner.name = 'Woven runner';
   runner.rotation.y = Math.PI / 2;
   runner.add(
     cloth,
@@ -593,35 +500,19 @@ export function makeOlivioRug(shared) {
     bindings(shared),
     looseWool(shared, pixels)
   );
-  root.add(runner,lifted.raised);
-  let viewingDistance = 0, inspected = 0;
-  function settle() {
-    const amount = oliveLiftAtDistance(viewingDistance * (1 - inspected));
-    lifted.update(amount);
-    uncovered.value = T.MathUtils.smoothstep(amount,.001,.09);
-  }
-  root.setViewingDistance = distance => {
-    viewingDistance = distance;
-    settle();
-  };
-  root.setInspection = progress => { inspected = progress; settle(); };
-  settle();
+  root.add(runner, entrance.group);
+  root.playEntrance = entrance.play;
+  root.resetEntrance = entrance.reset;
   root.setPassageBend = amount => {
+    entrance.group.visible = amount === 0;
     for (const mesh of runner.children) {
       if (!mesh.morphTargetInfluences) curlEdge(mesh);
       mesh.morphTargetInfluences[0] = amount;
     }
   };
-  let elapsed = 0,
-    last;
-  root.advance = (time, animate) => {
-    if (animate && last !== undefined) elapsed += Math.min(0.1, Math.max(0, time - last) / 1000);
-    last = time;
-    wool.emissiveIntensity = .39 + (animate ? .17 * Math.sin(elapsed * tau / 6.8) : 0);
-    return animate;
-  };
+  root.advance = (time, animate, eye) => entrance.advance(time, animate, eye);
   root.dispose = () => {
-    lifted.dispose();
+    entrance.dispose();
     chart.dispose();
     logoLight.dispose();
     relief.dispose();

@@ -1,3 +1,5 @@
+import { oliFilm } from './oli-film.js';
+
 // A native scroll surface gives the walk the same wheel, keyboard and touch
 // behaviour as a page. Its normalized offset is also the still-mode film time.
 export function roomWalk(root, move, showFrame) {
@@ -22,7 +24,7 @@ export function roomWalk(root, move, showFrame) {
   root.append(track, hint);
   const portrait = matchMedia('(max-aspect-ratio: 6/5)');
   let room, position = 0,
-    film = null,
+    film = null, greeting = null,
     load = null,
     localFilm = null;
   const range = () => track.scrollHeight - track.clientHeight;
@@ -77,6 +79,8 @@ export function roomWalk(root, move, showFrame) {
   );
   function hide() {
     track.hidden = hint.hidden = true;
+    greeting?.remove();
+    greeting = null;
     if (film) {
       releaseSource();
       film.onloadeddata = film.onseeked = film.onloadedmetadata = null;
@@ -97,6 +101,7 @@ export function roomWalk(root, move, showFrame) {
     get film() {
       return film;
     },
+    overlay(ctx, x, y, w, h) { greeting?.capture(ctx, x, y, w, h); },
     hide,
     show(value, still, key) {
       room = key;
@@ -118,12 +123,16 @@ export function roomWalk(root, move, showFrame) {
         film.onloadeddata = film.onseeked = () => {
           if (!film) return;
           film.hidden = false;
-          if (room === 'patio') showFrame(film.currentTime / Math.max(.001, film.duration - 1 / 30));
+          if (room === 'patio') {
+            const progress = film.currentTime / Math.max(.001, film.duration - 1 / 30);
+            showFrame(progress);
+            greeting?.frame(progress, film.videoWidth, film.videoHeight);
+          }
           seek();
         };
         film.hidden = true;
         track.before(film);
-        if (room === 'patio') showFrame(0);
+        if (room === 'patio') { greeting = oliFilm(track); showFrame(0); }
         source();
       }
       seek();

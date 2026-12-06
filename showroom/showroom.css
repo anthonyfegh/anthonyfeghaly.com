@@ -57,8 +57,8 @@ h3{color:#4b594b;margin-bottom:13px}
 .angle:hover .thumb{border-color:var(--accent)}
 .palette{grid-area:palette}
 .door-motion{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px 12px;margin:18px 0 0;padding-top:16px;border-top:1px solid var(--rule)}
-.door-play{grid-column:span 2;justify-self:start;min-width:9em;min-height:44px;padding:8px 18px;background:#304437;color:#fff9e9;border-radius:4px;font-weight:650}
-.door-play:hover{background:#405b47}
+.oli-play,.door-play{grid-column:span 2;justify-self:start;min-width:9em;min-height:44px;padding:8px 18px;background:#304437;color:#fff9e9;border-radius:4px;font-weight:650}
+.oli-play:hover,.door-play:hover{background:#405b47}
 .door-motion input{width:100%;margin:0;min-height:32px;accent-color:#526b55}
 .door-motion label{font-size:.87rem}
 .palette ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}

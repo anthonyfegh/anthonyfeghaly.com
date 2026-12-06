@@ -7,7 +7,7 @@ import { makeHouse } from './model.js';
 import { makeInterior, entranceLight, portalFocus, walkPose } from './interior.js';
 
 import { seeded, staticMesh } from './geometry.js';
-import { gardenPose, aimGardenCamera, distanceToRug, gardenTargets } from './garden-path.js';
+import { gardenPose, aimGardenCamera, gardenGreeting, gardenTargets } from './garden-path.js';
 import { countryside, lightCountry } from './countryside.js';
 import { courtyardDoor, fitHouseDoor } from './courtyard-door.js';
 import { doorPassage, takeFrame } from './door-passage.js';
@@ -346,6 +346,7 @@ export function createWorld(host, targets, arrived) {
     }
     previousInside = inside;
   }
+  const greet = gardenGreeting();
   let mailPose = 0,
     mailFlight = null;
   function setMailOpen(open) {
@@ -393,11 +394,13 @@ export function createWorld(host, targets, arrived) {
     lightAndLayers(time);
     let itemsMoving = false;
     if (!previousInside) {
+      if (view === 'patio' && progress === 1 && !passage && !inspection.active && greet(approachPosition) && !calm.matches) {
+        setting.rug.playEntrance();
+      }
       for (const item of setting.items) {
-        if (item.advance?.(time, !calm.matches)) itemsMoving = true;
+        if (item.advance?.(time, !calm.matches, camera.position)) itemsMoving = true;
       }
     }
-    if (!previousInside) setting.rug.setViewingDistance(distanceToRug(camera.position));
     renderer.render(scene, inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
@@ -473,6 +476,7 @@ export function createWorld(host, targets, arrived) {
   function go(key, instant = false, position = 0) {
     if (key !== 'patio' && key !== 'bedroom') return;
     if (key === 'patio') approachPosition = clamp(position);
+    else { setting.rug.resetEntrance(); greet(0); }
     walked = walkTarget = clamp(position);
     lastStep = null;
     inspection.reset();

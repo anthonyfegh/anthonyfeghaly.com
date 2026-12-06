@@ -80,7 +80,7 @@ function outlinePass(renderer, scene, camera) {
         if (!node.material) return;
         const source = node.material;
         originals.push([node, source]);
-        const belongs = itemOf(node) === selected;
+        const belongs = !node.userData.inspectionDecoration && itemOf(node) === selected;
         const replace = m => maskMaterial(m, belongs);
         node.material = !node.isMesh ? skip : Array.isArray(source) ? source.map(replace) : replace(source);
       });

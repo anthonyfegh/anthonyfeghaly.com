@@ -10,7 +10,7 @@ function screenBounds(item, camera, width, height) {
   const view = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   item.traverseVisible(mesh => {
-    if (!mesh.isMesh || !camera.layers.test(mesh.layers)) return;
+    if (!mesh.isMesh || mesh.userData.inspectionDecoration || !camera.layers.test(mesh.layers)) return;
     const shape = mesh.isInstancedMesh || mesh.isSkinnedMesh ? mesh : mesh.geometry;
     if (!shape.boundingBox) shape.computeBoundingBox();
     const box = shape.boundingBox;

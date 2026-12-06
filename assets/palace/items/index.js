@@ -16,7 +16,7 @@ export const items = [
       ]
     },
     room: 'Garden path',
-    description: 'The red mailbox facing the road on the garden path holds postcards for GitHub and LinkedIn.',
+    description: 'The red mailbox on the verge facing the road holds postcards for GitHub and LinkedIn.',
     build: makeMailbox,
     palette: [
       ['Oxide red', mailboxColors.metal],
@@ -43,7 +43,7 @@ export const items = [
     id: 'olivio',
     name: 'Olivio Labs',
     room: 'Patio',
-    description: 'As you approach, the olive lifts out of the woven runner, then settles back into the wool at your feet.',
+    description: 'Oli runs across the patio, catches your eye and slips through the woven Olivio mark.',
     menu: {
       description: 'Olivio spots changes in gym attendance and helps the team reach out.',
       links: [{ name: 'Olivio Labs', detail: 'oliviolabs.com', href: 'https://oliviolabs.com' }]
@@ -54,8 +54,8 @@ export const items = [
     views: [
       { label: 'Oblique', yaw: 0, pitch: .98, zoom: 1.35, fitWidth: true },
       { label: 'Overhead', yaw: 0, pitch: 1.56, zoom: 1.25 },
-      { label: 'Weave', yaw: 0, pitch: .83, zoom: 8.6 },
-      { label: 'Fringe', yaw: 0, pitch: .60, zoom: 3.8, focusZ: .75 }
+      { label: 'Weave', yaw: 0, pitch: .83, zoom: 5.2 },
+      { label: 'Fringe', yaw: 0, pitch: .60, zoom: 3.8, focusZ: .90 }
     ],
     sheet: './previews/olivio.webp'
   }

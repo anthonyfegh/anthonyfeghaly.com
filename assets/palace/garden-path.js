@@ -13,22 +13,27 @@ const route = new T.CatmullRomCurve3(
   [[4.15, 31.25], ...pathPoints, [0, 10.1]].map(([x, z]) => new T.Vector3(x, 0, z))
 );
 export const exhibits = {
-  mailbox: { x: 0.64, z: 24.05, base: -0.055, y: 0.98, yaw: 0.49, width: 0.82, height: 1.74, depth: 0.55 },
+  mailbox: { x: -0.88, z: 24.26, base: -0.12, y: 0.915, yaw: 0.62, width: 0.82, height: 1.74, depth: 0.55 },
   forge: { x: 2.25, z: 6.6, base: 0, y: 1.15, width: 1.36, height: 1.98, depth: 1.1 },
-  olivio: { x: 0, z: 6.95, base: 0.164, y: 0.208, width: 1.8, height: 0.09, depth: 3.36 },
+  olivio: { x: 0, z: 7.84, base: 0.164, y: 0.208, width: 3.22, height: 0.09, depth: 9.28 },
   door: { x: 0, z: 2.26, y: 1.49, width: 1.05, height: 2.08, depth: 0.12 }
 };
 export const doorApproach = 0.9;
+// Trigger on arrival at the terrace, and rearm only after a real walk back.
+export function gardenGreeting() {
+  let armed = true;
+  return position => {
+    if (position < .56) armed = true;
+    if (armed && position >= .82) { armed = false; return true; }
+    return false;
+  };
+}
 export function gardenPose(t, aspect) {
   const eye = route.getPointAt(t);
-  // Step around the post along the right half of the same gravel path.
-  const pass = T.MathUtils.smoothstep(eye.z, 20.7, 23.6) * (1 - T.MathUtils.smoothstep(eye.z, 24.9, 28.1));
-  eye.x += 0.74 * pass;
-  eye.z -= 0.34 * pass;
   const narrow = 1 - T.MathUtils.smoothstep(aspect, 0.46, 1.5);
   const terrace = T.MathUtils.smoothstep(t, 0.73, 1);
   // Give the globe and the near edge of the runner space together in portrait.
-  eye.z += 1.15 * narrow * terrace;
+  eye.z += (0.78 + 0.37 * narrow) * terrace;
   eye.y = 1.67 + 0.13 * T.MathUtils.smoothstep(t, 0.84, 0.97);
   const towards = route.getPointAt(Math.min(1, t + 0.18));
   const lead = 1 - T.MathUtils.smoothstep(t, 0.68, 0.9);
@@ -50,16 +55,6 @@ export function aimGardenCamera(camera, pose, width, height) {
   camera.lookAt(pose.at);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
-}
-export function oliveLiftAtDistance(distance) {
-  const approach = 1 - T.MathUtils.smoothstep(distance, 8.3, 14);
-  const settle = T.MathUtils.smoothstep(distance, 4.4, 8);
-  return approach * settle;
-}
-
-export function distanceToRug(eye) {
-  const rug = exhibits.olivio;
-  return Math.hypot(eye.x - rug.x, eye.z - rug.z);
 }
 const projected = new T.Vector3();
 // Both the live camera and the saved walk use the same accessible targets.
@@ -89,10 +84,6 @@ export function gardenTargets(buttons, camera, width, height, position, doorAt =
             const across = x * mark.width, depth = z * mark.depth;
             project(mark.x + across * cos + depth * sin, mark.y + y * mark.height, mark.z - across * sin + depth * cos);
           }
-      if (id === 'olivio') {
-        const rise = oliveLiftAtDistance(distanceToRug(camera.position));
-        project(mark.x, mark.y + 2.03 * rise, mark.z);
-      }
     }
     if (right > left && bottom > top) {
       const px = Math.max(0, (44 - (right - left)) / 2),
