@@ -37,15 +37,13 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
 
 ## The landing page (`/catalog/`)
 
-`catalog/index.html` is the patio. Its favorites and social stickers use `assets/catalog/catalog.css` and `catalog.js`. The link after Find me opens the section index. Switching to Immersive there opens the bedroom.
+`catalog/index.html` is the patio. The introduction leads into the social stickers, then Olivio Labs, then the section index. The stickers and featured project use `assets/catalog/catalog.css` and `catalog.js`. Switching to Immersive there opens the bedroom.
 
 - **Site navigation.** The shared masthead pairs the fourteen project letters with Landing, Index and the experience switch.
-  Landing opens `/catalog/` and Index opens `/catalog/contents/`. The switch follows the current room or item in either direction.
+  Landing opens `/catalog/` and Index opens `/catalog/contents/`. The unlabeled red pill opens Immersive and the blue pill opens Catalog. Each follows the current room or item.
   The links work as ordinary anchors on standalone pages. `assets/catalog/masthead.js` and `masthead.css` handle the letters,
   the folding overview and the compact phone layout. Use the same nav markup on new pages.
-- **My favorites:** one line about me, then Olivio Labs and IE Forge as full-bleed panels in their own colours and type,
-  with the same live toys and moving borders as on the wall (on phones, the border goes round the one in the middle of
-  the screen). A tap on the toy or on "Open the project" goes to its page; a drag or a press on a button inside the toy
+- **My favorite** features Olivio Labs with the same live toy and moving border as its project on the wall. A tap on the toy or on "Open the project" goes to its page; a drag or a press on a button inside the toy
   is play, and stays put. To add one, copy an `<article class="pj">` and give it the id of a project on the wall: that
   id picks its border from `assets/edges.js` and its link. Give it its colours in `catalog.css` (`--b` background,
   `--f` text, `--k` and `--kf` for the button). If its toy should move here too, copy `TOY.<id>` from `assets/home.js`

@@ -8,7 +8,9 @@
   const preview = offline ? (page?.offline || location.pathname) : masthead.dataset.preview;
   function destination(link, path) {
     link.dataset.sitePath = path;
-    link.href = preview ? preview + (path === '/' ? '' : '#' + path) : path;
+    if (!preview) link.href = path;
+    else if (path === '/?mode=immersive') link.href = preview + '?mode=immersive';
+    else link.href = preview + (path === '/' ? '' : '#' + path);
   }
   for (const link of actions.querySelectorAll('a')) {
     if (link.id === 'mode-switch') continue;

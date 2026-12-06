@@ -8,11 +8,13 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 a{color:inherit}
 :focus-visible{outline:3px solid currentColor;outline-offset:-5px}
 
-/* my favorites: one line about me, then the two projects side by side */
-.fav{padding-top:clamp(36px,6vw,96px)}
-.me{font-size:clamp(32px,4.5vw,76px);font-weight:800;line-height:1;letter-spacing:-.05em;max-width:15.5em;padding:0 var(--pad);text-wrap:balance}
+/* The introduction leads into the social stickers, then the featured project. */
+.me{font-size:clamp(32px,4.5vw,76px);font-weight:800;line-height:1;letter-spacing:-.05em;max-width:15.5em;padding:clamp(36px,6vw,96px) var(--pad) 0;text-wrap:balance}
 .fav h2{font-size:clamp(17px,1.4vw,22px);font-weight:700;letter-spacing:-.02em;padding:clamp(48px,7vw,110px) var(--pad) 14px}
-.pair{display:grid;grid-template-columns:1fr 1fr}
+@media(min-width:801px){
+  .fav .pj{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:center}
+  .fav .cap{padding:clamp(28px,4vw,82px)}
+}
 
 .pj{position:relative;display:flex;flex-direction:column;background:var(--b);color:var(--f);overflow:hidden}
 .toy{position:relative;height:clamp(380px,56vh,600px);overflow:hidden;container-type:size;cursor:pointer}
@@ -47,18 +49,11 @@ a{color:inherit}
 .hot .ohd{left:calc(22px + var(--bw));right:calc(22px + var(--bw))}.hot .omsg{right:calc(22px + var(--bw))}
 @container (max-aspect-ratio:5/4){.hot .ohd{left:calc(14px + var(--bw));right:calc(14px + var(--bw));top:calc(12px + var(--bw))}.hot .omsg{left:calc(14px + var(--bw));right:calc(14px + var(--bw))}}
 
-/* IE Forge: navy, white Manrope, and the orange of its arcs */
-#forge{--b:#000066;--f:#fff;--k:#FFB000;--kf:#000066}
-#forge .cap{font-family:Manrope,Inter,sans-serif}
-#forge h3,#forge .say,#forge .go{font-weight:800}
-#forge .say{letter-spacing:-.035em}
-#forge .open{border-radius:999px}#forge .open:hover{background:#ffc53d}
-
 /* find me: the socials as stickers you can throw (catalog.js moves them). Each keeps its platform's colours, with a white die-cut edge. */
-.find{padding-top:clamp(48px,7vw,110px)}
+.find{padding-top:clamp(26px,4vw,64px)}
 .find h2{font-size:clamp(17px,1.4vw,22px);font-weight:700;letter-spacing:-.02em;padding:0 var(--pad)}
 .hint{font-size:clamp(14px,1.05vw,16px);opacity:.6;padding:4px var(--pad) 0}
-.pit{--d:clamp(160px,21vw,320px);position:relative;display:flex;align-items:flex-end;justify-content:center;gap:8vw;padding-bottom:calc(var(--d)*.04);height:clamp(340px,56vh,560px);overflow:hidden;border-bottom:3px solid #fff;margin:0 var(--pad)}
+.pit{--d:clamp(160px,21vw,320px);position:relative;display:flex;align-items:flex-end;justify-content:center;gap:8vw;padding-bottom:calc(var(--d)*.04);height:clamp(210px,calc(var(--d)*1.48),425px);overflow:hidden;border-bottom:3px solid #fff;margin:0 var(--pad)}
 .stk{position:relative;flex:none;width:var(--d);height:var(--d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7em;text-align:center;text-decoration:none;color:#fff;font-size:calc(var(--d)*.068);font-weight:700;line-height:1.1;letter-spacing:-.02em;box-shadow:0 0 0 calc(var(--d)*.028) #fff,0 calc(var(--d)*.06) calc(var(--d)*.14) rgba(0,0,0,.55);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
 .js .stk{position:absolute;left:0;top:0;will-change:transform;transform:translate(-999px,0)}
 .stk:active{cursor:grabbing}
@@ -70,10 +65,9 @@ a{color:inherit}
 
 /* phones: the name as it is on the wall's phone layout, the projects one under the other, and the words a little smaller */
 @media(max-width:760px){
-  .pair{grid-template-columns:1fr}
   .toy{height:60vh;height:60svh;min-height:360px}
   .say{font-size:clamp(28px,8.4vw,38px)}
-  .pit{--d:150px;height:380px}
+  .pit{--d:clamp(116px,35vw,160px);height:clamp(180px,55vw,235px)}
 }
 
 .catalog-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }

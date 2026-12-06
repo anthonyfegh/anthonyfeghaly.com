@@ -265,6 +265,7 @@ function frame(t) {
   wallFrame = requestAnimationFrame(frame);
 }
 new MutationObserver(wakeWall).observe(wall, { attributes: true, attributeFilter: ['inert'] });
-new ResizeObserver(() => { size(); wakeWall(); }).observe(wall);
+// Updating the tile unit changes the wall’s height. Apply it after resize delivery.
+new ResizeObserver(() => requestAnimationFrame(() => { size(); wakeWall(); })).observe(wall);
 wakeWall();
 })();

@@ -27,25 +27,31 @@
 }
 .mast-actions .mast-link:hover { background: #22241e; color: white; }
 .mast-actions .mast-link[aria-current="page"] { color: #fff1cd; text-decoration: underline; text-underline-offset: 5px; }
-.mast-actions .mast-mode {
-  gap: 9px; margin-inline-start: 6px; padding-inline: 16px; border: 1px solid #8e907e;
-  color: #fff6de; background: #2e352b;
+/* Use the capsules rendered for the opening table at navigation size. */
+.mode-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; min-height: 44px; padding: 0; border: 0; border-radius: 22px;
+  background: transparent; cursor: pointer; touch-action: manipulation;
 }
-.mast-actions .mast-mode:hover { background: #414735; border-color: #e4ca94; }
+.mast-actions .mast-mode { margin-inline-start: 4px; padding: 0; }
+.mode-pill::before {
+  content: ''; width: 36px; height: 23px;
+  background: url('../palace/pill-red.webp') center / contain no-repeat;
+  transform: rotate(-12deg); filter: brightness(1.16);
+  transition: transform .18s ease-out, filter .18s ease-out;
+}
+.mode-pill[data-mode='catalog']::before { background-image: url('../palace/pill-blue.webp'); }
+.mode-pill:is(:hover, :focus-visible)::before { transform: translateY(-2px) rotate(-17deg); filter: brightness(1.35); }
+@media (prefers-reduced-motion: reduce) {
+  .mode-pill::before, .mode-pill:is(:hover, :focus-visible)::before { transition: none; transform: rotate(-12deg); }
+}
 .mast-actions a:focus-visible { outline: 2px solid #edae58; outline-offset: -3px; }
 dialog > .catalog-masthead { position: fixed; inset: 0 0 auto; }
-.mast-mode i { width: 15px; height: 15px; position: relative; border: 1.6px solid #e4ca94; border-radius: 76% 10%; transform: rotate(45deg); }
-.mast-mode i::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #e4ca94; }
 @media (max-width: 540px) {
   .catalog-masthead { --stamp-width: 168px; }
   .mast-actions { padding-right: max(6px, env(safe-area-inset-right)); }
   .mast-actions a { padding-inline: 9px; }
-  .mast-actions .mast-mode { margin-left: 2px; padding-inline: 12px; }
-}
-@media (max-width: 429px) {
-  :root { --mast-row: 90px; }
-  .mast-actions { display: grid; grid-template-columns: auto auto; justify-items: stretch; gap: 0; }
-  .mast-actions .mast-mode { grid-column: span 2; margin: 0; }
+  .mast-actions .mast-mode { margin-inline-start: 2px; width: 46px; }
 }
 .catalog-letters {
   position: absolute; bottom: 0; left: env(safe-area-inset-left, 0px); width: min(var(--stamp-width), var(--stamp-space, 50%));

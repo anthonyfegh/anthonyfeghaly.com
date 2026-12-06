@@ -42,7 +42,7 @@
   <span class="mast-actions">
     <a class="mast-link" href="/catalog/">Landing</a>
     <a class="mast-link" href="/catalog/contents/">Index</a>
-    <a class="mast-mode" id="mode-switch" href="/"><i aria-hidden="true"></i><span>Immersive</span></a>
+    <a class="mast-mode mode-pill" id="mode-switch" data-mode="immersive" href="/?mode=immersive" aria-label="Switch to Immersive"></a>
   </span>
   <span class="catalog-letters">Anthony Feghaly</span>
 </nav>
@@ -69,9 +69,9 @@
         <a data-social="GitHub" href="https://github.com/anthonyfegh"><i class="stamp" aria-hidden="true">GH</i><strong>GitHub</strong><small>@anthonyfegh</small></a>
         <a data-social="LinkedIn" href="https://www.linkedin.com/in/anthony-el-feghaly-897638295"><i class="stamp" aria-hidden="true">in</i><strong>LinkedIn</strong><small>Anthony El Feghaly</small></a>
       </div>
-      <button class="mail-catalog" type="button">View in Catalog</button>
+      <button class="mail-catalog mode-pill" type="button" data-mode="catalog" aria-label="View mailbox in Catalog"></button>
     </dialog>
-    <noscript><a class="mode-switch" href="#catalog">Catalog</a></noscript>
+    <noscript><a class="mode-switch mode-pill" href="#catalog" data-mode="catalog" aria-label="Open Catalog"></a></noscript>
     <dialog class="leave-palace" aria-labelledby="leave-title">
       <h2 id="leave-title"></h2>
       <form method="dialog"><button autofocus>Stay here</button><a class="visit-profile">Visit profile ↗</a></form>

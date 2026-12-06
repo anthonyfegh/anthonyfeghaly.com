@@ -19,6 +19,7 @@ export function supported(path) {
     Boolean(projectId(path) && document.getElementById(projectId(path))?.matches('#wall article'));
 }
 export function catalogAlias(path) {
+  if (path === patio + '#forge') return '/play/forge/';
   if (path?.split('#')[0] === '/catalog/bedroom/') return directory;
   if (/^\/catalog\/#(?:pages|projects|people|resume|skills|music)$/.test(path)) return directory;
   return path;
@@ -64,7 +65,7 @@ function capturePrints(frame) {
 
 // A separate document keeps each catalog page's styles, artwork and controls intact.
 export function catalogReader(host, navigate, select, immersive) {
-  let frame, route, lastFavorite;
+  let frame, route;
   function show(path, y, waitForLoad = false) {
     host.hidden = false;
     if (route === path && frame?.contentDocument?.readyState === 'complete') {
@@ -99,14 +100,6 @@ export function catalogReader(host, navigate, select, immersive) {
       const doc = next.contentDocument;
       document.title = doc.title;
       if (movedFromReader && page === directory) doc.querySelector('h1')?.focus({ preventScroll: true });
-      if (page === patio) {
-        const remember = event => {
-          const favorite = event.target.closest?.('.pj');
-          if (favorite) lastFavorite = favorite;
-        };
-        doc.addEventListener('pointerover', remember);
-        doc.addEventListener('focusin', remember);
-      }
       await doc.fonts.ready;
       if (frame !== next) return;
       if (y != null) next.contentWindow.scrollTo(0, y);
@@ -119,7 +112,6 @@ export function catalogReader(host, navigate, select, immersive) {
     const offline = document.getElementById('offline-' + key);
     if (offline) next.srcdoc = offline.content.textContent;
     else next.src = path;
-    lastFavorite = null;
     frame = next;
     host.replaceChildren(next);
     return loaded;
@@ -129,25 +121,17 @@ export function catalogReader(host, navigate, select, immersive) {
     if (!win || !doc) return { path: route, y: 0 };
     let path = route;
     if (path?.split('#')[0] === patio) {
-      // Room sections have full-width content. Favorites sit side by side, so
-      // an explicit focus or anchor distinguishes the two at desktop widths.
       const probe = win.innerHeight * .42;
-      const visible = el => { const r = el?.getBoundingClientRect(); return r && r.top <= probe && r.bottom > 0; };
+      const atProbe = el => {
+        const bounds = el?.getBoundingClientRect();
+        return bounds && bounds.top <= probe && bounds.bottom > probe;
+      };
       const invite = doc.querySelector('.index-invite');
       const atEnd = win.scrollY + win.innerHeight >= doc.documentElement.scrollHeight - 2;
-      const socials = doc.querySelector('.find');
-      const onSocials = visible(socials);
-      // On short pages the social anchor can land at the scroll limit with the
-      // index invitation also in view. Keep the explicit mailbox destination.
-      if (route === counterparts.mailbox && onSocials && socials.getBoundingClientRect().bottom > probe &&
-          !invite?.contains(doc.activeElement)) path = counterparts.mailbox;
-      else if (visible(invite) || atEnd || invite?.contains(doc.activeElement)) path = patio;
-      else if (onSocials) path = counterparts.mailbox;
-      else {
-        const inView = [...doc.querySelectorAll('.pj')].filter(visible);
-        const choice = lastFavorite || doc.getElementById(route.split('#')[1]);
-        const favorite = inView.includes(choice) ? choice : inView.length === 1 ? inView[0] : null;
-        path = favorite ? patio + '#' + favorite.id : patio;
+      path = patio;
+      if (win.scrollY > 0 && !atEnd && !invite?.contains(doc.activeElement)) {
+        if (atProbe(doc.querySelector('.find'))) path = counterparts.mailbox;
+        else if (atProbe(doc.querySelector('.fav'))) path = patio + '#olivio';
       }
     }
     return { path, y: win.scrollY };

@@ -107,28 +107,8 @@
     system-ui;
 }
 .mode-switch {
-  position: fixed;
-  top: max(12px, env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right));
-  z-index: 12;
-  display: inline-flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 17px;
-  border: 1px solid #e6d9bb80;
-  border-radius: 24px;
-  background: #2e352bec;
-  color: #fff6de;
-  box-shadow: 0 2px 6px #28241926;
-  font: 600 14px/1 Manrope, system-ui, sans-serif;
-  text-decoration: none;
-  touch-action: manipulation;
+  position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 12;
 }
-.mode-switch[hidden], body.lock .mode-switch { display: none; }
-.mode-switch:hover { background: #414735; }
-.mode-switch:focus-visible { outline: 3px solid #d99346; outline-offset: 3px; }
 html:is([data-experience='catalog'], [data-blink]) .strip {
   min-height: 68px;
 }
@@ -469,19 +449,11 @@ html:not([data-experience], .direct):not(:has(:target)) :is(#catalog, #wall) { d
 html[data-catalog-reader] :is(#catalog, #wall),
 html[data-experience='palace']:not([data-blink]) #catalog-reader { display: none; }
 html[data-catalog-reader] body { overflow: hidden; }
-.mail-catalog {
-  border: 1px solid currentColor; border-radius: 2em; padding: 8px 12px;
-  color: inherit; background: transparent; font: 600 14px/1.2 system-ui; cursor: pointer;
-}
 html:not([data-experience]) .catalog-masthead,
 html[data-experience='palace']:not(:has(#palace[data-phase='ready'])) .catalog-masthead,
 html[data-catalog-reader] body > .catalog-masthead { display: none; }
 html[data-experience='palace']:not([data-blink]) body > .catalog-masthead {
   position: fixed; inset: 0 0 auto; z-index: 8;
-}
-html[data-experience='palace'] #mode-switch i { transform: none; border-radius: 2px; }
-html[data-experience='palace'] #mode-switch i::before {
-  inset: 0 auto 0 3px; border-left: 1px solid #e4ca94; background: none; border-radius: 0;
 }
 .tile.open .do { top: var(--mast-height); }
 .tile.open { scroll-padding-top: calc(var(--mast-height) + var(--bar) + 12px); }

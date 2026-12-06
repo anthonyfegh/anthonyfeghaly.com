@@ -9,7 +9,6 @@ const root = document.querySelector('#palace'),
   stage = root.querySelector('.palace-stage');
 const namePlate = root.querySelector('#name');
 const modeSwitch = document.querySelector('#mode-switch');
-const modeLabel = modeSwitch.querySelector('span');
 const sequence = root.querySelector('.sequence');
 const leave = root.querySelector('.leave-palace'),
   profile = leave.querySelector('.visit-profile');
@@ -269,8 +268,9 @@ function syncLocation(fromPill = false) {
     if (wantsCatalog) {
       walk.hide();
       stopPassageFilm();
-      modeLabel.textContent = 'Immersive';
-      modeSwitch.href = address(null);
+      modeSwitch.dataset.mode = 'immersive';
+      modeSwitch.setAttribute('aria-label', 'Switch to Immersive');
+      modeSwitch.href = address(null) + '?mode=immersive';
       pendingItem = null;
       closeDialogs();
       finish();
@@ -370,7 +370,8 @@ function finish(enableWalk = true) {
   roomMarks.hidden = active !== 'patio';
   modeSwitch.hidden = false;
   if (!isCatalog()) {
-    modeLabel.textContent = 'Catalog';
+    modeSwitch.dataset.mode = 'catalog';
+    modeSwitch.setAttribute('aria-label', 'Switch to Catalog');
     modeSwitch.href = address(catalogFor(active, history.state?.palaceItem));
   }
   sequence.hidden = true;
@@ -465,6 +466,8 @@ async function startEntrance() {
     document.documentElement.dataset.experience = 'palace';
     document.documentElement.classList.remove('direct');
     window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
+  } else if (!currentPath() && new URLSearchParams(location.search).get('mode') === 'immersive') {
+    history.replaceState({ palaceRoom: 'patio' }, '', address(null));
   } else if (!currentPath() && !history.state?.palaceRoom && choice === 'catalog') {
     history.replaceState({ walkRoom: 'patio' }, '', address(catalogFor('patio')));
     document.documentElement.dataset.experience = 'catalog';
