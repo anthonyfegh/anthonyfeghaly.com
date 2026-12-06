@@ -3,7 +3,8 @@ import { itemHover } from './item-hover.js';
 import { itemInspection } from './item-inspect.js';
 import { items } from './items/index.js';
 import { beginAssembly } from './assembly.js';
-import { makeHouse, makeBedroom, bedroom, bedroomLamp } from './model.js';
+import { makeHouse } from './model.js';
+import { makeInterior, entranceLight, portalFocus, walkPose } from './interior.js';
 
 import { seeded, staticMesh } from './geometry.js';
 import { court, patioTargets } from './patio.js';
@@ -21,8 +22,7 @@ const mix = T.MathUtils.lerp;
 // travels along the lane.
 const stops = {
   lane: { eye: [10.8, 1.79, 30.5], at: [0, 2.12, 1.25], fov: 46, halfWidth: 9 },
-  patio: { eye: [0, 1.84, court.front + 3.8], at: [0, 1.84, 2.26], fov: 47, halfWidth: 5.2 },
-  bedroom: { eye: [0, 2.31, -0.75], at: [0, 3.4, -15.4], fov: 63, halfWidth: 6.9 }
+  patio: { eye: [0, 1.84, court.front + 3.8], at: [0, 1.84, 2.26], fov: 47, halfWidth: 5.2 }
 };
 
 // Mineral flecks and overlapping coats of limewash. The material uses a second
@@ -168,17 +168,36 @@ function roomMaterial(base, elapsed) {
         '#include <color_fragment>',
         `#include <color_fragment>
       vec3 p=roomPosition;
-      float edge=min(${(bedroom.width / 2).toFixed(2)}-abs(p.x),p.z-(${(bedroom.front - bedroom.depth).toFixed(2)}));
-      float contact=smoothstep(-.05,1.1,edge+max(0.,p.y-.65)*1.12);
-      diffuseColor.rgb*=mix(.78,1.,contact);
+      float side=p.z>-5.15 ? min(p.x+3.9,4.79-p.x) :
+        p.z>-18.65 ? 2.12-abs(p.x-2.55) : min(p.x+1.04,6.14-p.x);
+      float edge=min(side,p.z+24.85);
+      float contact=smoothstep(-.05,.72,edge+max(0.,p.y-.65)*1.25);
+      diffuseColor.rgb*=mix(.67,1.,contact);
       float wash=sin(2.4*p.x+.8*sin(p.y*4.2)+p.z*.5)*sin(p.y*3.1+p.z*1.1);
-      diffuseColor.rgb*=1.+wash*.023;
-      if(p.y<.69){
-        float reach=clamp(1.-abs(p.x-5.0)/7.,0.,1.);
-        float u=mod(p.z-.47*p.x+20.+.65*sin(nightTime*.012),5.8)-2.9;
-        float shaft=(1.-smoothstep(.59,1.13,abs(u)))*reach;
-        float bar=.52+.48*smoothstep(.015,.13,abs(abs(u)-.28));
-        diffuseColor.rgb+=vec3(.12,.23,.46)*shaft*bar;
+      float grain=fract(sin(dot(floor(p*95.),vec3(19.73,68.21,31.29)))*4313.57)-.5;
+      diffuseColor.rgb*=1.+wash*.042+grain*.035;
+      if(p.y<.69 && p.z < -6.){
+        float band=abs(mod(p.z+.42*p.x+.22*sin(nightTime*.012),4.37)-2.185);
+        float shaft=1.-smoothstep(.25,.78,band);
+        diffuseColor.rgb+=vec3(.039,.066,.11)*shaft*smoothstep(.15,3.8,p.x);
+      }
+    `
+      );
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      if(roomPosition.z < -25.08 || (roomPosition.x > 5.045 && roomPosition.z < -5.3 && roomPosition.z > -18.5)) {
+        vec2 w=roomPosition.z < -25.08 ? roomPosition.xy : vec2(roomPosition.z,roomPosition.y);
+        float hill=2.13+.16*sin(w.x*2.7)+.21*cos(w.x*1.62);
+        float sky=smoothstep(hill,hill+.012,w.y);
+        float moon=1.-smoothstep(.113,.122,length(w-vec2(2.59,3.47)));
+        diffuseColor.rgb*=.09;
+        float ridge=smoothstep(hill-.21,hill-.19,w.y+.10*sin(3.1*w.x+.8));
+        vec3 valley=mix(vec3(.012,.022,.028),vec3(.033,.050,.065),ridge);
+        vec2 cell=w*16.;
+        float seed=fract(sin(dot(floor(cell),vec2(57.21,17.87)))*1513.23);
+        float star=step(.987,seed)*(1.-smoothstep(.025,.135,length(fract(cell)-.5)));
+        totalEmissiveRadiance+=mix(valley,mix(vec3(.074,.112,.156),vec3(.025,.048,.095),smoothstep(2.,4.,w.y))+star*.24,sky)
+          +vec3(.70,.77,.71)*moon;
       }
     `
       );
@@ -186,7 +205,7 @@ function roomMaterial(base, elapsed) {
   return material;
 }
 
-export function createWorld(host, targets) {
+export function createWorld(host, targets, arrived) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.localClippingEnabled = true;
@@ -208,7 +227,8 @@ export function createWorld(host, targets) {
   const rim = new T.DirectionalLight('#a5c4dc', 0.72);
   rim.position.set(6, 7, -7);
   const lamp = new T.PointLight('#ffcb88', 14, 9, 2);
-  lamp.position.set(...bedroomLamp);
+  lamp.position.set(...entranceLight);
+  lamp.intensity = 15;
   scene.add(sky, keyLight, rim, lamp);
   const fittings = new T.Group();
   const packets = surfacePackets(fittings);
@@ -216,7 +236,14 @@ export function createWorld(host, targets) {
     interior = new T.Group(),
     setting = countryside();
   const haze = new T.Fog('#323748', 29, 151);
-  interior.add(staticMesh(makeBedroom(), roomMaterial(packets[3].material, setting.sky.uniforms.elapsed)));
+  const hallLights = new T.Group();
+  for (const [x,y,z,colour,power] of [[3.30,2.8,-7.15,'#ecd2b2',5],[3.58,2.68,-10.82,'#a4c4e7',4],[2.35,2.45,-14.9,'#edc69c',6],[2.4,3.0,-22.2,'#b3ccdf',9]]) {
+    const light = new T.PointLight(colour,power,10,2);
+    light.position.set(x,y,z);
+    hallLights.add(light);
+  }
+  scene.add(hallLights);
+  interior.add(staticMesh(makeInterior(), roomMaterial(packets[3].material, setting.sky.uniforms.elapsed)));
   fittings.visible = false;
   exterior.add(...packets, fittings);
   scene.add(exterior, interior, setting.group);
@@ -262,10 +289,12 @@ export function createWorld(host, targets) {
   const hover = itemHover({
     surface: root, renderer, scene, camera, redraw: requestDraw,
     activate: inspection.open,
-    enabled: () => visible && !passage && !inspection.active && root.dataset.phase === 'ready' &&
+    enabled: () => visible && view === 'patio' && !passage && !inspection.active && root.dataset.phase === 'ready' &&
       !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
   });
+  let walked = 0, walkTarget = 0, lastStep = null;
   function stop(key) {
+    if (key === 'bedroom') return walkPose(walked, width / height);
     const data = stops[key],
       eye = vector(data.eye),
       at = vector(data.at);
@@ -319,6 +348,7 @@ export function createWorld(host, targets) {
     setting.group.visible = !inside;
     scene.fog = haze;
     lamp.visible = interior.visible;
+    hallLights.visible = inside;
     const seconds = calm.matches ? 0 : nightTime(time);
     lightCountry(setting, scene, sky, keyLight, rim, seconds);
     const assembled = T.MathUtils.smoothstep(progress, .8, 1);
@@ -370,6 +400,7 @@ export function createWorld(host, targets) {
         }
         finishPassage();
         pose = stop('bedroom');
+        arrived();
       }
     }
     if (mailFlight) {
@@ -377,6 +408,13 @@ export function createWorld(host, targets) {
       mailPose = mix(mailFlight.from, mailFlight.to, ease(t));
       setting.letter.parent.setInspection(mailPose);
       if (t === 1) mailFlight = null;
+    }
+    if (view === 'bedroom' && !passage && walked !== walkTarget) {
+      const dt = lastStep === null ? 16 : clamp(time - lastStep, 0, 100);
+      walked = mix(walked, walkTarget, 1 - Math.exp(-dt / 58));
+      if (calm.matches || Math.abs(walkTarget - walked) < .00004) walked = walkTarget;
+      lastStep = walked === walkTarget ? null : time;
+      pose = stop('bedroom');
     }
     aim();
     lightAndLayers(time);
@@ -389,7 +427,7 @@ export function createWorld(host, targets) {
     renderer.render(scene, inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
-    if (passage || mailFlight || flashing || inspection.moving) requestDraw();
+    if (passage || mailFlight || flashing || inspection.moving || walked !== walkTarget) requestDraw();
     else if (progress === 1 && !calm.matches) tick = setTimeout(requestDraw, previousInside ? 360 : itemsMoving ? 24 : 65);
   }
   function requestDraw() {
@@ -441,12 +479,12 @@ export function createWorld(host, targets) {
     aim();
     lightAndLayers(time);
     renderer.render(scene, camera);
-    const room = takeFrame(renderer), lampUV = screenPoint(lamp.position);
+    const room = takeFrame(renderer), focusUV = screenPoint(vector(portalFocus));
     pose = stop('patio');
     setDoor(1);
     aim();
     passage.effect = doorPassage({
-      renderer, scene, camera, opening, room, lamp: lampUV, interior,
+      renderer, scene, camera, opening, room, focusUV, interior,
       items: setting.items, flagstones: setting.flagstones, fittings, porch: packets[11]
     });
   }
@@ -454,8 +492,15 @@ export function createWorld(host, targets) {
     passage?.effect?.dispose();
     passage = null;
   }
-  function go(key, instant = false) {
-    if (!(key in stops)) return;
+  function setWalk(value) {
+    if (view !== 'bedroom' || passage) return;
+    walkTarget = clamp(value);
+    requestDraw();
+  }
+  function go(key, instant = false, position = 0) {
+    if (!(key in stops) && key !== 'bedroom') return;
+    walked = walkTarget = clamp(position);
+    lastStep = null;
     inspection.reset();
     hover.reset();
     const entering = key === 'bedroom' && view === 'patio' && progress === 1;
@@ -549,5 +594,5 @@ export function createWorld(host, targets) {
     scene.updateMatrixWorld(true);
     inspection.open(item, targets.find(button => button.dataset.object === id));
   }
-  return { inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
+  return { setWalk, get canWalk() { return view === 'bedroom' && !passage; }, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
 }

@@ -1,5 +1,6 @@
 import { address, catalogAlias, catalogFor, catalogReader, currentPath, isCatalogPage, palaceFor, projectId, supported } from './catalog-location.js';
 import { cancelTransition, changeExperience } from './mode-transition.js';
+import { roomWalk } from './room-walk.js';
 import { letterArtwork } from './letter-art.js';
 
 const root = document.querySelector('#palace'),
@@ -84,7 +85,7 @@ const roomMarks = root.querySelector('.room-marks');
 const mailbag = root.querySelector('.mailbag');
 const targets = [...roomMarks.querySelectorAll('[data-object]')];
 const mailbox = targets.find((button) => button.dataset.object === 'mailbox');
-const rooms = { patio: { title: 'Patio' }, bedroom: { title: 'Bedroom' } };
+const rooms = { patio: { title: 'Patio' }, bedroom: { title: 'Entrance hall' } };
 const isCatalog = () => document.documentElement.dataset.experience === 'catalog';
 const readerHost = document.getElementById('catalog-reader');
 const reader = catalogReader(readerHost, path => {
@@ -107,7 +108,21 @@ function restoreItem() {
   } else return;
   pendingItem = null;
 }
-let stillFrame, passageFilm;
+let stillFrame, passageFilm, arrivalPosition = 0;
+const walk = roomWalk(root, value => world?.setWalk(value));
+function refreshWalk() {
+  const still = root.classList.contains('still');
+  if (active === 'bedroom' && !isCatalog() && !passageFilm && (world?.canWalk || still)) {
+    walk.show(arrivalPosition, still);
+  }
+}
+function rememberWalk() {
+  if (active === 'bedroom' && !isCatalog() && !currentPath() && walk.active) {
+    history.replaceState({ ...history.state, palaceWalk: walk.position }, '');
+  }
+}
+root.querySelector('.walk-track').addEventListener('scrollend', rememberWalk);
+window.addEventListener('pagehide', rememberWalk);
 function prepareStill() {
   if (!root.classList.contains('still') || isCatalog()) return;
   const src = getComputedStyle(stage).backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
@@ -119,7 +134,7 @@ function prepareStill() {
 function snapshot(ctx, w, h) {
   if (world) world.capture(ctx, w, h);
   else if (stillFrame?.naturalWidth) {
-    const frame = passageFilm?.readyState >= 2 ? passageFilm : stillFrame;
+    const frame = passageFilm?.readyState >= 2 ? passageFilm : walk.film?.readyState >= 2 ? walk.film : stillFrame;
     const width = frame.videoWidth || frame.naturalWidth, height = frame.videoHeight || frame.naturalHeight;
     const scale = Math.max(w / width, h / height);
     ctx.drawImage(frame, (w-width*scale)/2, (h-height*scale)/2, width*scale, height*scale);
@@ -143,7 +158,7 @@ function playStillPassage() {
   film.poster = stillFrame?.src || '';
   film.src = matchMedia('(max-aspect-ratio: 6/5)').matches
     ? '/assets/palace/passage-portrait.mp4' : '/assets/palace/passage.mp4';
-  const done = () => { if (passageFilm === film) stopPassageFilm(); };
+  const done = () => { if (passageFilm === film) { stopPassageFilm(); refreshWalk(); } };
   film.onended = film.onerror = done;
   root.append(film);
   passageFilm = film;
@@ -154,7 +169,9 @@ function closeDialogs() {
   if (leave.open) leave.close();
   if (mailbag.open) mailbag.close();
 }
-function showView(key, instant = false) {
+function showView(key, instant = false, position = 0) {
+  walk.hide();
+  arrivalPosition = Number.isFinite(position) ? position : 0;
   closeDialogs();
   stopPassageFilm();
   if (!instant && !motion.matches && root.classList.contains('still') && active === 'patio' && key === 'bedroom') {
@@ -164,14 +181,15 @@ function showView(key, instant = false) {
   root.dataset.view = key;
   root.setAttribute('aria-label', rooms[key].title);
   finish();
-  world?.go(key, instant);
+  world?.go(key, instant, arrivalPosition);
   prepareStill();
+  refreshWalk();
 }
 roomMarks.querySelector('[data-object=door]').onclick = () => {
   if (active !== 'patio' || isCatalog()) return;
   history.pushState({ palaceRoom: 'bedroom', fromPatio: true }, '');
   showView('bedroom');
-  root.focus({ preventScroll: true });
+  if (!walk.active) root.focus({ preventScroll: true });
 };
 // The flat patio and touch controls lead to the corresponding catalog project.
 for (const id of ['forge', 'olivio']) {
@@ -213,9 +231,11 @@ function goCatalog(path, fromPage = false, y) {
     }
     history.replaceState({ ...history.state, catalogY: current.y }, '', address(current.path));
   } else if (!isCatalog()) {
-    history.replaceState({ ...history.state, palaceRoom: active, palaceItem: inspectedItem() }, '');
+    history.replaceState({ ...history.state, palaceRoom: active, palaceItem: inspectedItem(),
+      palaceWalk: active === 'bedroom' && walk.active ? walk.position : 0 }, '');
   }
-  history.pushState({ catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
+  const palaceWalk = history.state?.palaceWalk;
+  history.pushState({ palaceWalk, catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
   syncLocation();
 }
 function syncLocation() {
@@ -228,6 +248,7 @@ function syncLocation() {
   function apply() {
     document.documentElement.dataset.experience = wantsCatalog ? 'catalog' : 'palace';
     if (wantsCatalog) {
+      walk.hide();
       stopPassageFilm();
       modeLabel.textContent = 'Immersive';
       modeSwitch.href = address(null);
@@ -251,7 +272,7 @@ function syncLocation() {
     } else {
       const room = Object.hasOwn(rooms, state.palaceRoom) ? state.palaceRoom : 'patio';
       document.title = 'Anthony Feghaly';
-      showView(room, true);
+      showView(room, true, state.palaceWalk);
       window.scrollTo(0, 0);
       world?.resize();
       world?.setVisible(!document.hidden);
@@ -266,7 +287,10 @@ function syncLocation() {
     reader.unload();
     document.documentElement.removeAttribute('data-catalog-reader');
     window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
-    if (changed && !document.querySelector('dialog[open]')) modeSwitch.focus({ preventScroll: true });
+    if (changed && !document.querySelector('dialog[open]')) {
+      if (walk.active) walk.focus();
+      else modeSwitch.focus({ preventScroll: true });
+    }
     world?.setVisible(!document.hidden);
     restoreItem();
   }
@@ -279,7 +303,7 @@ function toggleMode(explicitItem) {
     const catalog = rememberCatalog();
     const { room, item } = palaceFor(catalog.path);
     history.replaceState({ ...history.state, catalogY: catalog.y }, '', address(catalog.path));
-    history.pushState({ palaceRoom: room, palaceItem: item, catalog }, '', address(null));
+    history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: history.state?.palaceWalk, catalog }, '', address(null));
     syncLocation();
   } else {
     const item = explicitItem || inspectedItem();
@@ -398,6 +422,7 @@ sequence.onclick = () => {
   modeSwitch.focus({ preventScroll: true });
 };
 function still() {
+  if (world?.canWalk) arrivalPosition = walk.position;
   world?.resetInspection();
   world?.setVisible(false);
   world = null;
@@ -409,13 +434,14 @@ function still() {
     link.removeAttribute('style');
   }
   finish();
+  refreshWalk();
 }
 async function load() {
   if (loading || world || root.classList.contains('still')) return;
   loading = true;
   try {
     const { createWorld } = await import('./world.js');
-    world = createWorld(stage, targets);
+    world = createWorld(stage, targets, refreshWalk);
     stage.querySelector('canvas').addEventListener(
       'webglcontextlost',
       (e) => {
@@ -426,7 +452,8 @@ async function load() {
     );
     world.setVisible(seen);
     if (skipped || motion.matches || !seen || isCatalog() || active !== 'patio') {
-      world.go(active, true);
+      world.go(active, true, arrivalPosition);
+      refreshWalk();
       world.assemble(1);
       finish();
       restoreItem();
@@ -455,14 +482,17 @@ const observer = new IntersectionObserver(([entry]) => {
 observer.observe(root);
 document.addEventListener('visibilitychange', visibility);
 motion.addEventListener('change', () => {
+  const position = walk.active ? walk.position : arrivalPosition;
   stopPassageFilm();
   cancelTransition();
   if (motion.matches) {
     skipped = true;
     finish();
-    world?.go(active, true);
+    world?.go(active, true, position);
     world?.setVisible(seen);
   } else finish();
+  arrivalPosition = position;
+  if (!walk.active) refreshWalk();
 });
 let oldWidth = root.clientWidth,
   oldHeight = root.clientHeight;

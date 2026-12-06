@@ -37,6 +37,27 @@
   background-size: cover;
   background-repeat: no-repeat;
 }
+.walk-track, .walk-film { position: absolute; inset: 0; width: 100%; height: 100%; }
+.walk-track {
+  z-index: 3; overflow: hidden auto; overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom; scrollbar-width: none;
+}
+.walk-track::-webkit-scrollbar { display: none; }
+.walk-track:focus { outline: none; }
+.walk-track:focus-visible { box-shadow: inset 0 0 0 2px #c7b497; }
+.walk-track > div { height: calc(100% + 3900px); }
+.walk-film { z-index: 2; object-fit: cover; pointer-events: none; }
+.walk-hint {
+  position: absolute; z-index: 4; left: 50%; bottom: max(1.3rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%); margin: 0; padding: .38em .85em;
+  font: 500 .81rem/1.5 system-ui, sans-serif; color: #fff3e0;
+  background: #281e18bd; border-radius: 2em; pointer-events: none;
+}
+.walk-hint span + span { display: none; }
+@media (hover: none) {
+  .walk-hint span:first-child { display: none; }
+  .walk-hint span + span { display: inline; }
+}
 .door-passage-film {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; background: #07080b; z-index: 2; pointer-events: none;
@@ -195,6 +216,7 @@ html[data-experience='catalog'] #palace,
 html:not([data-experience]) #palace {
   display: none;
 }
+html[data-experience='palace'] #palace[data-view='bedroom'] { touch-action: pan-y pinch-zoom; }
 html[data-experience='palace'] #palace {
   height: 100dvh;
   min-height: 0;

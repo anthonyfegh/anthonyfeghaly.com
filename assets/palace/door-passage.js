@@ -70,7 +70,7 @@ export function doorPassage({
   camera,
   opening,
   room,
-  lamp,
+  focusUV,
   items,
   flagstones,
   fittings,
@@ -176,11 +176,11 @@ export function doorPassage({
         view.width / zoom,
         view.height / zoom
       );
-      // Start on the lamp. The room widens to its exact final composition
+      // Start on the lit entrance wall. The room widens to its exact final composition
       // before the last strip of stone moves off either side of the screen.
       const roomScale = Math.min(1, Math.max(0.32, size.x * zoom, size.y * zoom));
       const composed = smooth(roomScale, 0.32, 1);
-      focus.value.set(mix(lamp.x, 0.5, composed), mix(lamp.y, 0.5, composed));
+      focus.value.set(mix(focusUV.x, 0.5, composed), mix(focusUV.y, 0.5, composed));
       span.value.copy(size).multiplyScalar(zoom / roomScale);
       opacity.value = smooth(t, 0, 0.13);
       interior.visible = opacity.value < 1;

@@ -105,7 +105,7 @@ The project wall keeps its `/#catalog` address. Run `python3 tools/entrance.py` 
 esbuild on PATH to export the palace and these catalog pages together for offline use.
 
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
-`assets/palace/model.js` describes the house and its furnishings in a single coordinate system. Fourteen groups of surfaces correspond
+`assets/palace/model.js` describes the cottage exterior and its porch fittings. Fourteen groups of surfaces correspond
 to the fourteen letters. At the handoff, `letter-art.js` captures the final styled letters
 using their measured text baselines, gradients, SVGs and accents. `assembly.js`
 maps that artwork onto the house meshes. Each letter lifts from its tile, folds
@@ -130,14 +130,19 @@ projected onto their models and can also be activated by touch or keyboard.
 
 Once the front door swings clear, the rug curls, flagstones lift, and the exhibits
 and porch furniture spiral into the doorway on staggered 3D paths. The patio camera
-stays in place while its lens magnifies the opening. A view of the Bedroom sits
+stays in place while its lens magnifies the opening. A view of the entrance hall sits
 behind the moving objects and fills the screen as the jamb passes out of sight.
 `door-passage.js` handles the choreography and restores each object on exit.
 Escape or Browser Back returns to the patio, including mid-transition. Reduced motion
 enters the room immediately. Browsers without WebGL use the same controls and a
 prerendered passage matched to their landscape or portrait stills.
-The renderer sleeps while the catalog is open or the page is hidden. Inside the
-Bedroom, moonlight moves slowly across the floor.
+The Bedroom route opens on an unfurnished vestibule with a recessed plaster niche.
+A single walk bends through the offset arch into a barrel-vaulted hall and ends
+at the three moonlit windows. Its floor plan and eye-height path are in
+`assets/palace/interior.js`. A native scroll region drives the walk in both
+directions with a wheel, trackpad, touch or keyboard. The same offset selects a
+frame of the prerecorded walk in still mode. Returning from the catalog restores
+the walking position. The renderer sleeps while the catalog is open or the page is hidden.
 
 ## Item showroom
 
