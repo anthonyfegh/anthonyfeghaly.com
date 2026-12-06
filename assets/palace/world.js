@@ -199,6 +199,19 @@ function roomMaterial(base, elapsed) {
   return material;
 }
 
+// The filmed walk uses this same geometry when the offline preview picks a surface.
+export function buildPalaceGeometry() {
+  const fittings = new T.Group(), exterior = new T.Group(), interior = new T.Group();
+  const packets = surfacePackets(fittings), setting = countryside();
+  interior.add(staticMesh(makeInterior(), roomMaterial(packets[3].material, setting.sky.uniforms.elapsed)));
+  fittings.visible = false;
+  const closedDoor = packets[7];
+  const door = fitHouseDoor(courtyardDoor(closedDoor.material));
+  closedDoor.visible = false;
+  exterior.add(...packets, fittings, door);
+  return { exterior, interior, packets, fittings, setting, door, closedDoor };
+}
+
 export function createWorld(host, targets, arrived) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
@@ -224,11 +237,7 @@ export function createWorld(host, targets, arrived) {
   lamp.position.set(...entranceLight);
   lamp.intensity = 15;
   scene.add(sky, keyLight, rim, lamp);
-  const fittings = new T.Group();
-  const packets = surfacePackets(fittings);
-  const exterior = new T.Group(),
-    interior = new T.Group(),
-    setting = countryside();
+  const { exterior, interior, packets, fittings, setting, door, closedDoor } = buildPalaceGeometry();
   const haze = new T.Fog('#323748', 29, 151);
   const hallLights = new T.Group();
   for (const [x,y,z,colour,power] of [[3.30,2.8,-7.15,'#ecd2b2',5],[3.58,2.68,-10.82,'#a4c4e7',4],[2.35,2.45,-14.9,'#edc69c',6],[2.4,3.0,-22.2,'#b3ccdf',9]]) {
@@ -237,9 +246,6 @@ export function createWorld(host, targets, arrived) {
     hallLights.add(light);
   }
   scene.add(hallLights);
-  interior.add(staticMesh(makeInterior(), roomMaterial(packets[3].material, setting.sky.uniforms.elapsed)));
-  fittings.visible = false;
-  exterior.add(...packets, fittings);
   scene.add(exterior, interior, setting.group);
   // From the patio, clip the larger Bedroom to the opening behind the leaf.
   const opening = [
@@ -259,10 +265,6 @@ export function createWorld(host, targets, arrived) {
       }
     for (const mesh of interior.children) mesh.material.clippingPlanes = framed ? aperture : null;
   }
-  const closedDoor = packets[7];
-  const door = fitHouseDoor(courtyardDoor(closedDoor.material));
-  exterior.add(door);
-  closedDoor.visible = false;
   let progress = 1,
     doorOpen = 0,
     view = 'patio',
@@ -287,6 +289,9 @@ export function createWorld(host, targets, arrived) {
       !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
   });
   let walked = 0, walkTarget = 0, lastStep = null, approachPosition = 0;
+  // Only the standalone HTML exporter supplies this import.meta binding.
+  import.meta.palaceReview?.(() => visible && !passage && !greeting && !inspection.active
+    ? { scene, camera, walk: walked } : null);
   function stop(key) {
     if (key === 'bedroom') return walkPose(walked, width / height);
     return gardenPose(approachPosition, width / height);

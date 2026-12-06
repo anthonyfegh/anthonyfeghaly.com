@@ -1,0 +1,21 @@
+.review-location, .review-pin-dot { position: fixed; z-index: 9999; }
+.review-location[hidden], .review-pin-dot[hidden], .review-location [hidden] { display: none; }
+.review-pin-dot {
+  width: 12px; height: 12px; transform: translate(-50%, -50%); pointer-events: none;
+  border: 2px solid #fff3da; border-radius: 50%; background: #d98e3c;
+  box-shadow: 0 0 0 2px #302619, 0 0 0 5px #f4d2a03d;
+}
+.review-location {
+  box-sizing: border-box; width: min(295px, calc(100vw - 20px)); padding: 12px 14px;
+  color: #f7eedf; background: #24231f; border: 1px solid #807461; border-radius: 12px;
+  box-shadow: 0 4px 20px #0006; font: 14px/1.35 system-ui, sans-serif;
+}
+.review-location header, .review-location footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-location header { position: static; height: auto; padding: 0; background: transparent; }
+.review-location .pin-values { margin: 8px 0 13px; font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; }
+.review-location [role=status] { font-size: 12px; color: #d7c6a9; }
+.review-location button { font: inherit; border: 0; cursor: pointer; }
+.review-location .pin-close { color: #ddd1bb; background: transparent; font-size: 20px; line-height: 1; padding: 3px 6px; }
+.review-location .pin-copy { background: #f2d5a5; color: #221e15; padding: 5px 10px; border-radius: 6px; }
+.review-location button:focus-visible { outline: 2px solid #fff6db; outline-offset: 3px; }
+.review-location textarea { box-sizing: border-box; display: block; width: 100%; margin-top: 9px; font: 12px/1.4 ui-monospace, monospace; }

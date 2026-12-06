@@ -102,6 +102,9 @@ in `assets/palace/catalog-location.js`. The patio opens `/catalog/`, the bedroom
 returns to the bedroom and remembers the selection and reading position for the return trip.
 The project wall keeps its `/#catalog` address. Run `python3 tools/entrance.py` with
 esbuild on PATH to export the palace and these catalog pages together for offline use.
+In that HTML preview, right-click a spot during a walk and choose **Copy location**.
+The pin includes the room, walk position and world coordinates of the surface.
+Sky clicks carry a screen reference. The site entry keeps the browser’s native context menu.
 
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
 `assets/palace/model.js` describes the cottage exterior and its porch fittings. Fourteen groups of surfaces correspond
