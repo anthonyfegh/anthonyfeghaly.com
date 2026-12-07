@@ -1,4 +1,5 @@
 import { clickWalk } from './click-walk.js';
+import { focusPointer } from './focus-pointer.js';
 import { floorHeight } from './walk-floor.js';
 import { buildHouseRoom, houseRoomPose, isHouseRoom, roomDoors } from './house-rooms.js';
 import * as T from './vendor/three.module.min.js';
@@ -355,9 +356,11 @@ export function createWorld(host, targets, navigation) {
   const inspection = itemInspection(renderer.domElement, camera, requestDraw);
   const available = () => visible && !document.hidden && !root.hasAttribute('data-tablet-focus') &&
     !greeting && !inspection.active && root.dataset.phase === 'ready' && !document.querySelector('dialog[open], .mode-curtain, [data-tablet-passage]');
+  const scenePointer = focusPointer(root, renderer.domElement, requestDraw);
   const roaming = navigation && matchMedia('(hover: hover) and (pointer: fine)').matches
     ? clickWalk({ root, camera, canvas:renderer.domElement, scene:() => activeScene, room:() => view,
-        enabled:available, portal:passageAt, changed:walkedTo, save:navigation.save, redraw:requestDraw, calm })
+        enabled:available, portal:passageAt, changed:walkedTo, save:navigation.save, redraw:requestDraw, calm,
+        pointerAt: scenePointer.position })
     : null;
   root.toggleAttribute('data-free-walk', Boolean(roaming));
   if (roaming) scene.add(door);
@@ -391,7 +394,7 @@ export function createWorld(host, targets, navigation) {
   }
   const interaction = itemInteraction({
     surface: root, renderer, scene, camera, redraw: requestDraw,
-    focus: roaming?.focusOn,
+    focus: roaming?.focusOn, scenePointer,
     activeScene: () => activeScene,
     itemRoot: () => view === 'bedroom' ? interior : view === 'patio' ? setting.group : activeScene,
     activate(item,button,point) {
@@ -405,7 +408,7 @@ export function createWorld(host, targets, navigation) {
   let walked = 0, walkTarget = 0, lastStep = null, approachPosition = 0, porchApproach = 0;
   // Only the standalone HTML exporter supplies this import.meta binding.
   import.meta.palaceReview?.(() => visible && !root.hasAttribute('data-tablet-focus') && !greeting && !inspection.active
-    ? { scene: activeScene, camera, walk: walked } : null);
+    ? { scene: activeScene, camera, walk: walked, pointerAt: scenePointer.position } : null);
   function stop(key) {
     if (isHouseRoom(key)) return houseRoomPose(key, walked, width / height);
     if (key === 'bedroom') return walkPose(walked, width / height);
@@ -562,7 +565,7 @@ export function createWorld(host, targets, navigation) {
       }
     }
     present(inspection.frame(time));
-    interaction.draw();
+    interaction.draw(time);
     placeLinks();
     if (roaming?.moving || greeting || mailFlight || inspection.moving || gate.moving && view === 'bedroom' || walked !== walkTarget) requestDraw();
     else if (activeScene === scene && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, previousInside ? 360 : itemsMoving ? 24 : 65);

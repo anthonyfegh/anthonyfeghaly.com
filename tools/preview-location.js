@@ -128,11 +128,12 @@ root.addEventListener('contextmenu', async event => {
   if (!track || document.documentElement.dataset.experience !== 'palace' || root.dataset.phase !== 'ready' || root.hasAttribute('data-tablet-focus') ||
       document.querySelector('dialog[open], .mode-curtain')) return;
   const bounds = root.querySelector('.palace-stage').getBoundingClientRect();
-  const x = (event.clientX - bounds.left) / bounds.width, y = (event.clientY - bounds.top) / bounds.height;
-  if (x < 0 || y < 0 || x > 1 || y > 1) return;
   const live = !root.classList.contains('still');
   let view = live ? readLiveView?.() : null;
   if (live && !view) return;
+  const spot = view?.pointerAt?.(event) ?? { x:event.clientX, y:event.clientY };
+  const x = (spot.x - bounds.left) / bounds.width, y = (spot.y - bounds.top) / bounds.height;
+  if (x < 0 || y < 0 || x > 1 || y > 1) return;
   event.preventDefault();
   const token = ++sequence, room = root.dataset.view;
   const uv = new Vector2(2 * x - 1, 1 - 2 * y);
@@ -153,7 +154,7 @@ root.addEventListener('contextmenu', async event => {
   title.textContent = root.getAttribute('aria-label') || room;
   values.textContent = xyz ? ['X', 'Y', 'Z'].map((axis, i) => axis + ' ' + xyz[i]).join('   ') : screen;
   if (panel.hidden) returnFocus = document.activeElement;
-  anchorX = event.clientX; anchorY = event.clientY;
+  anchorX = spot.x; anchorY = spot.y;
   dot.style.left = anchorX + 'px'; dot.style.top = anchorY + 'px';
   panel.hidden = dot.hidden = false;
   positionPanel();

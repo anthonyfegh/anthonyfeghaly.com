@@ -84,9 +84,9 @@ const interaction = renderer && itemInteraction({
   // In an orthographic review the frustum zoom represents walking closer.
   itemRoot: () => subject,
   viewpoint: () => viewer.copy(camera.position).sub(orbitCenter).multiplyScalar(.72 / zoom).add(orbitCenter),
-  focus(point) {
+  focus(point, start) {
     focusEye.copy(camera.position);
-    focusTurn = turnToItem(point, -yaw, -pitch, calm.matches);
+    focusTurn = turnToItem(point, -yaw, -pitch, calm.matches, start);
     framing = { ...framing };
     spinning = false;
     view = null;
@@ -159,7 +159,7 @@ function draw(time) {
   if (oliTake && !oliTake(camera, time)) stopOli();
   const animating = model.advance?.(time, !calm.matches, camera.position);
   renderer.render(scene, inspection.frame(time));
-  interaction.draw();
+  interaction.draw(time);
   if (focusTurn || oliTake || spinning || animating || inspection.moving || travel) schedule();
 }
 function setOpening(value) {

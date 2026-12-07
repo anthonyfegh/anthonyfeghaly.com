@@ -57,3 +57,11 @@ dialog.item-inspection {
   mask: radial-gradient(transparent 52%, #000 56% 68%, transparent 72%);
 }
 .item-focus-ring[hidden] { display: none; }
+[data-focus-pointer], [data-focus-pointer] * { cursor: none !important; }
+[data-focus-pointer] .tablet-touch, [data-focus-pointer] .wall-tablet { pointer-events: none !important; }
+.scene-pointer {
+  position: fixed; z-index: 100; width: 9px; height: 9px;
+  transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, #fff5d8 22%, transparent 30%);
+  border: 1.5px solid #ffdfa3; box-shadow: 0 0 0 1px #382816ba;
+}

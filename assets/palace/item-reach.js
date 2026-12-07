@@ -13,9 +13,7 @@ export function withinReach(eye, mark) {
 }
 
 const bounds = new Box3(), part = new Box3(), nearest = new Vector3();
-export function modelInReach(eye, item) {
-  if (item.userData.reachMark) return withinReach(eye, item.userData.reachMark);
-  // Unplaced showroom models and new items get bounds from their visible parts.
+function visibleBounds(item) {
   bounds.makeEmpty();
   (item.reachGeometry || item).traverseVisible(mesh => {
     if (!mesh.isMesh || mesh.userData.inspectionDecoration) return;
@@ -23,5 +21,16 @@ export function modelInReach(eye, item) {
     if (!shape.boundingBox) shape.computeBoundingBox();
     bounds.union(part.copy(shape.boundingBox).applyMatrix4(mesh.matrixWorld));
   });
-  return !bounds.isEmpty() && bounds.clampPoint(eye, nearest).distanceToSquared(eye) <= reachDistance * reachDistance;
+  return bounds;
+}
+
+export function itemCenter(item, result) {
+  const mark = item.userData.reachMark;
+  return mark ? result.set(mark.x, mark.y, mark.z) : visibleBounds(item).getCenter(result);
+}
+
+export function modelInReach(eye, item) {
+  if (item.userData.reachMark) return withinReach(eye, item.userData.reachMark);
+  const box = visibleBounds(item);
+  return !box.isEmpty() && box.clampPoint(eye, nearest).distanceToSquared(eye) <= reachDistance * reachDistance;
 }
