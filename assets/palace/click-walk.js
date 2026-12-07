@@ -17,8 +17,7 @@ function destinationMark() {
   return { root, ring, paint };
 }
 
-export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, changed, save, redraw, calm, scenePointer }) {
-  const pointerAt = scenePointer.position;
+export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, changed, save, redraw, calm, pointerAt }) {
   const track = root.querySelector('.walk-track'), eye = new T.Vector3(), forward = new T.Vector3();
   const ray = new T.Raycaster(), cursor = new T.Vector2(), normalMatrix = new T.Matrix3();
   const mark = destinationMark(), up = new T.Vector3(0, 1, 0);
@@ -26,18 +25,11 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   let press = null, suppressClick = false, age = 0, fade = 0, gait = 0;
   let mouse = null, edgeTurn = 0, lookTimer = 0;
   let focusTurn = null;
-  function focusOn(point, start) {
-    const previousYaw = yaw, previousPitch = pitch;
+  function focusOn(point, start, pointer) {
     clearLook();
+    mouse = pointer;
     focusTurn = turnToItem(point, yaw, pitch, calm.matches, start);
     redraw();
-    return () => {
-      clearLook();
-      yaw = previousYaw;
-      pitch = previousPitch;
-      save();
-      redraw();
-    };
   }
   function clearLook() {
     focusTurn = null;
@@ -163,7 +155,6 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     return enabled() && !e.target.closest('dialog, a, .tablet-back, iframe');
   }
   function hoverLook(e) {
-    if (scenePointer.active) return;
     if (e.buttons || !allowed(e) || e.target.closest('button')) {
       if (edgeTurn) saveAfterLook();
       mouse = null; edgeTurn = 0;
@@ -173,12 +164,13 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     focusTurn = null;
     const spot = pointerAt(e);
     if (mouse) {
-      // Keep fine pointing possible while the view turns in the direction of travel.
+      // Map both samples through the current glide offset. Only physical movement turns the view.
+      const previous = pointerAt(mouse);
       const sensitivity = T.MathUtils.degToRad(fov) * .75 / rect.height;
-      yaw += (spot.x - mouse.x) * sensitivity;
-      pitch = clampPitch(pitch - (spot.y - mouse.y) * sensitivity);
+      yaw += (spot.x - previous.x) * sensitivity;
+      pitch = clampPitch(pitch - (spot.y - previous.y) * sensitivity);
     }
-    mouse = spot;
+    mouse = e;
     // At the last few pixels the cursor runs out of travel. Continue the turn
     // there, and stop as soon as the cursor returns to the aiming area.
     const across = (spot.x - rect.left) / rect.width * 2 - 1;
@@ -188,7 +180,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     redraw();
   }
   track.addEventListener('pointerenter', e => {
-    if (e.pointerType === 'mouse' && allowed(e)) mouse = pointerAt(e);
+    if (e.pointerType === 'mouse' && allowed(e)) mouse = e;
   });
   track.addEventListener('pointerleave', () => {
     if (mouse) { clearLook(); saveAfterLook(); }
@@ -218,7 +210,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   function release(e) {
     if (!press || e.pointerId !== press.id) return;
     if (press?.dragged) save();
-    mouse = pointerAt(e);
+    mouse = e;
     press = null; delete root.dataset.looking;
   }
   window.addEventListener('pointerup', release);

@@ -180,9 +180,9 @@ using its orbit zoom, and the filmed walks include the same outline at the corre
 On desktop, holding the pointer on a visible, reachable item for 380 ms starts a
 440 ms progress ring. Leaving the item cancels it. When full, the camera turns
 toward the center of the item as the scene cursor glides to the center of the
-canvas. The visitor can move that cursor over the focused view and click to inspect.
-Moving it into the left or right 20% of the canvas restores the system pointer
-and the previous viewing angle. The walk camera limits tilt to ±30°.
+canvas. The next mouse movement turns the view from that heading. Clicks inspect
+or walk at the visible cursor. Leaving the scene restores the system pointer.
+The walk camera limits tilt to ±30°.
 
 A desktop click moves closer from the current viewpoint and unfolds the item's
 menu at the same rate. An item can supply an `inspectionPitch` in degrees above the horizontal.

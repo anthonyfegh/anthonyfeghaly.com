@@ -360,7 +360,7 @@ export function createWorld(host, targets, navigation) {
   const roaming = navigation && matchMedia('(hover: hover) and (pointer: fine)').matches
     ? clickWalk({ root, camera, canvas:renderer.domElement, scene:() => activeScene, room:() => view,
         enabled:available, portal:passageAt, changed:walkedTo, save:navigation.save, redraw:requestDraw, calm,
-        scenePointer })
+        pointerAt: scenePointer.position })
     : null;
   root.toggleAttribute('data-free-walk', Boolean(roaming));
   if (roaming) scene.add(door);
