@@ -44,3 +44,16 @@ dialog.item-inspection {
   touch-action: none; overscroll-behavior: none; cursor: default;
 }
 .oli-camera-lock::backdrop { background: transparent; }
+.item-focus-ring {
+  position: fixed;
+  z-index: 100;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border-radius: 50%;
+  background: conic-gradient(#ffdf9a var(--sweep), #302519aa 0);
+  -webkit-mask: radial-gradient(transparent 52%, #000 56% 68%, transparent 72%);
+  mask: radial-gradient(transparent 52%, #000 56% 68%, transparent 72%);
+}
+.item-focus-ring[hidden] { display: none; }

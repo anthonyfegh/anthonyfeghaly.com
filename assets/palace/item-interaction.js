@@ -101,7 +101,7 @@ function outlinePass(renderer, camera) {
 }
 
 // The same membership test drives the visible outline and every activation.
-export function itemInteraction({ surface, renderer, scene, camera, enabled, redraw, activate,
+export function itemInteraction({ surface, renderer, scene, camera, enabled, redraw, activate, focus,
   activeScene = () => scene, itemRoot = activeScene, viewpoint = () => camera.position }) {
   const desktop = matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const ray = new T.Raycaster(), cursor = new T.Vector2(), nearby = new Set();
@@ -123,7 +123,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     const clipped = plane => plane.distanceToPoint(hit.point) < 0;
     return !(mat.clipIntersection ? planes.every(clipped) : planes.some(clipped));
   }
-  function itemAtPointer(x, y, point) {
+  function itemAtPointer(x, y, point, candidates) {
     const rect = renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height || !surface.contains(document.elementFromPoint(x, y))) return null;
     cursor.set(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height);
@@ -131,16 +131,72 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     ray.layers.mask = camera.layers.mask;
     ray.setFromCamera(cursor, camera);
     ray.far = Infinity;
-    const items = [], scenery = [];
-    activeScene().traverseVisible(node => {
-      if (node.isMesh && camera.layers.test(node.layers)) (itemOf(node) ? items : scenery).push(node);
+    const items = [];
+    if (candidates) {
+      for (const root of candidates) root.traverseVisible(node => {
+        if (node.isMesh && camera.layers.test(node.layers)) items.push(node);
+      });
+    } else activeScene().traverseVisible(node => {
+      if (node.isMesh && camera.layers.test(node.layers) && itemOf(node)) items.push(node);
     });
     const first = ray.intersectObjects(items, false).find(hit => hitVisible(hit, false));
-    if (!first || !inReach(itemOf(first.object))) return null;
+    const item = first && itemOf(first.object);
+    if (!inReach(item)) return null;
     ray.far = first.distance - 0.0001;
+    const scenery = [];
+    activeScene().traverseVisible(node => {
+      if (node.isMesh && camera.layers.test(node.layers) && itemOf(node) !== item) scenery.push(node);
+    });
     const blocked = ray.intersectObjects(scenery, false).some(hit => hitVisible(hit, true));
     if (!blocked && point) point.copy(first.point);
-    return blocked ? null : itemOf(first.object);
+    return blocked ? null : item;
+  }
+  const hoverDelay = 380, fillDuration = 440;
+  const aimPoint = new T.Vector3(), ring = document.createElement('span');
+  ring.className = 'item-focus-ring';
+  ring.hidden = true;
+  ring.setAttribute('aria-hidden', 'true');
+  if (focus) document.body.append(ring);
+  let pointer = null, candidate = null, focusedItem = null, since = 0, fillStart = null, lastPick = -Infinity;
+  function stopHover() {
+    pointer = candidate = focusedItem = null;
+    fillStart = null;
+    lastPick = -Infinity;
+    ring.hidden = true;
+  }
+  function updateHover(time) {
+    if (!pointer) return;
+    // Sample the current camera even if the pointer is stationary while walking.
+    if (time - lastPick >= 32 || (fillStart !== null && time - fillStart >= fillDuration)) {
+      lastPick = time;
+      const item = nearby.size ? itemAtPointer(pointer.x, pointer.y, aimPoint, nearby) : null;
+      if (item !== focusedItem) focusedItem = null;
+      if (item !== candidate) {
+        candidate = item;
+        since = time;
+        fillStart = null;
+        ring.hidden = true;
+      }
+    }
+    if (!candidate || candidate === focusedItem) return;
+    if (time - since < hoverDelay) { redraw(); return; }
+    // Let the ring be visible for the full fill even after a slow render.
+    fillStart ??= time;
+    const elapsed = time - fillStart;
+    if (elapsed >= fillDuration) {
+      focusedItem = candidate;
+      // Re-arm on fresh pointer input, so the turn itself cannot select another item.
+      pointer = candidate = null;
+      fillStart = null;
+      ring.hidden = true;
+      focus(aimPoint);
+    } else {
+      ring.style.setProperty('--sweep', (elapsed / fillDuration * 360) + 'deg');
+      ring.style.left = pointer.x + 'px';
+      ring.style.top = pointer.y + 'px';
+      ring.hidden = false;
+      redraw();
+    }
   }
   let press = null, pointerType;
   function endSpin() {
@@ -151,6 +207,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
   }
   function cancelPress() { endSpin(); press = null; }
   surface.addEventListener('pointerdown', e => {
+    stopHover();
     cancelPress();
     pointerType = e.pointerType;
     if (!activate || e.pointerType !== 'mouse' || !desktop.matches || e.button !== 0 || !enabled()) return;
@@ -159,6 +216,12 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     if (item?.spinBy) e.target.setPointerCapture(e.pointerId);
   });
   surface.addEventListener('pointermove', e => {
+    if (focus && desktop.matches && e.pointerType === 'mouse' && !e.buttons && enabled()
+        && !e.target.closest('a, dialog, iframe, button:not([data-item], .tablet-touch)')) {
+      pointer = { x:e.clientX, y:e.clientY };
+      lastPick = -Infinity;
+      redraw();
+    } else stopHover();
     if (press?.id === e.pointerId && e.buttons) {
       if (!inReach(press.item)) return cancelPress();
       const dx = e.clientX - press.x, dy = e.clientY - press.y;
@@ -176,10 +239,12 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
   });
   surface.addEventListener('pointerup', e => { if (press?.id === e.pointerId) endSpin(); });
   surface.addEventListener('pointerleave', e => {
+    stopHover();
     if (!e.buttons || !press?.item?.spinBy) cancelPress();
   });
   surface.addEventListener('lostpointercapture', endSpin);
-  surface.addEventListener('pointercancel', cancelPress);
+  function reset() { cancelPress(); stopHover(); }
+  surface.addEventListener('pointercancel', reset);
   surface.addEventListener('click', e => {
     if (!activate || !enabled() || !desktop.matches || (e.detail && (e.pointerType || pointerType) !== 'mouse')) return;
     const button = e.target.closest('[data-item]');
@@ -199,19 +264,20 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     e.preventDefault();
     if (inReach(item)) activate(item, button || surface, e.detail ? point : undefined);
   }, true);
-  window.addEventListener('blur', cancelPress);
-  document.addEventListener('visibilitychange', cancelPress);
+  window.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', reset);
   return {
-    reset: cancelPress,
+    reset,
     inReach,
     ownsDrag: id => press?.id === id && Boolean(press.item?.spinBy),
     draw() {
-      if (!enabled()) return;
+      if (!enabled()) { stopHover(); return; }
       nearby.clear();
       const eye = viewpoint();
       itemRoot().traverseVisible(node => {
         if (node.userData.palaceItem && modelInReach(eye, node)) nearby.add(node);
       });
+      updateHover(performance.now());
       if (!nearby.size) return;
       drawOutline ??= outlinePass(renderer, camera);
       drawOutline(activeScene(), nearby);

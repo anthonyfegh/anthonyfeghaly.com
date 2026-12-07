@@ -177,6 +177,11 @@ The same reach check gates inspection and accessible controls. A placed item can
 a world-space `reachMark` for its interaction volume. The showroom measures distance
 using its orbit zoom, and the filmed walks include the same outline at the corresponding frames.
 
+On desktop, holding the pointer on a visible, reachable item for 380 ms starts a
+440 ms progress ring. Leaving the item cancels it. When full, the camera turns
+toward the surface under the pointer. The walk camera limits the turn to 30°
+above or below the horizon, and moving the mouse gives the visitor control again.
+
 A desktop click moves closer from the current viewpoint and unfolds the item's
 menu at the same rate. An item can supply an `inspectionPitch` in degrees above the horizontal.
 The rug uses 72° to show the full runner and its gate-facing logo alongside the menu.

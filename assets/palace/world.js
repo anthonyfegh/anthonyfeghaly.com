@@ -391,6 +391,7 @@ export function createWorld(host, targets, navigation) {
   }
   const interaction = itemInteraction({
     surface: root, renderer, scene, camera, redraw: requestDraw,
+    focus: roaming?.focusOn,
     activeScene: () => activeScene,
     itemRoot: () => view === 'bedroom' ? interior : view === 'patio' ? setting.group : activeScene,
     activate(item,button,point) {
@@ -399,8 +400,7 @@ export function createWorld(host, targets, navigation) {
       else if (roomDoors[item.userData.palaceItem]?.room === view) root.dispatchEvent(new Event('palace:exit-room'));
       else inspection.open(item,button,point);
     },
-    enabled: () => visible && !root.hasAttribute('data-tablet-focus') && !greeting && !inspection.active && root.dataset.phase === 'ready' &&
-      !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
+    enabled: available
   });
   let walked = 0, walkTarget = 0, lastStep = null, approachPosition = 0, porchApproach = 0;
   // Only the standalone HTML exporter supplies this import.meta binding.

@@ -1,10 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { floorRoute, floorHeight, onFloor } from './walk-floor.js';
-
-const maxPitch = T.MathUtils.degToRad(30);
-function clampPitch(angle) {
-  return T.MathUtils.clamp(angle, -maxPitch, maxPitch);
-}
+import { clampPitch, turnToItem } from './item-focus.js';
 
 function destinationMark() {
   const root = new T.Group();
@@ -28,7 +24,14 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   let yaw = 0, pitch = 0, fov = 58, route = [], speed = 0, last = null, stride = 0;
   let press = null, suppressClick = false, age = 0, fade = 0, gait = 0;
   let mouse = null, edgeTurn = 0, lookTimer = 0;
+  let focusTurn = null;
+  function focusOn(point) {
+    clearLook();
+    focusTurn = turnToItem(point, yaw, pitch, calm.matches);
+    redraw();
+  }
   function clearLook() {
+    focusTurn = null;
     mouse = null;
     edgeTurn = 0;
     clearTimeout(lookTimer);
@@ -121,6 +124,15 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
       if (!route.length) { speed = gait = 0; save(); }
       changed(eye);
     }
+    if (focusTurn) {
+      if (!enabled()) clearLook();
+      else {
+        const next = focusTurn(eye, time);
+        yaw = next.yaw;
+        pitch = next.pitch;
+        if (next.done) { focusTurn = null; save(); }
+      }
+    }
     if (mark.root.visible) {
       age += dt;
       if (!route.length) fade = Math.min(1, fade + dt * 3.5);
@@ -148,6 +160,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
       return;
     }
     const rect = track.getBoundingClientRect();
+    focusTurn = null;
     if (mouse) {
       // Keep fine pointing possible while the view turns in the direction of travel.
       const sensitivity = T.MathUtils.degToRad(fov) * .75 / rect.height;
@@ -171,6 +184,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   });
   track.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !allowed(e)) return;
+    focusTurn = null;
     if (edgeTurn) saveAfterLook();
     edgeTurn = 0;
     suppressClick = false;
@@ -209,14 +223,14 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     if (hit) walkTo(hit);
   });
   window.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && enabled() && route.length) {
+    if (e.key === 'Escape' && enabled() && (route.length || focusTurn)) {
       e.stopImmediatePropagation(); e.preventDefault(); cancel(); save(); redraw();
     }
   }, true);
   window.addEventListener('blur', () => { if (enabled()) { cancel(); save(); redraw(); } });
   window.addEventListener('pagehide', () => { if (edgeTurn || lookTimer) { clearLook(); save(); } });
-  return { setPose, update, aim, cancel,
+  return { setPose, update, aim, cancel, focusOn,
     showMark(show) { if (!show) clearLook(); mark.root.visible = show && route.length > 0; last = null; },
-    get moving() { return route.length > 0 || mark.root.visible || edgeTurn !== 0; },
+    get moving() { return route.length > 0 || mark.root.visible || edgeTurn !== 0 || Boolean(focusTurn); },
     snapshot: () => ({ room:room(), x:eye.x, z:eye.z, yaw, pitch, fov }) };
 }

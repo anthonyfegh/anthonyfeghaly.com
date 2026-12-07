@@ -4,6 +4,7 @@ import { oliCameraLock, oliCameraTake } from '../assets/palace/oli-camera.js';
 import { doors } from './doors.js';
 import { itemInteraction } from '../assets/palace/item-interaction.js';
 import { itemInspection } from '../assets/palace/item-inspect.js';
+import { turnToItem } from '../assets/palace/item-focus.js';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('.stage'), picker = $('#item-picker'), turn = $('.turn');
@@ -76,12 +77,27 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 calm.addEventListener('change', schedule);
 const inspection = renderer && itemInspection(canvas, camera, schedule);
 const orbitCenter = new T.Vector3(), viewer = new T.Vector3();
+let focusTurn = null;
+const focusEye = new T.Vector3();
 const interaction = renderer && itemInteraction({
   surface: stage, renderer, scene, camera, redraw: schedule,
   // In an orthographic review the frustum zoom represents walking closer.
   itemRoot: () => subject,
   viewpoint: () => viewer.copy(camera.position).sub(orbitCenter).multiplyScalar(.72 / zoom).add(orbitCenter),
-  activate: (object, trigger) => model.setOpening ? toggleDoor() : inspection.open(object, trigger),
+  focus(point) {
+    focusEye.copy(camera.position);
+    focusTurn = turnToItem(point, -yaw, -pitch, calm.matches);
+    framing = { ...framing };
+    spinning = false;
+    view = null;
+    sync();
+    schedule();
+  },
+  activate(object, trigger) {
+    focusTurn = null;
+    if (model.setOpening) toggleDoor();
+    else inspection.open(object, trigger);
+  },
   enabled: () => interactive && !inspection.active && !oliTake
 });
 const clamp = T.MathUtils.clamp;
@@ -107,8 +123,9 @@ function aim(angle, elevation, aspect, scale, preset = framing) {
   Object.assign(camera, { left: -half * aspect, right: half * aspect, top: half, bottom: -half });
   camera.updateProjectionMatrix();
   const reach = 5 * Math.cos(elevation);
-  camera.position.set(x + reach * Math.sin(angle), targetY + 5 * Math.sin(elevation), z + reach * Math.cos(angle));
-  camera.lookAt(orbitCenter.set(x, targetY, z));
+  const y = preset.focusY ?? targetY;
+  camera.position.set(x + reach * Math.sin(angle), y + 5 * Math.sin(elevation), z + reach * Math.cos(angle));
+  camera.lookAt(orbitCenter.set(x, y, z));
   floor.visible = camera.position.y > 0.05;
 }
 
@@ -126,13 +143,24 @@ function draw(time) {
     if (fraction === 1) travel = null;
     doorLabel();
   }
+  if (focusTurn) {
+    const next = focusTurn(focusEye, time);
+    yaw = -next.yaw;
+    pitch = -next.pitch;
+    // Keep the eye still as the orbit's pivot moves onto the new line of sight.
+    const reach = 5 * Math.cos(pitch);
+    framing.focusX = focusEye.x - reach * Math.sin(yaw);
+    framing.focusY = focusEye.y - 5 * Math.sin(pitch);
+    framing.focusZ = focusEye.z - reach * Math.cos(yaw);
+    if (next.done) focusTurn = null;
+  }
   aim(yaw, pitch, stage.clientWidth / stage.clientHeight, zoom);
   camera.updateMatrixWorld();
   if (oliTake && !oliTake(camera, time)) stopOli();
   const animating = model.advance?.(time, !calm.matches, camera.position);
   renderer.render(scene, inspection.frame(time));
   interaction.draw();
-  if (oliTake || spinning || animating || inspection.moving || travel) schedule();
+  if (focusTurn || oliTake || spinning || animating || inspection.moving || travel) schedule();
 }
 function setOpening(value) {
   opening = value;
@@ -227,6 +255,7 @@ function sync() {
   if (!interactive) picture(still, view ?? 0);
 }
 function setView(i) {
+  focusTurn = null;
   travel = null;
   view = i;
   yaw = views[i].yaw;
@@ -243,11 +272,13 @@ function setView(i) {
   schedule();
 }
 function setZoom(value) {
+  focusTurn = null;
   zoom = clamp(value, 0.65, maxZoom);
   sync();
   schedule();
 }
 function orbit(dx, dy) {
+  focusTurn = null;
   view = null;
   spinning = false;
   previousTime = null;
@@ -334,7 +365,7 @@ function displayMode() {
     : item.sheet || thumbnails.length ? 'Choose a saved camera view.' : 'Enable WebGL to inspect this model.';
   if (interactive && matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)
     help.textContent = model.spinBy ? 'Drag the globe to spin. Drag the background to orbit. Zoom within reach to inspect.'
-      : 'Scroll closer until the outline appears. Click to inspect.';
+      : 'Scroll closer until the outline appears. Hover to focus. Click to inspect.';
   $('.zoom').hidden = !interactive;
   turn.hidden = !interactive;
   $('.reset').hidden = !interactive;
@@ -362,6 +393,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   displayMode();
 });
 turn.onclick = () => {
+  focusTurn = null;
   spinning = !spinning;
   if (spinning) view = null;
   previousTime = null;
@@ -378,6 +410,7 @@ function separation() {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 stage.addEventListener('pointerdown', e => {
+  focusTurn = null;
   if (!interactive || e.button !== 0 || pointers.size >= 2 || interaction.ownsDrag(e.pointerId)) return;
   stage.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -408,6 +441,7 @@ stage.addEventListener('keydown', e => {
   switch (e.key) {
     case 'Enter':
       if (e.repeat || !interaction.inReach(model)) return;
+      focusTurn = null;
       if (model.setOpening) { toggleDoor(); break; }
       spinning = false;
       sync();
