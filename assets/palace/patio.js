@@ -57,6 +57,8 @@ export function buildPatio(setting, material) {
   mailbox.position.set(exhibits.mailbox.x, exhibits.mailbox.base, exhibits.mailbox.z);
   mailbox.rotation.y = exhibits.mailbox.yaw;
   const rug = buildItem(items.find(item => item.id === 'olivio'), material);
+  mailbox.userData.reachMark = exhibits.mailbox;
+  rug.userData.reachMark = exhibits.olivio;
   // Prepare the cloth before the first patio render so its first lift is smooth.
   rug.setPassageBend(0);
   rug.position.set(exhibits.olivio.x, exhibits.olivio.base, exhibits.olivio.z);

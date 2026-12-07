@@ -30,7 +30,7 @@ export function itemInspection(canvas, camera, redraw) {
   let moving = false;
   const bounds = new Box3(), measured = new Box3(), matrix = new Matrix4();
   function showContents() {
-    title.textContent = model.userData.hoverLabel;
+    title.textContent = model.userData.itemLabel;
     dialog.setAttribute('aria-label', title.textContent);
     contents.replaceChildren();
     if (menu.description) contents.append(element('p', 'inspect-description', menu.description));

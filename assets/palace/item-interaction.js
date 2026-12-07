@@ -1,7 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { itemHologram } from './item-hologram.js';
-
-const glowDuration = 560;
+import { modelInReach } from './item-reach.js';
 
 function itemOf(node) {
   for (; node; node = node.parent) {
@@ -12,7 +10,7 @@ function itemOf(node) {
 
 // Render the visible silhouette into a mask. Scenery writes black at its
 // actual depth, so an item behind a wall cannot shine through it.
-function outlinePass(renderer, scene, camera) {
+function outlinePass(renderer, camera) {
   const size = new T.Vector2(), clear = new T.Color();
   const mask = new T.WebGLRenderTarget(1, 1, { minFilter: T.LinearFilter, magFilter: T.LinearFilter });
   const skip = new T.MeshBasicMaterial({ visible: false });
@@ -66,11 +64,11 @@ function outlinePass(renderer, scene, camera) {
   const overlay = new T.Mesh(new T.PlaneGeometry(2, 2), ink);
   overlay.frustumCulled = false;
   const overlayCamera = new T.Camera();
-  return (selected, strength) => {
+  return (scene, nearby) => {
     renderer.getSize(size);
     mask.setSize(size.x, size.y);
     ink.uniforms.pixel.value.set(1 / size.x, 1 / size.y);
-    ink.uniforms.strength.value = strength;
+    ink.uniforms.strength.value = .78;
     const background = scene.background, target = renderer.getRenderTarget();
     const autoClear = renderer.autoClear, alpha = renderer.getClearAlpha();
     renderer.getClearColor(clear);
@@ -80,7 +78,7 @@ function outlinePass(renderer, scene, camera) {
         if (!node.material) return;
         const source = node.material;
         originals.push([node, source]);
-        const belongs = !node.userData.inspectionDecoration && itemOf(node) === selected;
+        const belongs = !node.userData.inspectionDecoration && nearby.has(itemOf(node));
         const replace = m => maskMaterial(m, belongs);
         node.material = !node.isMesh ? skip : Array.isArray(source) ? source.map(replace) : replace(source);
       });
@@ -102,28 +100,19 @@ function outlinePass(renderer, scene, camera) {
   };
 }
 
-// A view supplies its event surface and normal redraw scheduler. All model
-// ownership and the sequence from outline to held label live here, once.
-export function itemHover({ surface, renderer, scene, camera, enabled, redraw, activate }) {
+// The same membership test drives the visible outline and every activation.
+export function itemInteraction({ surface, renderer, scene, camera, enabled, redraw, activate,
+  activeScene = () => scene, itemRoot = activeScene, viewpoint = () => camera.position }) {
   const desktop = matchMedia('(any-hover: hover) and (any-pointer: fine)');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const ray = new T.Raycaster(), cursor = new T.Vector2(), pointer = new T.Vector2();
-  const hologram = itemHologram(surface, renderer.domElement);
-  let tracking = false;
-  let current = null, start = null, drawOutline, pickFrame = 0;
-  function change(next) {
-    if (next === current) return;
-    const wasFlashing = start !== null;
-    hologram.hide();
-    current = next;
-    start = next ? performance.now() : null;
-    if (next || wasFlashing) redraw();
-  }
-  function reset() {
-    tracking = false;
-    cancelAnimationFrame(pickFrame);
-    pickFrame = 0;
-    change(null);
+  const ray = new T.Raycaster(), cursor = new T.Vector2(), nearby = new Set();
+  let drawOutline;
+  function inReach(item) {
+    if (!item || !enabled()) return false;
+    const root = itemRoot();
+    for (let node = item; node && node.visible; node = node.parent) {
+      if (node === root) return modelInReach(viewpoint(), item);
+    }
+    return false;
   }
   function hitVisible(hit, isBlocker) {
     const source = hit.object.material;
@@ -134,7 +123,7 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
     const clipped = plane => plane.distanceToPoint(hit.point) < 0;
     return !(mat.clipIntersection ? planes.every(clipped) : planes.some(clipped));
   }
-  function itemAtPointer(x = pointer.x, y = pointer.y, point) {
+  function itemAtPointer(x, y, point) {
     const rect = renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height || !surface.contains(document.elementFromPoint(x, y))) return null;
     cursor.set(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height);
@@ -143,23 +132,15 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
     ray.setFromCamera(cursor, camera);
     ray.far = Infinity;
     const items = [], scenery = [];
-    scene.traverseVisible(node => {
+    activeScene().traverseVisible(node => {
       if (node.isMesh && camera.layers.test(node.layers)) (itemOf(node) ? items : scenery).push(node);
     });
     const first = ray.intersectObjects(items, false).find(hit => hitVisible(hit, false));
-    if (!first) return null;
+    if (!first || !inReach(itemOf(first.object))) return null;
     ray.far = first.distance - 0.0001;
     const blocked = ray.intersectObjects(scenery, false).some(hit => hitVisible(hit, true));
     if (!blocked && point) point.copy(first.point);
     return blocked ? null : itemOf(first.object);
-  }
-  function queuePick() {
-    if (!tracking || pickFrame) return;
-    pickFrame = requestAnimationFrame(() => {
-      pickFrame = 0;
-      if (enabled()) change(itemAtPointer());
-      else reset();
-    });
   }
   let press = null, pointerType;
   function endSpin() {
@@ -168,7 +149,7 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
     press.spinning = false;
     redraw();
   }
-  function cancelPress() { endSpin(); press = null; reset(); }
+  function cancelPress() { endSpin(); press = null; }
   surface.addEventListener('pointerdown', e => {
     cancelPress();
     pointerType = e.pointerType;
@@ -179,7 +160,7 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
   });
   surface.addEventListener('pointermove', e => {
     if (press?.id === e.pointerId && e.buttons) {
-      if (!enabled()) return cancelPress();
+      if (!inReach(press.item)) return cancelPress();
       const dx = e.clientX - press.x, dy = e.clientY - press.y;
       if (!press.spinning && Math.hypot(dx, dy) <= 5) return;
       if (press.item?.spinBy) {
@@ -192,10 +173,6 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
       }
       press = null;
     }
-    if (!desktop.matches || e.pointerType !== 'mouse' || e.buttons || !enabled()) return reset();
-    pointer.set(e.clientX, e.clientY);
-    tracking = true;
-    queuePick();
   });
   surface.addEventListener('pointerup', e => { if (press?.id === e.pointerId) endSpin(); });
   surface.addEventListener('pointerleave', e => {
@@ -209,7 +186,7 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
     const point = new T.Vector3();
     let item;
     if (e.detail === 0 && button) {
-      scene.traverseVisible(node => { if (node.userData.palaceItem === button.dataset.object) item = node; });
+      itemRoot().traverseVisible(node => { if (node.userData.palaceItem === button.dataset.object) item = node; });
     } else if (press?.item && !press.dragged) {
       const hit = itemAtPointer(e.clientX, e.clientY, point);
       if (hit === press.item) item = hit;
@@ -217,38 +194,27 @@ export function itemHover({ surface, renderer, scene, camera, enabled, redraw, a
     press = null;
     if (!button && !item) return;
     // The projected HTML button also serves touch and keyboard. Desktop
-    // mouse clicks use the same visible silhouette as the hover.
+    // mouse clicks use the visible geometry inside the item's reach.
     e.stopPropagation();
     e.preventDefault();
-    if (item) { reset(); activate(item, button || surface, e.detail ? point : undefined); }
+    if (inReach(item)) activate(item, button || surface, e.detail ? point : undefined);
   }, true);
   window.addEventListener('blur', cancelPress);
-  document.addEventListener('scroll', () => {
-    if (current) redraw();
-    else queuePick();
-  }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', cancelPress);
   return {
     reset: cancelPress,
+    inReach,
     ownsDrag: id => press?.id === id && Boolean(press.item?.spinBy),
-    draw(time) {
-      if (!tracking) return false;
-      if (!enabled()) { reset(); return false; }
-      // Recheck the rendered pose even with a stationary mouse (turntable,
-      // zoom or a moving item). Static views need no extra frames to hold text.
-      change(itemAtPointer());
-      if (!current) return false;
-      const age = start === null ? glowDuration : Math.max(0, time - start);
-      if (age >= glowDuration) {
-        start = null;
-        hologram.show(current, camera, pointer);
-        return false;
-      }
-      const rise = T.MathUtils.smoothstep(age, 0, 85);
-      const fade = 1 - T.MathUtils.smoothstep(age, 85, glowDuration);
-      drawOutline ??= outlinePass(renderer, scene, camera);
-      drawOutline(current, rise * fade * (calm.matches ? 0.5 : 0.9));
-      return true;
+    draw() {
+      if (!enabled()) return;
+      nearby.clear();
+      const eye = viewpoint();
+      itemRoot().traverseVisible(node => {
+        if (node.userData.palaceItem && modelInReach(eye, node)) nearby.add(node);
+      });
+      if (!nearby.size) return;
+      drawOutline ??= outlinePass(renderer, camera);
+      drawOutline(activeScene(), nearby);
     }
   };
 }

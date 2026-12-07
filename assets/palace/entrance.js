@@ -2,7 +2,8 @@ import { houseRooms, isHouseRoom } from './house-rooms.js';
 import { address, catalogAlias, catalogFor, catalogReader, currentPath, isCatalogPage, palaceFor, projectId, supported } from './catalog-location.js';
 import { cancelTransition, changeExperience } from './mode-transition.js';
 import { cancelTabletPassage, tabletPassage } from './tablet-passage.js';
-import { stillGardenTargets } from './garden-path.js';
+import { withinReach } from './item-reach.js';
+import { gardenPose, exhibits, stillGardenTargets } from './garden-path.js';
 import { tabletStop } from './interior.js';
 import { entryPosition, roomWalk } from './room-walk.js';
 import { enableReloadDetection, listenForHardRefresh, replayRequested, savedChoice } from './visit.js';
@@ -96,6 +97,7 @@ for (const [id, room] of Object.entries(houseRooms)) {
   button.onclick = exitHouseRoom;
   roomMarks.append(button);
 }
+root.addEventListener('palace:exit-room', exitHouseRoom);
 const targets = [...roomMarks.querySelectorAll('[data-object]')];
 const mailbox = targets.find((button) => button.dataset.object === 'mailbox');
 const rooms = { patio: { title: 'Garden path and patio' }, bedroom: { title: 'Entrance hall' }, ...houseRooms };
@@ -116,19 +118,29 @@ function restoreItem() {
   if (world) {
     world.inspect(pendingItem);
   } else if (root.classList.contains('still')) {
-    if (pendingItem === 'mailbox') mailbox.click();
-    else targets.find(button => button.dataset.object === pendingItem)?.focus({ preventScroll: true });
+    const target = targets.find(button => button.dataset.object === pendingItem);
+    if (stillPosition == null) return;
+    if (target && !target.hidden && !target.disabled) {
+      if (target === mailbox) mailbox.click();
+      else target.focus({ preventScroll: true });
+    }
   } else return;
   pendingItem = null;
 }
 let stillFrame, arrivalPosition = entryPosition(active);
 const placeStillTargets = stillGardenTargets(roomMarks,targets);
-let stillPosition = arrivalPosition;
+let stillPosition = null, stillPorch = 0;
 const walk = roomWalk(root, {
   move: value => world?.setWalk(value),
-  showFrame(value, key) {
-    stillPosition = Math.min(1, Math.max(0, value));
-    placeStillTargets(stillPosition, key);
+  showFrame(value, key, porch = 0) {
+    stillPosition = value;
+    stillPorch = porch;
+    if (value == null || key === 'bedroom') {
+      for (const link of targets) link.disabled = link.hidden = true;
+    } else {
+      placeStillTargets(value, key, porch);
+      restoreItem();
+    }
   },
   playLive: (done, started) => world?.playGreeting(done, started),
   stopLive: () => world?.endGreeting(),
@@ -280,7 +292,7 @@ function openWalkIndex(selectTablet = false) {
     return;
   }
   const saved = history.state;
-  const sameTablet = saved?.walkRoom === 'bedroom' && saved.palaceWalk >= .22 && saved.palaceWalk <= .83;
+  const sameTablet = saved?.walkRoom === 'bedroom' && Number.isFinite(saved.palaceWalk);
   history.pushState({ palaceRoom: 'bedroom', palaceWalk: sameTablet ? saved.palaceWalk : tabletStop, patioScroll: 0,
     selectedRoom: saved?.selectedRoom, walkIndex: true, tabletFocus: selectTablet }, '', stepURL(true));
   syncLocation();
@@ -406,8 +418,11 @@ function toggleMode(explicitItem) {
     if (catalog.path.split('#')[0] === catalogFor('bedroom')) {
       return openWalkIndex(true);
     }
-    const vantage = {mailbox:.36821, olivio:1};
-    const position = saved?.walkRoom === room && (!item || saved.walkItem === item) && saved.palaceWalk != null ? saved.palaceWalk : (vantage[item] ?? entryPosition(room));
+    const vantage = {mailbox:.50, olivio:1};
+    let position = saved?.walkRoom === room && (!item || saved.walkItem === item) && saved.palaceWalk != null ? saved.palaceWalk : (vantage[item] ?? entryPosition(room));
+    if (room === 'patio' && exhibits[item] && !withinReach(gardenPose(position, innerWidth / innerHeight).eye, exhibits[item])) {
+      position = vantage[item];
+    }
     history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: position, catalog }, '', address(null));
     syncLocation();
   } else {
@@ -501,7 +516,7 @@ function still() {
   root.classList.add('still');
   prepareStill();
   for (const link of targets) {
-    link.hidden = false;
+    link.disabled = link.hidden = true;
     link.removeAttribute('style');
   }
   finish();
@@ -559,7 +574,7 @@ motion.addEventListener('change', () => {
 });
 new ResizeObserver(() => {
   prepareStill();
-  if (root.classList.contains('still') && active !== 'bedroom') placeStillTargets(stillPosition, active);
+  if (root.classList.contains('still') && active !== 'bedroom' && stillPosition != null) placeStillTargets(stillPosition, active, stillPorch);
 }).observe(root);
 async function startEntrance() {
   const replay = await replayRequested();

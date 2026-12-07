@@ -1,7 +1,8 @@
 import { isHouseRoom } from './house-rooms.js';
 import { oliCameraLock } from './oli-camera.js';
 import { greetingGate, patioArrival, patioWalkLastFrame } from './garden-path.js';
-import { tabletStop } from './interior.js';
+import { withinReach } from './item-reach.js';
+import { tabletFace, tabletStop, walkPose } from './interior.js';
 import { wallTablet } from './wall-tablet.js';
 import { oliFilm } from './oli-film.js';
 import { filmedGateTurn } from './gate-turn.js';
@@ -225,7 +226,7 @@ export function roomWalk(
     film.hidden = !film.isConnected;
 
     root.insertBefore(film, root.querySelector('.oli-film') || track);
-    showFrame(position, key);
+    showFrame(null, key);
     seek();
   }
   function seek() {
@@ -244,14 +245,24 @@ export function roomWalk(
       film.removeAttribute('data-turn');
       coverFilm?.remove();
       coverFilm = null;
-      showFrame(Math.min(1, actual / end) * range, room);
-      if (room === 'bedroom') tablet.place((actual / end) * range, film, true);
+      const approach = actual > end ? (actual - end) / (last - end) : 0;
+      showFrame(Math.min(1, actual / end) * range, room, approach);
+      if (room === 'bedroom') {
+        tablet.place((actual / end) * range, film, true);
+        if (restoreTablet && tablet.openSelected()) restoreTablet = false;
+      }
     }
   }
   portrait.addEventListener('change', () => {
     clearFilms();
     if (still && !track.hidden) useFilm(room);
   });
+  // History may contain a tablet viewpoint from another screen size.
+  function tabletPosition(saved) {
+    if (!Number.isFinite(saved) || saved < 0 || saved > tabletStop) return tabletStop;
+    const aspect = still ? (portrait.matches ? 420 / 880 : 1.6) : root.clientWidth / root.clientHeight;
+    return withinReach(walkPose(saved, aspect).eye, tabletFace) ? saved : tabletStop;
+  }
   const gardenLength = () => spacer.offsetHeight;
   const porchLength = () => track.clientHeight + approach.offsetHeight;
   function hallStart() {
@@ -296,7 +307,7 @@ export function roomWalk(
     if (key === 'patio') movePorch(nextPorch);
     porch = nextPorch;
     if (key !== 'bedroom') tablet.place(null);
-    else if (!still || !film || film.hidden) tablet.place(next, film, still);
+    else if (!still) tablet.place(next, null, false);
     seek();
     marks.inert = key === 'bedroom';
     if (key !== stage || switching || restoring) {
@@ -311,9 +322,8 @@ export function roomWalk(
       );
       changed(stage, restoring);
     }
-    if (restoreTablet && key === 'bedroom' && Math.abs(top - track.scrollTop) < 1 && !tablet.screen.hidden) {
+    if (!still && restoreTablet && key === 'bedroom' && Math.abs(top - track.scrollTop) < 1 && tablet.openSelected()) {
       restoreTablet = false;
-      tablet.openSelected();
     }
   }
   function frame(time) {
@@ -433,7 +443,7 @@ export function roomWalk(
       track.focus({ preventScroll: true });
       const target = savedTop(
         key,
-        state.walkIndex && state.palaceRoom !== 'bedroom' ? tabletStop : state.palaceWalk,
+        restoreTablet ? tabletPosition(state.palaceWalk) : state.walkIndex && state.palaceRoom !== 'bedroom' ? tabletStop : state.palaceWalk,
         state.patioScroll
       );
       track.scrollTo({ top: target, behavior: 'instant' });
@@ -466,7 +476,7 @@ export function roomWalk(
       room = key;
       restoreTablet = key === 'bedroom' && focused;
       select(isHouseRoom(key) ? key : savedSelection);
-      position = entryPosition(key, value);
+      position = restoreTablet ? tabletPosition(value) : entryPosition(key, value);
       porch = 0;
       track.style.setProperty('--walk-span', 1 - entryPosition('patio'));
 

@@ -43,7 +43,8 @@ export function hallGate() {
   glass.position.set(face.x, face.y, face.z);
   tablet.add(glass);
   tablet.userData.palaceItem = 'tablet';
-  tablet.userData.hoverLabel = 'Room index';
+  tablet.userData.reachMark = face;
+  tablet.userData.itemLabel = 'Room index';
   root.add(tablet);
   const slat = solids();
   slat.box(0, 0, 0, 0.131, height - 0.1, 0.036, '#506657');

@@ -1,4 +1,3 @@
-@import url('item-hologram.css');
 @import url('item-inspect.css');
 
 #palace {
@@ -60,7 +59,6 @@
 .wall-tablet iframe { display:block; width:100%; height:100%; border:0; background:#eceeff; opacity:0; }
 .tablet-touch { position:absolute; inset:0; width:100%; height:100%; background:transparent; color:transparent; cursor:pointer; }
 .tablet-touch:focus-visible { outline:8px solid #ffc96c; outline-offset:-9px; }
-#palace.still .tablet-touch:hover { box-shadow:inset 0 0 0 6px #f4cf90; }
 .tablet-back { position:absolute; z-index:4; pointer-events:auto; background:#31352bec; color:#f7ecd9;
   width:38px; height:38px; border:1px solid #c9b28a; border-radius:50%; font:25px/1 system-ui; cursor:pointer; }
 #palace[data-tablet-focus] .walk-track { overflow:hidden; }
@@ -244,32 +242,6 @@ html[data-blink] #palace {
   color: #fff9eb;
   border-radius: 5px;
   cursor: pointer;
-}
-.room-marks button span {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  transform: translate(-50%, 70%);
-  padding: 5px 9px;
-  border-radius: 2px;
-  white-space: nowrap;
-  pointer-events: none;
-  background: #293930ec;
-  color: #fff8df;
-  font:
-    500 0.78rem/1.25 Manrope,
-    system-ui;
-  opacity: 0;
-}
-.room-marks button:focus-visible span,
-.room-marks button:not([data-item]):hover span,
-.still .room-marks button:hover span {
-  opacity: 1;
-}
-@media (hover: none) {
-  .room-marks button span {
-    opacity: 1;
-  }
 }
 .mailbag {
   position: fixed;

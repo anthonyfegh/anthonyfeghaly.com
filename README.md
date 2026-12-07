@@ -167,12 +167,11 @@ in `assets/palace/items/index.js`. An entry supplies its id, name, room and a mo
 returning a fresh Three.js object. The review camera fits the model automatically.
 A description and named palette are optional. The showroom includes placed items and
 models awaiting a location. Open `/showroom/#forge` for the globe or `/showroom/#olivio` for the rug. Place future room items with
-`buildItem(entry, material)` from the registry. The root and all of its visible
-meshes then participate in the same desktop hover interaction in both views.
-Crossing an item's silhouette produces one brief warm outline. Holding the
-pointer there reveals its `hoverLabel` (defaults to the item's name). The
-mailbox projects “Socials” in both views. The label follows the visible model
-and moves to an available side when space above is tight. Leaving clears it.
+`buildItem(entry, material)` from the registry. Registered items automatically gain a steady warm outline when the visitor is
+within 3.55 scene units of their nearest surface bounds. Walls occlude the outline.
+The same reach check gates inspection and accessible controls. A placed item can supply
+a world-space `reachMark` for its interaction volume. The showroom measures distance
+using its orbit zoom, and the filmed walks include the same outline at the corresponding frames.
 
 A desktop click moves closer from the current viewpoint and unfolds the item's
 menu at the same rate. An item can supply an `inspectionPitch` in degrees above the horizontal.

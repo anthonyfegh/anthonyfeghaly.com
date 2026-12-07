@@ -1,5 +1,6 @@
 import { loadCatalogFrame, catalogFor, palaceFor } from './catalog-location.js';
 import { isHouseRoom } from './house-rooms.js';
+import { withinReach } from './item-reach.js';
 import { walkPose, tabletFace } from './interior.js';
 
 // Keep one real document on the glass. Its natural viewport never changes as
@@ -11,6 +12,7 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
   surface.hidden = true;
   trigger.className = 'tablet-touch';
   trigger.type = 'button';
+  trigger.disabled = true;
   trigger.setAttribute('aria-label', 'Use the wall tablet to choose a room');
   trigger.dataset.item = '';
   trigger.dataset.object = 'tablet';
@@ -27,6 +29,7 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
   let frame,
     loaded,
     position = null,
+    reachable = false,
     filmed = false,
     film = null,
     amount = 0,
@@ -41,7 +44,7 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
     frame.tabIndex = enabled ? 0 : -1;
     frame.setAttribute('aria-hidden', String(!enabled));
     frame.style.pointerEvents = enabled ? 'auto' : 'none';
-    trigger.hidden = enabled;
+    trigger.hidden = enabled || !reachable;
   }
   function load() {
     if (frame) return;
@@ -95,6 +98,14 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
       sh = tabletFace.height * perMeter;
     const cx = w / 2 + (tabletFace.x - pose.eye.x) * perMeter,
       cy = h / 2 - (tabletFace.y - pose.eye.y) * perMeter;
+    if (pose.eye.z <= tabletFace.z || (!amount && !target && (cx + sw / 2 <= 0 || cx - sw / 2 >= w))) {
+      reset();
+      return;
+    }
+    reachable = withinReach(pose.eye, tabletFace);
+    trigger.disabled = !reachable;
+    trigger.hidden = !reachable || !frame.inert;
+    surface.style.pointerEvents = reachable || target || amount ? 'auto' : 'none';
     const fit = Math.min((w - 52) / sw, (h - 68) / sh);
     const zoom = 1 + (fit - 1) * amount;
     const dx = amount * (w / 2 - cx * fit),
@@ -129,7 +140,7 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
   }
   function open(instant = false) {
     if (instant && target && amount === 1) return true;
-    if (surface.hidden || position < 0.22 || (!instant && (target || raf))) return false;
+    if (surface.hidden || !reachable || (!instant && (target || raf))) return false;
     pauseWalk();
     root.dataset.tabletFocus = '';
     load();
@@ -170,6 +181,8 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
     target = amount = 0;
     action = null;
     position = null;
+    reachable = false;
+    trigger.disabled = true;
     surface.hidden = close.hidden = true;
     enable(false);
     delete root.dataset.tabletFocus;
@@ -225,7 +238,7 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
       frame?.contentWindow.scrollTo(0, y);
     },
     place(t, video, useFilm) {
-      if (t == null || t < 0.075 || t > 0.83) {
+      if (t == null || t < 0.075) {
         if (!surface.hidden) reset();
         return;
       }
@@ -234,9 +247,6 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
       filmed = useFilm;
       surface.hidden = false;
       load();
-      // The glass is visible through the opening before it is in reach.
-      surface.style.pointerEvents = t < 0.22 ? 'none' : 'auto';
-      trigger.hidden = t < 0.22 || !frame.inert;
       update();
     }
   };

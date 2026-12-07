@@ -1,0 +1,27 @@
+// Distance from the visitor's eye to the nearest point of the item's volume.
+// Long objects such as the patio runner can be reached from either end.
+import { Box3, Vector3 } from './vendor/three.module.min.js';
+
+export const reachDistance = 3.55;
+export function withinReach(eye, mark) {
+  const x = eye.x - mark.x, z = eye.z - mark.z;
+  const cos = Math.cos(mark.yaw || 0), sin = Math.sin(mark.yaw || 0);
+  const dx = Math.max(0, Math.abs(x * cos - z * sin) - mark.width / 2);
+  const dy = Math.max(0, Math.abs(eye.y - mark.y) - mark.height / 2);
+  const dz = Math.max(0, Math.abs(x * sin + z * cos) - (mark.depth || 0) / 2);
+  return dx * dx + dy * dy + dz * dz <= reachDistance * reachDistance;
+}
+
+const bounds = new Box3(), part = new Box3(), nearest = new Vector3();
+export function modelInReach(eye, item) {
+  if (item.userData.reachMark) return withinReach(eye, item.userData.reachMark);
+  // Unplaced showroom models and new items get bounds from their visible parts.
+  bounds.makeEmpty();
+  (item.reachGeometry || item).traverseVisible(mesh => {
+    if (!mesh.isMesh || mesh.userData.inspectionDecoration) return;
+    const shape = mesh.isInstancedMesh || mesh.isSkinnedMesh ? mesh : mesh.geometry;
+    if (!shape.boundingBox) shape.computeBoundingBox();
+    bounds.union(part.copy(shape.boundingBox).applyMatrix4(mesh.matrixWorld));
+  });
+  return !bounds.isEmpty() && bounds.clampPoint(eye, nearest).distanceToSquared(eye) <= reachDistance * reachDistance;
+}

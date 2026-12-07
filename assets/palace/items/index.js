@@ -7,7 +7,7 @@ export const items = [
   {
     id: 'mailbox',
     name: 'Mailbox',
-    hoverLabel: 'Socials',
+    itemLabel: 'Socials',
     menu: {
       appearance: 'postcard',
       links: [
@@ -65,7 +65,7 @@ export const items = [
 export function buildItem(item, material) {
   const root = item.build(material);
   root.userData.palaceItem = item.id;
-  root.userData.hoverLabel = item.hoverLabel ?? item.name ?? item.id;
+  root.userData.itemLabel = item.itemLabel ?? item.name ?? item.id;
   root.userData.inspectionPitch = item.inspectionPitch;
   root.userData.itemMenu = item.menu ?? { description: item.description };
   return root;

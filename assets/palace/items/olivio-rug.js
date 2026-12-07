@@ -492,6 +492,7 @@ export function makeOlivioRug(shared) {
   // patio heading used by the shared overhead inspection camera.
   const runner = new T.Group();
   runner.name = 'Woven runner';
+  root.reachGeometry = runner;
   runner.rotation.y = Math.PI / 2;
   runner.add(
     cloth,

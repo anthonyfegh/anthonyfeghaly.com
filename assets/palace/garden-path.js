@@ -1,5 +1,6 @@
 import { roomDoors, houseRoomPose, isHouseRoom } from './house-rooms.js';
 import * as T from './vendor/three.module.min.js';
+import { withinReach } from './item-reach.js';
 
 const gardenLeg = [
   [-0.75, 20],
@@ -51,6 +52,15 @@ export function gardenPose(t, aspect, approach = 0) {
   // Keep the roadside composition fixed as exhibits move around the garden.
   const openingYaw = T.MathUtils.degToRad(-20.379);
   at.x = T.MathUtils.lerp(at.x, eye.x + Math.tan(openingYaw) * (eye.z - at.z), roadside);
+  // Keep the post in view during the stretch where it can be reached.
+  // The glance follows walk progress, including when retracing the path.
+  const glance = T.MathUtils.smootherstep(t, .37, .49) * (1 - T.MathUtils.smootherstep(t, .53, .64));
+  if (glance > 0) {
+    const post = exhibits.mailbox;
+    const bearing = Math.atan2(post.x - eye.x, Math.max(.8, eye.z - post.z));
+    const yaw = T.MathUtils.lerp(Math.atan2(at.x - eye.x, 6.1), bearing, glance * (.65 + .22 * narrow));
+    at.x = eye.x + 6.1 * Math.tan(yaw);
+  }
   const pathFov = 51 + 24 * narrow;
   const openingFov = Math.max(pathFov, T.MathUtils.radToDeg(2 * Math.atan(.44 / aspect)));
   const terraceFov = Math.max(pathFov + 7, T.MathUtils.radToDeg(2 * Math.atan(0.56 / aspect)));
@@ -91,7 +101,8 @@ export function gardenTargets(buttons, camera, width, height, room = 'patio') {
   for (const link of buttons) {
     const id = link.dataset.object,
       mark = roomDoors[id] || exhibits[id];
-    if (!mark || (mark.room || 'patio') !== room) { link.hidden = true; continue; }
+    link.disabled = !mark || (mark.room || 'patio') !== room || !withinReach(camera.position, mark);
+    if (link.disabled) { link.hidden = true; continue; }
     let left = width,
       right = 0,
       top = height,
@@ -133,11 +144,11 @@ export function gardenTargets(buttons, camera, width, height, room = 'patio') {
 
 export function stillGardenTargets(marks, buttons) {
   const camera = new T.PerspectiveCamera(51, 1, 0.05, 180);
-  return (position, room = 'patio') => {
+  return (position, room = 'patio', porch = 0) => {
     const width = marks.clientWidth,
       height = marks.clientHeight;
     if (!width || !height) return;
-    const pose = isHouseRoom(room) ? houseRoomPose(room, position, width / height) : gardenPose(position, width / height);
+    const pose = isHouseRoom(room) ? houseRoomPose(room, position, width / height) : gardenPose(position, width / height, porch);
     aimGardenCamera(camera, pose, width, height);
     gardenTargets(buttons, camera, width, height, room);
   };

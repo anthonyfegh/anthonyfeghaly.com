@@ -1,6 +1,6 @@
-import { buildHouseRoom, houseRoomPose, isHouseRoom } from './house-rooms.js';
+import { buildHouseRoom, houseRoomPose, isHouseRoom, roomDoors } from './house-rooms.js';
 import * as T from './vendor/three.module.min.js';
-import { itemHover } from './item-hover.js';
+import { itemInteraction } from './item-interaction.js';
 import { itemInspection } from './item-inspect.js';
 import { items } from './items/index.js';
 import { beginAssembly } from './assembly.js';
@@ -334,23 +334,27 @@ export function createWorld(host, targets) {
       try { renderer.render(scene,cam); } finally { renderer.autoClear=true; }
     } else renderer.render(activeScene,cam);
   }
+  let requestedItem = null;
   let visible = false,
     frame = 0;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   const root = host.parentElement;
   for (const link of targets) {
     const item = items.find(entry => entry.id === link.dataset.object);
-    link.toggleAttribute('data-item', Boolean(item));
-    if (item?.hoverLabel) link.setAttribute('aria-description', item.hoverLabel);
+    link.toggleAttribute('data-item', Boolean(item || roomDoors[link.dataset.object]));
+    if (item?.itemLabel) link.setAttribute('aria-description', item.itemLabel);
   }
   const inspection = itemInspection(renderer.domElement, camera, requestDraw);
-  const hover = itemHover({
+  const interaction = itemInteraction({
     surface: root, renderer, scene, camera, redraw: requestDraw,
+    activeScene: () => activeScene,
+    itemRoot: () => view === 'bedroom' ? interior : view === 'patio' ? setting.group : activeScene,
     activate(item,button,point) {
       if(item.userData.palaceItem==='tablet')root.dispatchEvent(new Event('palace:tablet'));
+      else if (roomDoors[item.userData.palaceItem]?.room === view) root.dispatchEvent(new Event('palace:exit-room'));
       else inspection.open(item,button,point);
     },
-    enabled: () => visible && (view === 'patio' || view === 'bedroom' && walked>=.22 && walked<=.83) && !root.hasAttribute('data-tablet-focus') && !greeting && !inspection.active && root.dataset.phase === 'ready' &&
+    enabled: () => visible && !root.hasAttribute('data-tablet-focus') && !greeting && !inspection.active && root.dataset.phase === 'ready' &&
       !root.querySelector('dialog[open]') && !document.querySelector('.mode-curtain')
   });
   let walked = 0, walkTarget = 0, lastStep = null, approachPosition = 0, porchApproach = 0;
@@ -440,7 +444,7 @@ export function createWorld(host, targets) {
   }
   function playGreeting(done, started) {
     if (!visible || calm.matches || view !== 'patio' || inspection.active) return false;
-    hover.reset();
+    interaction.reset();
     walkTarget = greetingGate;
     greeting = { render: oliCameraTake(setting.rug), done, started };
     requestDraw();
@@ -449,7 +453,7 @@ export function createWorld(host, targets) {
   let mailPose = 0,
     mailFlight = null;
   function setMailOpen(open) {
-    hover.reset();
+    interaction.reset();
     mailFlight = { from: mailPose, to: open ? 1 : 0, start: performance.now() };
     requestDraw();
   }
@@ -480,6 +484,15 @@ export function createWorld(host, targets) {
       }
     }
     if (activeScene === scene) lightAndLayers(time);
+    if (requestedItem) {
+      // A Catalog return can move the camera and change visible rooms in the same frame.
+      const item = requestedItem;
+      requestedItem = null;
+      if (interaction.inReach(item)) {
+        scene.updateMatrixWorld(true);
+        inspection.open(item, targets.find(button => button.dataset.object === item.userData.palaceItem));
+      }
+    }
     let itemsMoving = false;
     if (activeScene === scene && !previousInside) {
       for (const item of setting.items) {
@@ -487,9 +500,9 @@ export function createWorld(host, targets) {
       }
     }
     present(inspection.frame(time));
-    const flashing = hover.draw(time);
+    interaction.draw();
     placeLinks();
-    if (greeting || mailFlight || flashing || inspection.moving || gate.moving && view === 'bedroom' || walked !== walkTarget) requestDraw();
+    if (greeting || mailFlight || inspection.moving || gate.moving && view === 'bedroom' || walked !== walkTarget) requestDraw();
     else if (activeScene === scene && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, previousInside ? 360 : itemsMoving ? 24 : 65);
   }
   function requestDraw() {
@@ -549,10 +562,12 @@ export function createWorld(host, targets) {
     walked = walkTarget = clamp(position);
     lastStep = null;
     inspection.reset();
-    hover.reset();
+    interaction.reset();
+    requestedItem = null;
     view = key;
-    for (const target of targets) target.hidden = true;
+    for (const target of targets) target.disabled = target.hidden = true;
     pose = stop(key);
+    aim();
     setDoor(key === 'bedroom' ? T.MathUtils.smoothstep(position,0,.135) : 0);
     requestDraw();
   }
@@ -564,7 +579,7 @@ export function createWorld(host, targets) {
     if (on) requestDraw();
     else {
       endGreeting();
-      hover.reset();
+      interaction.reset();
       clearTimeout(tick);
       cancelAnimationFrame(frame);
       frame = 0;
@@ -580,10 +595,8 @@ export function createWorld(host, targets) {
     context.drawImage(renderer.domElement, 0, 0, w, h);
   }
   function inspect(id) {
-    const item = setting.items.find(object => object.userData.palaceItem === id);
-    if (!item || greeting) return;
-    scene.updateMatrixWorld(true);
-    inspection.open(item, targets.find(button => button.dataset.object === id));
+    requestedItem = setting.items.find(object => object.userData.palaceItem === id);
+    requestDraw();
   }
   return { setTabletLens, setDestination, playGreeting, endGreeting, setWalk, setPorchApproach, canWalk: true, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
 }

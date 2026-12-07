@@ -2,7 +2,7 @@ import * as T from '../assets/palace/vendor/three.module.min.js';
 import { items, buildItem } from '../assets/palace/items/index.js';
 import { oliCameraLock, oliCameraTake } from '../assets/palace/oli-camera.js';
 import { doors } from './doors.js';
-import { itemHover } from '../assets/palace/item-hover.js';
+import { itemInteraction } from '../assets/palace/item-interaction.js';
 import { itemInspection } from '../assets/palace/item-inspect.js';
 
 const $ = selector => document.querySelector(selector);
@@ -75,8 +75,12 @@ function stopOli() {
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 calm.addEventListener('change', schedule);
 const inspection = renderer && itemInspection(canvas, camera, schedule);
-const hover = renderer && itemHover({
+const orbitCenter = new T.Vector3(), viewer = new T.Vector3();
+const interaction = renderer && itemInteraction({
   surface: stage, renderer, scene, camera, redraw: schedule,
+  // In an orthographic review the frustum zoom represents walking closer.
+  itemRoot: () => subject,
+  viewpoint: () => viewer.copy(camera.position).sub(orbitCenter).multiplyScalar(.72 / zoom).add(orbitCenter),
   activate: (object, trigger) => model.setOpening ? toggleDoor() : inspection.open(object, trigger),
   enabled: () => interactive && !inspection.active && !oliTake
 });
@@ -104,7 +108,7 @@ function aim(angle, elevation, aspect, scale, preset = framing) {
   camera.updateProjectionMatrix();
   const reach = 5 * Math.cos(elevation);
   camera.position.set(x + reach * Math.sin(angle), targetY + 5 * Math.sin(elevation), z + reach * Math.cos(angle));
-  camera.lookAt(x, targetY, z);
+  camera.lookAt(orbitCenter.set(x, targetY, z));
   floor.visible = camera.position.y > 0.05;
 }
 
@@ -127,8 +131,8 @@ function draw(time) {
   if (oliTake && !oliTake(camera, time)) stopOli();
   const animating = model.advance?.(time, !calm.matches, camera.position);
   renderer.render(scene, inspection.frame(time));
-  const flashing = hover.draw(time);
-  if (oliTake || spinning || animating || flashing || inspection.moving || travel) schedule();
+  interaction.draw();
+  if (oliTake || spinning || animating || inspection.moving || travel) schedule();
 }
 function setOpening(value) {
   opening = value;
@@ -158,7 +162,7 @@ $('.oli-play').onclick = () => {
   pitch = .29;
   zoom = 2.45;
   view = null;
-  hover.reset();
+  interaction.reset();
   oliTake = oliCameraTake(model);
   oliLock.showModal();
   sync();
@@ -259,7 +263,7 @@ function selectItem(next) {
   const compare = model?.setOpening && doors.includes(next)
     ? { opening, view, yaw, pitch, zoom, framing } : null;
   inspection?.reset();
-  hover?.reset();
+  interaction?.reset();
   if (model) {
     subject.remove(model);
     model.dispose?.();
@@ -329,8 +333,8 @@ function displayMode() {
   help.textContent = interactive ? 'Drag to rotate. Scroll or pinch to zoom.'
     : item.sheet || thumbnails.length ? 'Choose a saved camera view.' : 'Enable WebGL to inspect this model.';
   if (interactive && matchMedia('(any-hover:hover) and (any-pointer:fine)').matches)
-    help.textContent = model.spinBy ? 'Drag the globe to spin. Drag the background to orbit. Click the globe to inspect.'
-      : 'Click to inspect. Drag to rotate. Scroll to zoom.';
+    help.textContent = model.spinBy ? 'Drag the globe to spin. Drag the background to orbit. Zoom within reach to inspect.'
+      : 'Scroll closer until the outline appears. Click to inspect.';
   $('.zoom').hidden = !interactive;
   turn.hidden = !interactive;
   $('.reset').hidden = !interactive;
@@ -345,7 +349,7 @@ canvas.addEventListener('webglcontextlost', e => {
   interactive = false;
   stopOli();
   inspection?.reset();
-  hover?.reset();
+  interaction?.reset();
   spinning = false;
   setView(view ?? 0);
   displayMode();
@@ -374,7 +378,7 @@ function separation() {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 stage.addEventListener('pointerdown', e => {
-  if (!interactive || e.button !== 0 || pointers.size >= 2 || hover.ownsDrag(e.pointerId)) return;
+  if (!interactive || e.button !== 0 || pointers.size >= 2 || interaction.ownsDrag(e.pointerId)) return;
   stage.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   spinning = false;
@@ -403,12 +407,11 @@ stage.addEventListener('keydown', e => {
   if (!interactive) return;
   switch (e.key) {
     case 'Enter':
-      if (e.repeat) return;
+      if (e.repeat || !interaction.inReach(model)) return;
       if (model.setOpening) { toggleDoor(); break; }
-      if (!matchMedia('(any-hover:hover) and (any-pointer:fine)').matches) return;
       spinning = false;
       sync();
-      hover.reset();
+      interaction.reset();
       inspection.open(model, stage);
       break;
     case 'ArrowLeft': orbit(0.13, 0); break;

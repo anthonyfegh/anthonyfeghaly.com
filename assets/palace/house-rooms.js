@@ -240,7 +240,24 @@ function conference(shell, s, scene) {
   board(s, scene, 'forge', 5.36, 5.6, 4.58, -Math.PI / 2);
   board(s, scene, 'council', 5.36, 11.5, 4.35, -Math.PI / 2);
   board(s, scene, 'smartpot', -2.48, 0.025, 4.42, 0);
-  const entry = mount(s, scene, roomDoors['projects-door'].x, 0, 0);
+  roomDoor(scene, 'projects-door', 0, projectDoor);
+  light(scene, -2.8, 2.95, 6.7, '#ffdea8', 19, 8);
+  light(scene, 1.3, 3.1, 10.9, '#ffdaab', 30, 11);
+  light(scene, 0.2, 3.25, 2.0, '#ffebc6', 19, 8);
+}
+
+function roomDoor(scene, id, z, build) {
+  const door = new T.Group(), parts = solids();
+  const mark = roomDoors[id];
+  door.userData.palaceItem = id;
+  door.userData.reachMark = mark;
+  build(mount(parts, door, mark.x, 0, z));
+  const mesh = staticMesh(parts, new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: T.DoubleSide }));
+  mesh.castShadow = true;
+  door.add(mesh);
+  scene.add(door);
+}
+function projectDoor(entry) {
   entry.box(0, 1.4, 0.035, 2.07, 2.8, 0.08, '#584838');
   for (const side of [-1, 1]) {
     entry.box(side * 0.485, 1.38, 0.094, 0.938, 2.72, 0.075, walnut);
@@ -249,13 +266,9 @@ function conference(shell, s, scene) {
     entry.box(side * 0.13, 1.09, 0.197, 0.025, 0.28, 0.08, honey);
   }
   entry.image(nameplate('Projects', '#3c514c', '#eedcb9'), 0, 3.05, 0.05, 1.34, 0.28);
-  light(scene, -2.8, 2.95, 6.7, '#ffdea8', 19, 8);
-  light(scene, 1.3, 3.1, 10.9, '#ffdaab', 30, 11);
-  light(scene, 0.2, 3.25, 2.0, '#ffebc6', 19, 8);
 }
 
-function rollerDoor(s, scene) {
-  const shutter = mount(s, scene, roomDoors['skills-door'].x, 0, 0.035);
+function rollerDoor(shutter) {
   shutter.box(0, 1.68, 0, 4.8, 3.45, 0.08, iron);
   for (let i = 0; i < 15; i++) {
     const y = 0.12 + i * 0.215;
@@ -381,7 +394,7 @@ function garage(structure, s, scene) {
       structure.box(x, 3.9, z, 0.17, 0.086, 2.35, '#586b71');
       structure.box(x, 3.85, z, 0.13, 0.032, 2.27, '#efffff');
     }
-  rollerDoor(s, scene);
+  roomDoor(scene, 'skills-door', .035, rollerDoor);
   serviceLift(s, scene);
   electronics(s, scene);
   const sidewall = mount(s, scene, -5.35, 0, 9.3, Math.PI / 2);
