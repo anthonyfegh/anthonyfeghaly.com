@@ -90,20 +90,20 @@ for (const [id, room] of Object.entries(houseRooms)) {
   button.type = 'button';
   button.hidden = true;
   button.dataset.object = id + '-door';
-  label.textContent = 'Open ' + room.title;
-  button.setAttribute('aria-label', 'Open ' + room.title + ' in Catalog');
+  label.textContent = 'Outside';
+  button.setAttribute('aria-label', 'Leave ' + room.title + ' for the patio');
   button.append(label);
-  button.onclick = () => goCatalog(catalogFor(id));
+  button.onclick = exitHouseRoom;
   roomMarks.append(button);
 }
-const returnToIndex = document.createElement('button');
-returnToIndex.className = 'back-to-index';
-returnToIndex.type = 'button';
-returnToIndex.textContent = '← Index';
-returnToIndex.setAttribute('aria-label', 'Return to the Index');
-returnToIndex.hidden = true;
-returnToIndex.onclick = exitHouseRoom;
-root.append(returnToIndex);
+const exitToPatio = document.createElement('button');
+exitToPatio.className = 'exit-to-patio';
+exitToPatio.type = 'button';
+exitToPatio.textContent = '← Outside';
+exitToPatio.setAttribute('aria-label', 'Step outside onto the patio');
+exitToPatio.hidden = true;
+exitToPatio.onclick = exitHouseRoom;
+root.append(exitToPatio);
 const targets = [...roomMarks.querySelectorAll('[data-object]')];
 const mailbox = targets.find((button) => button.dataset.object === 'mailbox');
 const rooms = { patio: { title: 'Garden path and patio' }, bedroom: { title: 'Entrance hall' }, ...houseRooms };
@@ -141,7 +141,7 @@ const walk = roomWalk(root, value => world?.setWalk(value), value => {
   if (isHouseRoom(room) && path === catalogFor(room)) enterHouseRoom(room);
   else goCatalog(path);
   return true;
-}, showWalkIndex, value => world?.setPorchApproach(value), snapshot);
+}, showWalkIndex, value => world?.setPorchApproach(value), snapshot, exitHouseRoom);
 
 function showWalkIndex(on, fromScroll) {
   const indexPath = catalogFor('bedroom');
@@ -150,9 +150,9 @@ function showWalkIndex(on, fromScroll) {
   else indexLink?.removeAttribute('aria-current');
   if (!fromScroll) return;
   document.title = on ? 'Index | Anthony Feghaly' : 'Anthony Feghaly';
-  modeSwitch.dataset.mode = on ? 'immersive' : 'catalog';
-  modeSwitch.setAttribute('aria-label', on ? 'Switch to Immersive' : 'Switch to Catalog');
-  modeSwitch.href = on ? address(null) + '?mode=immersive' : address(catalogFor('patio'));
+  modeSwitch.dataset.mode = 'catalog';
+  modeSwitch.setAttribute('aria-label', 'Switch to Catalog');
+  modeSwitch.href = address(on ? indexPath : catalogFor('patio'));
   // Keep the walk in one history entry. A shared Index link still opens the
   // standalone catalog, while Back and reload can restore this continuous walk.
   history.replaceState({ ...history.state, palaceRoom: 'patio', palaceItem: null, palaceWalk: 1,
@@ -235,22 +235,33 @@ window.addEventListener('keydown', (e) => {
     }
   }
 });
+// A little before the first dissolve pin: both standing still and walking
+// backwards show the house, and the next forward steps reveal the Index again.
+const doorstep = { palaceRoom: 'patio', palaceWalk: 1, patioScroll: .70 };
+let leavingRoom = false;
 function enterHouseRoom(id) {
   if (!isHouseRoom(id)) return;
-  let indexOffset;
-  if (isCatalog()) {
-    const { path, y } = rememberCatalog();
-    if (path !== catalogFor('bedroom')) return;
-    history.replaceState({ ...history.state, catalogY: y }, '');
-    indexOffset = 1 + y / Math.max(1, innerHeight);
-  } else {
-    if (!walk.index.atIndex) return;
-    rememberWalk();
-    indexOffset = walk.index.offset;
+  const fromWalk = !isCatalog();
+  if (!fromWalk && currentPath() !== catalogFor('bedroom')) return;
+  function enter() {
+    if (fromWalk) {
+      if (isCatalog() || !walk.index.atIndex) return;
+      // The chooser is part of crossing the threshold. Back should retrace
+      // that crossing to the outdoors; Forward should restore the chosen room.
+      history.replaceState(doorstep, '', address(null));
+    } else {
+      history.replaceState({ ...history.state, catalogY: reader.position().y }, '');
+    }
+    history.pushState({ palaceRoom: id, palaceWalk: 0, fromDoorstep: fromWalk }, '', address(null));
+    syncLocation();
+    walk.focus();
   }
-  history.pushState({ palaceRoom: id, palaceWalk: 0, indexOffset, fromIndex: true }, '', address(null));
-  syncLocation();
-  walk.focus();
+  if (fromWalk && document.startViewTransition && !motion.matches) {
+    // Let the printed Index give way to the room in place, keeping the masthead fixed.
+    root.style.viewTransitionName = 'house-threshold';
+    const transition = document.startViewTransition(enter);
+    transition.finished.finally(() => root.style.removeProperty('view-transition-name'));
+  } else enter();
 }
 function openWalkIndex(offset = 1) {
   rememberWalk();
@@ -261,8 +272,14 @@ function openWalkIndex(offset = 1) {
 }
 function exitHouseRoom() {
   if (!isHouseRoom(active) || isCatalog()) return;
-  if (history.state?.fromIndex) history.back();
-  else openWalkIndex(history.state?.indexOffset);
+  if (leavingRoom) return;
+  if (history.state?.fromDoorstep && history.length > 1) {
+    leavingRoom = true;
+    history.back();
+  } else {
+    history.replaceState(doorstep, '', address(null));
+    syncLocation();
+  }
 }
 function rememberCatalog() {
   const path = currentPath();
@@ -288,10 +305,11 @@ function goCatalog(path, fromPage = false, y) {
   const previous = history.state || {};
   const walkRoom = fromPage ? previous.walkRoom : active;
   const walkItem = fromPage ? previous.walkItem : inspectedItem() || palaceFor(path).item;
-  history.pushState({ palaceWalk: previous.palaceWalk, indexOffset: previous.indexOffset, walkRoom, walkItem, catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
+  history.pushState({ palaceWalk: previous.palaceWalk, walkRoom, walkItem, catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
   syncLocation();
 }
 function syncLocation(fromPill = false) {
+  leavingRoom = false;
   const fromOpening = Boolean(opening);
   opening?.dispose();
   opening = null;
@@ -329,6 +347,7 @@ function syncLocation(fromPill = false) {
     } else {
       const room = Object.hasOwn(rooms, state.palaceRoom) ? state.palaceRoom : 'patio';
       document.title = 'Anthony Feghaly';
+      root.toggleAttribute('data-doorstep-poster', room === 'patio' && state.palaceWalk === 1 && Math.abs(state.patioScroll - doorstep.patioScroll) < .001);
       showView(room, state.palaceWalk);
       window.scrollTo(0, 0);
       world?.resize();
@@ -360,20 +379,20 @@ function syncLocation(fromPill = false) {
 }
 function toggleMode(explicitItem) {
   if (document.querySelector('.mode-curtain')) return;
-  if (walk.index.atIndex && !isCatalog()) return walk.index.toPatio();
+  if (walk.index.atIndex && !isCatalog()) {
+    return goCatalog(catalogFor('bedroom'), false, Math.max(0, walk.index.offset - 1) * root.clientHeight);
+  }
   if (isCatalog()) {
     const catalog = rememberCatalog();
     const { room, item } = palaceFor(catalog.path);
     history.replaceState({ ...history.state, catalogY: catalog.y }, '', address(catalog.path));
     const saved = history.state;
     if (catalog.path.split('#')[0] === catalogFor('bedroom')) {
-      history.pushState({ palaceRoom: 'patio', palaceWalk: 1, catalog }, '', address(null));
-      syncLocation();
-      return;
+      return openWalkIndex(1 + catalog.y / Math.max(1, root.clientHeight));
     }
     const vantage = {mailbox:.36821, olivio:1};
     const position = saved?.walkRoom === room && (!item || saved.walkItem === item) && saved.palaceWalk != null ? saved.palaceWalk : (vantage[item] ?? entryPosition(room));
-    history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: position, indexOffset: saved?.indexOffset, catalog }, '', address(null));
+    history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: position, catalog }, '', address(null));
     syncLocation();
   } else {
     const item = explicitItem || inspectedItem();
@@ -394,8 +413,13 @@ document.addEventListener('click', event => {
   if (walk.index.atIndex && link.dataset.sitePath === catalogFor('bedroom')) {
     walk.index.scrollToOffset(1);
   } else if (!isCatalog() && link.dataset.sitePath === catalogFor('bedroom')) {
-    if (isHouseRoom(active)) exitHouseRoom();
-    else openWalkIndex();
+    openWalkIndex();
+  } else if (!isCatalog() && link.dataset.sitePath === catalogFor('patio')) {
+    if (active !== 'patio' || walk.position !== entryPosition('patio')) {
+      rememberWalk();
+      history.pushState({ palaceRoom: 'patio' }, '', address(null));
+      syncLocation();
+    }
   } else if (link === modeSwitch) toggleMode();
   else goCatalog(link.dataset.sitePath || link.getAttribute('href'), isCatalog());
 });
@@ -418,7 +442,7 @@ function finish(enableWalk = true) {
   if (root.dataset.phase !== 'ready') world?.assemble(1);
   root.dataset.phase = 'ready';
   roomMarks.hidden = active === 'bedroom';
-  returnToIndex.hidden = !isHouseRoom(active);
+  exitToPatio.hidden = !isHouseRoom(active);
   modeSwitch.hidden = false;
   if (!isCatalog() && !walk.index.atIndex) {
     modeSwitch.dataset.mode = 'catalog';

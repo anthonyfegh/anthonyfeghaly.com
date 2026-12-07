@@ -193,7 +193,21 @@ html[data-experience] #palace:not([data-phase='ready']) .palace-stage {
   #palace[data-view='skills'] .palace-stage:empty { background-image: url('./skills-portrait.webp'); }
   #palace[data-view='projects'] .palace-stage:empty { background-image: url('./projects-portrait.webp'); }
 }
-.back-to-index {
+/* The last backward steps inside reveal the same doorstep frame that resumes
+   the exterior walk. It also covers the initial seek in the filmed version. */
+#palace { --doorstep-image: url('./doorstep.webp'); }
+@media (max-aspect-ratio: 6/5) {
+  #palace { --doorstep-image: url('./doorstep-portrait.webp'); }
+}
+#palace[data-doorstep-poster][data-view='patio'] .palace-stage:empty {
+  background-image: var(--doorstep-image);
+}
+#palace:is([data-view='skills'], [data-view='projects'])::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: var(--doorstep-image) center / cover; opacity: var(--sill-crossing, 0);
+}
+::view-transition-group(house-threshold) { animation-duration: .24s; }
+.exit-to-patio {
   position: absolute; z-index: 4; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));
   min-height: 44px; padding: 0 16px; border: 1px solid #978b73; border-radius: 2em;
   color: #fff3da; background: #272622ef; font: 550 .9rem Manrope, system-ui; cursor: pointer;

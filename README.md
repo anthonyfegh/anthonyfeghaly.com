@@ -137,8 +137,10 @@ and keyboard use the same scroll surface through the menu. Scrolling up brings t
 retraces the garden path. The door is part of the scenery.
 The garden walk shows a single cottage. From the immersive Index, select Skills
 to enter its vaulted workshop or Projects to enter its print room. Each interior
-loads on selection and has a door to its Catalog counterpart. Index or Escape
-returns to the room list. The Catalog Index also has a red pill beside each available
+loads on selection. Backing across its entrance, using the door or Outside
+control, or pressing Escape brings you back to the patio
+just before the dissolve. Browser Back retraces an immersive entry the same way.
+The header Index lets you choose another room directly. The Catalog Index also has a red pill beside each available
 room for direct entry. The room geometry is in `assets/palace/house-rooms.js`.
 
 The Bedroom route opens on an unfurnished vestibule with a recessed plaster niche.

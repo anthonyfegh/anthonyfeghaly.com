@@ -144,10 +144,6 @@ export function walkIndex(track, spacer, navigate, reached, approach, snapshot, 
       return Math.min(1, distance / travel) + Math.max(0, distance - travel) / track.clientHeight;
     },
     scrollToOffset,
-    toPatio() {
-      track.focus({ preventScroll: true });
-      track.scrollTo({ top: spacer.offsetHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    },
     show(offset) {
       approachSpace.hidden = sheet.hidden = false;
       // Reserve restored offsets below the fold until the real page has measured itself.

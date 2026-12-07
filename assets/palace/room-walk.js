@@ -10,14 +10,18 @@ export function entryPosition(room, saved) {
   return Number.isFinite(saved) ? Math.min(1, Math.max(start, saved)) : start;
 }
 
+// Inside, leave a little native scroll travel behind the entry point. Backing
+// across it works with the same wheel, keyboard and touch gestures as walking.
+const roomSill = 64;
 export function positionAtScroll(room, track) {
   const start = entryPosition(room);
-  const fraction = Math.min(1, Math.max(0, track.scrollTop / Math.max(1, track.querySelector('.walk-length').offsetHeight)));
+  const distance = track.scrollTop - (isHouseRoom(room) ? roomSill : 0);
+  const fraction = Math.min(1, Math.max(0, distance / Math.max(1, track.querySelector('.walk-length').offsetHeight)));
   return start + fraction * (1 - start);
 }
 
 // Native scroll zero always corresponds to the first reachable camera position.
-export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, reached, movePorch, snapshot) {
+export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, reached, movePorch, snapshot, stepOutside) {
   const track = document.createElement('div'),
     hint = document.createElement('p');
   track.className = 'walk-track';
@@ -77,7 +81,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
   function placeTrack(offset = 0) {
     const start = entryPosition(room);
     if (offset > 0) index.scrollToOffset(offset);
-    else track.scrollTop = Math.round((position - start) / (1 - start) * range());
+    else track.scrollTop = (isHouseRoom(room) ? roomSill : 0) + Math.round((position - start) / (1 - start) * range());
     placedTop = track.scrollTop;
   }
   function unlock() {
@@ -155,6 +159,14 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
         placeTrack();
         return;
       }
+      if (isHouseRoom(room)) {
+        const backingOut = Math.max(0, 1 - track.scrollTop / roomSill);
+        root.style.setProperty('--sill-crossing', backingOut);
+        if (backingOut >= 1) {
+          stepOutside();
+          return;
+        }
+      }
       const next = positionAtScroll(room, track);
       const crossing = room === 'patio' && position < greetingGate && next >= greetingGate;
       const play = crossing && !hasSeenOli() && !motion.matches && !document.hidden &&
@@ -177,6 +189,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
   function hide() {
     cancelGreeting();
     index.hide();
+    root.style.removeProperty('--sill-crossing');
     track.hidden = hint.hidden = true;
     greeting?.remove();
     greeting = null;
@@ -210,6 +223,7 @@ export function roomWalk(root, move, showFrame, playLive, stopLive, navigate, re
       track.setAttribute('aria-label', 'Walk ' + place + '. Scroll down to move forward or up to retrace your steps.');
       position = entryPosition(room, value);
       track.style.setProperty('--walk-span', isHouseRoom(key) ? .36 : 1 - entryPosition(room));
+      spacer.style.marginTop = isHouseRoom(key) ? roomSill + 'px' : '';
       track.hidden = false;
       if (key === 'patio') index.show(offset);
       else index.hide();
