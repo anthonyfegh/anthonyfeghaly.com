@@ -1,6 +1,7 @@
 import { MathUtils } from './vendor/three.module.min.js';
 
-const maxPitch = MathUtils.degToRad(30);
+// At an exact pole the look direction is parallel to world up and yaw is undefined.
+const maxPitch = Math.PI / 2 - .0001;
 export function clampPitch(angle) {
   return MathUtils.clamp(angle, -maxPitch, maxPitch);
 }

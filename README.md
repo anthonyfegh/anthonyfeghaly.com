@@ -184,7 +184,9 @@ On desktop, holding the pointer on a visible, reachable item for 380 ms starts a
 toward the center of the item as the scene cursor glides to the center of the
 canvas. The next mouse movement turns the view from that heading. Clicks inspect
 or walk at the visible cursor. Leaving the scene restores the system pointer.
-The walk camera limits tilt to ±30°.
+Desktop mouse-look uses the same angular sensitivity before and after the cursor
+recenters. You can look up to the ceiling or down to the ground and reverse
+immediately at either end.
 
 A desktop click moves closer from the current viewpoint and unfolds the item's
 menu at the same rate. An item can supply an `inspectionPitch` in degrees above the horizontal.

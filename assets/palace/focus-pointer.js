@@ -1,28 +1,18 @@
 import { focusProgress } from './item-focus.js';
 
-// A scene-only pointer. The mapping is continuous all the way back to the
-// native pointer at the edges, so controls outside the canvas work normally.
+// Centering adds a screen-space offset. Further mouse travel keeps its usual scale.
 export function focusPointer(surface, canvas, redraw) {
   const dot = document.createElement('span');
   dot.className = 'scene-pointer';
   dot.setAttribute('aria-hidden', 'true');
   let mapping, physical, blend = 1;
-  function edgeWeight(value, origin, low, high) {
-    if (value === origin) return 1;
-    const edge = value < origin ? low : high;
-    return edge === origin ? 0 : (value - edge) / (origin - edge);
-  }
   function position(event) {
     const x = event.clientX, y = event.clientY;
     if (!mapping) return { x, y };
-    const { bounds, origin, from, to } = mapping;
-    // Interpolate between the displaced origin and the four fixed edges.
-    const weight = Math.max(0, Math.min(
-      edgeWeight(x, origin.x, bounds.left, bounds.right),
-      edgeWeight(y, origin.y, bounds.top, bounds.bottom)));
+    const { bounds, from, to } = mapping;
     return {
-      x: x + weight * (from.x + blend * (to.x - from.x)),
-      y: y + weight * (from.y + blend * (to.y - from.y))
+      x: Math.max(bounds.left, Math.min(bounds.right - 1, x + from.x + blend * (to.x - from.x))),
+      y: Math.max(bounds.top, Math.min(bounds.bottom - 1, y + from.y + blend * (to.y - from.y)))
     };
   }
   function paint() {
@@ -33,7 +23,7 @@ export function focusPointer(surface, canvas, redraw) {
   function recenter(event, start, reducedMotion) {
     const bounds = canvas.getBoundingClientRect();
     const origin = { x:event.clientX, y:event.clientY }, previous = position(event);
-    mapping = { bounds, origin, start, reducedMotion,
+    mapping = { bounds, start, reducedMotion,
       from: { x:previous.x - origin.x, y:previous.y - origin.y },
       to: { x:bounds.left + bounds.width / 2 - origin.x, y:bounds.top + bounds.height / 2 - origin.y }
     };
@@ -53,13 +43,12 @@ export function focusPointer(surface, canvas, redraw) {
   function input(event) {
     if (!mapping || event.pointerType !== 'mouse') return;
     if (event.type === 'pointermove' && event.clientX === physical.clientX && event.clientY === physical.clientY) return;
-    if (blend < 1) {
-      // Interrupt the glide at the visible position, including on an early click.
-      const { from, to } = mapping;
-      to.x = from.x + blend * (to.x - from.x);
-      to.y = from.y + blend * (to.y - from.y);
-      blend = 1;
-    }
+    // Take over at the visible position and discard travel past the canvas edge.
+    // Reversing direction then moves the arrow immediately.
+    const spot = position(event);
+    mapping.to.x = spot.x - event.clientX;
+    mapping.to.y = spot.y - event.clientY;
+    blend = 1;
     physical = { clientX:event.clientX, clientY:event.clientY };
     paint();
   }

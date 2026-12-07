@@ -2,6 +2,8 @@ import * as T from './vendor/three.module.min.js';
 import { floorRoute, floorHeight, onFloor } from './walk-floor.js';
 import { blendHeading, clampPitch, focusProgress, turnToItem } from './item-focus.js';
 
+const lookRadiansPerPixel = T.MathUtils.degToRad(.075);
+
 function destinationMark() {
   const root = new T.Group();
   const paint = new T.MeshBasicMaterial({ color: '#ffe5ae', transparent: true, depthWrite: false,
@@ -169,29 +171,30 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   function allowed(e) {
     return enabled() && !e.target.closest('dialog, a, .tablet-back, iframe');
   }
+  function lookBy(dx, dy) {
+    yaw += dx * lookRadiansPerPixel;
+    pitch = clampPitch(pitch - dy * lookRadiansPerPixel);
+  }
   function hoverLook(e) {
     if (e.buttons || !allowed(e) || e.target.closest('button')) {
       if (edgeTurn) saveAfterLook();
       mouse = null; edgeTurn = 0;
       return;
     }
-    const rect = track.getBoundingClientRect();
     if (mouse && mouse.clientX === e.clientX && mouse.clientY === e.clientY && (cameraTurn || followRoute)) return;
     cameraTurn = null;
     followRoute = false;
-    const spot = pointerAt(e);
     if (mouse) {
-      // Map both samples through the current glide offset. Only physical movement turns the view.
-      const previous = pointerAt(mouse);
-      const sensitivity = T.MathUtils.degToRad(camera.fov) * .75 / rect.height;
-      yaw += (spot.x - previous.x) * sensitivity;
-      pitch = clampPitch(pitch - (spot.y - previous.y) * sensitivity);
+      const dx = e.clientX - mouse.clientX;
+      lookBy(dx, e.clientY - mouse.clientY);
+      if (dx) {
+        // Only a sideways push into a screen edge engages continuous turning.
+        const rect = track.getBoundingClientRect();
+        const across = (e.clientX - rect.left) / rect.width * 2 - 1;
+        edgeTurn = dx * across > 0 ? Math.sign(across) * T.MathUtils.smoothstep(Math.abs(across), .84, .99) * 1.55 : 0;
+      } else if (e.clientY !== mouse.clientY) edgeTurn = 0;
     }
     mouse = e;
-    // At the last few pixels the cursor runs out of travel. Continue the turn
-    // there, and stop as soon as the cursor returns to the aiming area.
-    const across = (spot.x - rect.left) / rect.width * 2 - 1;
-    edgeTurn = Math.sign(across) * T.MathUtils.smoothstep(Math.abs(across), .84, .99) * 1.55;
     if (edgeTurn) clearTimeout(lookTimer);
     else saveAfterLook();
     redraw();
@@ -220,8 +223,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     if (!press.dragged) track.setPointerCapture(e.pointerId);
     root.dataset.looking = ''; root.dataset.walkUsed = '';
     press.dragged = suppressClick = true;
-    yaw -= dx * .0052;
-    pitch = clampPitch(pitch + dy * .0044);
+    lookBy(-dx, -dy);
     press.x = e.clientX; press.y = e.clientY;
     redraw();
   });
