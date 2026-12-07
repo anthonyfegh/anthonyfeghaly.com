@@ -160,9 +160,9 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
   ring.hidden = true;
   ring.setAttribute('aria-hidden', 'true');
   if (focus) document.body.append(ring);
-  let pointer = null, candidate = null, focusedItem = null, since = 0, fillStart = null, lastPick = -Infinity;
+  let pointer = null, candidate = null, since = 0, fillStart = null, lastPick = -Infinity;
   function stopHover() {
-    pointer = candidate = focusedItem = null;
+    pointer = candidate = null;
     fillStart = null;
     lastPick = -Infinity;
     ring.hidden = true;
@@ -174,7 +174,6 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     if (time - lastPick >= 32 || (fillStart !== null && time - fillStart >= fillDuration)) {
       lastPick = time;
       const item = nearby.size ? itemAtPointer(spot.x, spot.y, null, nearby) : null;
-      if (item !== focusedItem) focusedItem = null;
       if (item !== candidate) {
         candidate = item;
         since = time;
@@ -182,19 +181,15 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
         ring.hidden = true;
       }
     }
-    if (!candidate || candidate === focusedItem) return;
+    if (!candidate) return;
     if (time - since < hoverDelay) { redraw(); return; }
     // Let the ring be visible for the full fill even after a slow render.
     fillStart ??= time;
     const elapsed = time - fillStart;
     if (elapsed >= fillDuration) {
-      focusedItem = candidate;
-      scenePointer.recenter(pointer, time, calm.matches);
-      focus(itemCenter(candidate, aimPoint), time);
-      // Re-arm on fresh pointer input, so the turn itself cannot select another item.
-      pointer = candidate = null;
-      fillStart = null;
-      ring.hidden = true;
+      const restoreView = focus(itemCenter(candidate, aimPoint), time);
+      scenePointer.recenter(pointer, time, calm.matches, restoreView);
+      stopHover();
     } else {
       ring.style.setProperty('--sweep', (elapsed / fillDuration * 360) + 'deg');
       ring.style.left = spot.x + 'px';
@@ -222,7 +217,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     if (item?.spinBy) e.target.setPointerCapture(e.pointerId);
   });
   surface.addEventListener('pointermove', e => {
-    if (focus && desktop.matches && e.pointerType === 'mouse' && !e.buttons && enabled()
+    if (focus && !scenePointer.active && desktop.matches && e.pointerType === 'mouse' && !e.buttons && enabled()
         && !e.target.closest('a, dialog, iframe, button:not([data-item], .tablet-touch)')) {
       pointer = { clientX:e.clientX, clientY:e.clientY };
       lastPick = -Infinity;
@@ -245,7 +240,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
   });
   surface.addEventListener('pointerup', e => { if (press?.id === e.pointerId) endSpin(); });
   surface.addEventListener('pointerleave', e => {
-    scenePointer.reset();
+    scenePointer.leaveFocus();
     stopHover();
     if (!e.buttons || !press?.item?.spinBy) cancelPress();
   });

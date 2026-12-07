@@ -17,7 +17,8 @@ function destinationMark() {
   return { root, ring, paint };
 }
 
-export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, changed, save, redraw, calm, pointerAt }) {
+export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, changed, save, redraw, calm, scenePointer }) {
+  const pointerAt = scenePointer.position;
   const track = root.querySelector('.walk-track'), eye = new T.Vector3(), forward = new T.Vector3();
   const ray = new T.Raycaster(), cursor = new T.Vector2(), normalMatrix = new T.Matrix3();
   const mark = destinationMark(), up = new T.Vector3(0, 1, 0);
@@ -26,9 +27,17 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   let mouse = null, edgeTurn = 0, lookTimer = 0;
   let focusTurn = null;
   function focusOn(point, start) {
+    const previousYaw = yaw, previousPitch = pitch;
     clearLook();
     focusTurn = turnToItem(point, yaw, pitch, calm.matches, start);
     redraw();
+    return () => {
+      clearLook();
+      yaw = previousYaw;
+      pitch = previousPitch;
+      save();
+      redraw();
+    };
   }
   function clearLook() {
     focusTurn = null;
@@ -154,6 +163,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     return enabled() && !e.target.closest('dialog, a, .tablet-back, iframe');
   }
   function hoverLook(e) {
+    if (scenePointer.active) return;
     if (e.buttons || !allowed(e) || e.target.closest('button')) {
       if (edgeTurn) saveAfterLook();
       mouse = null; edgeTurn = 0;

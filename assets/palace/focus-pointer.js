@@ -30,10 +30,10 @@ export function focusPointer(surface, canvas, redraw) {
     dot.style.left = x + 'px';
     dot.style.top = y + 'px';
   }
-  function recenter(event, start, reducedMotion) {
+  function recenter(event, start, reducedMotion, restoreView) {
     const bounds = canvas.getBoundingClientRect();
     const origin = { x:event.clientX, y:event.clientY }, previous = position(event);
-    mapping = { bounds, origin, start, reducedMotion,
+    mapping = { bounds, origin, start, reducedMotion, restoreView,
       from: { x:previous.x - origin.x, y:previous.y - origin.y },
       to: { x:bounds.left + bounds.width / 2 - origin.x, y:bounds.top + bounds.height / 2 - origin.y }
     };
@@ -47,20 +47,37 @@ export function focusPointer(surface, canvas, redraw) {
   function update(time) {
     if (!mapping || blend === 1) return;
     blend = focusProgress(time, mapping.start, mapping.reducedMotion);
+    if (blend === 1 && outsideFocusBand()) return leaveFocus();
     paint();
     if (blend < 1) redraw();
   }
   function input(event) {
     if (!mapping || event.pointerType !== 'mouse') return;
-    if (blend < 1) {
-      // Interrupt the glide at the visible position, including on an early click.
+    if (blend < 1 && (event.buttons || event.type === 'pointerdown')) {
+      // An early click picks the position the visitor currently sees.
       const { from, to } = mapping;
       to.x = from.x + blend * (to.x - from.x);
       to.y = from.y + blend * (to.y - from.y);
       blend = 1;
     }
     physical = { clientX:event.clientX, clientY:event.clientY };
+    if (event.type === 'pointermove' && !event.buttons && blend === 1 && outsideFocusBand()) {
+      leaveFocus();
+      // This move dismissed the focus. Start ordinary mouse-look on the next one.
+      event.stopImmediatePropagation();
+      return;
+    }
     paint();
+  }
+  function outsideFocusBand() {
+    const { bounds } = mapping;
+    const across = (position(physical).x - bounds.left) / bounds.width;
+    return across <= .2 || across >= .8;
+  }
+  function leaveFocus() {
+    const restoreView = mapping?.restoreView;
+    reset();
+    restoreView?.();
   }
   function reset() {
     if (!mapping) return;
@@ -72,6 +89,6 @@ export function focusPointer(surface, canvas, redraw) {
   surface.addEventListener('pointerdown', input, true);
   window.addEventListener('resize', reset);
   window.addEventListener('scroll', reset, { capture:true, passive:true });
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab') reset(); }, true);
-  return { position, recenter, update, reset };
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab') leaveFocus(); }, true);
+  return { position, recenter, update, reset, leaveFocus, get active() { return Boolean(mapping); } };
 }

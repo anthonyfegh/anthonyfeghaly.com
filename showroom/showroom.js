@@ -85,6 +85,7 @@ const interaction = renderer && itemInteraction({
   itemRoot: () => subject,
   viewpoint: () => viewer.copy(camera.position).sub(orbitCenter).multiplyScalar(.72 / zoom).add(orbitCenter),
   focus(point, start) {
+    const previous = { yaw, pitch, framing, view, spinning };
     focusEye.copy(camera.position);
     focusTurn = turnToItem(point, -yaw, -pitch, calm.matches, start);
     framing = { ...framing };
@@ -92,6 +93,13 @@ const interaction = renderer && itemInteraction({
     view = null;
     sync();
     schedule();
+    return () => {
+      focusTurn = null;
+      ({ yaw, pitch, framing, view, spinning } = previous);
+      previousTime = null;
+      sync();
+      schedule();
+    };
   },
   activate(object, trigger) {
     focusTurn = null;
