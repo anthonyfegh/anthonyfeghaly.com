@@ -22,6 +22,17 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   const mark = destinationMark(), up = new T.Vector3(0, 1, 0);
   let yaw = 0, pitch = 0, fov = 58, route = [], speed = 0, last = null, stride = 0;
   let press = null, suppressClick = false, age = 0, fade = 0, gait = 0;
+  let mouse = null, edgeTurn = 0, lookTimer = 0;
+  function clearLook() {
+    mouse = null;
+    edgeTurn = 0;
+    clearTimeout(lookTimer);
+    lookTimer = 0;
+  }
+  function saveAfterLook() {
+    clearTimeout(lookTimer);
+    lookTimer = setTimeout(() => { lookTimer = 0; save(); }, 180);
+  }
   function setPose(pose, saved) {
     cancel();
     eye.copy(pose.eye);
@@ -36,6 +47,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     eye.y = floorHeight(room(), eye.x, eye.z) + 1.62;
   }
   function cancel() {
+    clearLook();
     route = []; speed = gait = 0; last = null;
     mark.root.visible = false;
     press = null; delete root.dataset.looking;
@@ -83,6 +95,10 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   function update(time) {
     const dt = last == null ? 1/60 : Math.min(.075, Math.max(0, (time - last) / 1000));
     last = time;
+    if (edgeTurn) {
+      if (enabled()) yaw += edgeTurn * dt;
+      else clearLook();
+    }
     if (route.length) {
       let remaining = 0, prev = eye;
       for (const p of route) { remaining += Math.hypot(p.x - prev.x, p.z - prev.z); prev = p; }
@@ -119,13 +135,45 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   function allowed(e) {
     return enabled() && !e.target.closest('dialog, a, .tablet-back, iframe');
   }
+  function hoverLook(e) {
+    if (e.buttons || !allowed(e) || e.target.closest('button')) {
+      if (edgeTurn) saveAfterLook();
+      mouse = null; edgeTurn = 0;
+      return;
+    }
+    const rect = track.getBoundingClientRect();
+    if (mouse) {
+      // Keep fine pointing possible while the view turns in the direction of travel.
+      const sensitivity = T.MathUtils.degToRad(fov) * .75 / rect.height;
+      yaw += (e.clientX - mouse.x) * sensitivity;
+      pitch = T.MathUtils.clamp(pitch - (e.clientY - mouse.y) * sensitivity, -1.42, 1.42);
+    }
+    mouse = { x:e.clientX, y:e.clientY };
+    // At the last few pixels the cursor runs out of travel. Continue the turn
+    // there, and stop as soon as the cursor returns to the aiming area.
+    const across = (e.clientX - rect.left) / rect.width * 2 - 1;
+    edgeTurn = Math.sign(across) * T.MathUtils.smoothstep(Math.abs(across), .84, .99) * 1.55;
+    if (edgeTurn) clearTimeout(lookTimer);
+    else saveAfterLook();
+    redraw();
+  }
+  track.addEventListener('pointerenter', e => {
+    if (e.pointerType === 'mouse' && allowed(e)) mouse = { x:e.clientX, y:e.clientY };
+  });
+  track.addEventListener('pointerleave', () => {
+    if (mouse) { clearLook(); saveAfterLook(); }
+  });
   track.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !allowed(e)) return;
+    if (edgeTurn) saveAfterLook();
+    edgeTurn = 0;
     suppressClick = false;
     press = { id:e.pointerId, x:e.clientX, y:e.clientY, dragged:false };
   });
   track.addEventListener('pointermove', e => {
-    if (!press || e.pointerId !== press.id || !(e.buttons & 1) || !enabled()) return;
+    if (e.pointerType !== 'mouse') return;
+    if (!press) return hoverLook(e);
+    if (e.pointerId !== press.id || !(e.buttons & 1) || !enabled()) return;
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     if (!press.dragged && Math.hypot(dx, dy) < 5) return;
     if (!press.dragged) track.setPointerCapture(e.pointerId);
@@ -136,8 +184,10 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     press.x = e.clientX; press.y = e.clientY;
     redraw();
   });
-  function release() {
+  function release(e) {
+    if (!press || e.pointerId !== press.id) return;
     if (press?.dragged) save();
+    mouse = { x:e.clientX, y:e.clientY };
     press = null; delete root.dataset.looking;
   }
   window.addEventListener('pointerup', release);
@@ -158,8 +208,9 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     }
   }, true);
   window.addEventListener('blur', () => { if (enabled()) { cancel(); save(); redraw(); } });
+  window.addEventListener('pagehide', () => { if (edgeTurn || lookTimer) { clearLook(); save(); } });
   return { setPose, update, aim, cancel,
-    showMark(show) { mark.root.visible = show && route.length > 0; last = null; },
-    get moving() { return route.length > 0 || mark.root.visible; },
+    showMark(show) { if (!show) clearLook(); mark.root.visible = show && route.length > 0; last = null; },
+    get moving() { return route.length > 0 || mark.root.visible || edgeTurn !== 0; },
     snapshot: () => ({ room:room(), x:eye.x, z:eye.z, yaw, pitch, fov }) };
 }

@@ -64,7 +64,8 @@ export function roomWalk(
   const free = () => root.hasAttribute('data-free-walk') && !still;
   const hint = document.createElement('span');
   hint.className = 'walk-hint';
-  hint.textContent = 'Drag to look around · Click the ground to walk';
+  const controls = 'Move the mouse to look around. Click the ground to walk.';
+  hint.textContent = controls;
   overlay.append(hint);
   overlay.append(marks);
   spacer.className = 'walk-length';
@@ -339,7 +340,7 @@ export function roomWalk(
     offset = porch = 0;
     marks.inert = key === 'bedroom';
     changeScene(key, position, preserve, saved);
-    track.setAttribute('aria-label', 'Explore the ' + key + '. Drag to look around. Click the ground to walk.');
+    track.setAttribute('aria-label', 'Explore the ' + key + '. ' + controls);
     changed(key, false);
   }
   function greetHere() {
@@ -526,7 +527,7 @@ export function roomWalk(
       if (free()) {
         stage = key;
         marks.inert = key === 'bedroom';
-        track.setAttribute('aria-label', 'Drag to look around. Click the ground to walk.');
+        track.setAttribute('aria-label', controls);
         changed(key, true);
       } else paint(paintedTop, true);
       if (document.activeElement === root || document.activeElement === document.body)
