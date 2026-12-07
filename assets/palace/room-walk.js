@@ -1,63 +1,140 @@
 import { isHouseRoom } from './house-rooms.js';
 import { oliCameraLock } from './oli-camera.js';
-import { greetingGate, patioArrival, patioWalkLastFrame, patioDissolveProgress } from './garden-path.js';
-import { walkIndex, selectorStop, roomRevealStart, roomRevealEnd, roomWalkLength, porchScreens } from './walk-index.js';
+import { greetingGate, patioArrival, patioWalkLastFrame } from './garden-path.js';
+import { tabletStop } from './interior.js';
+import { wallTablet } from './wall-tablet.js';
 import { oliFilm } from './oli-film.js';
 
-const clamp = t => Math.max(0, Math.min(1, t));
-const ease = t => t * t * (3 - 2 * t);
+const clamp = (t) => Math.max(0, Math.min(1, t));
+const ease = (t) => t * t * (3 - 2 * t);
+const hallLength = 3400,
+  roomWalkLength = 4800;
 export function entryPosition(room, saved) {
   const start = room === 'patio' ? patioArrival : 0;
   return Number.isFinite(saved) ? Math.min(1, Math.max(start, saved)) : start;
 }
 export function positionAtScroll(room, track, top = track.scrollTop) {
-  const start = entryPosition(room), garden = track.querySelector('.walk-length').offsetHeight;
-  if (isHouseRoom(room)) {
-    const entrance = garden + (porchScreens + roomRevealEnd - 1) * track.clientHeight;
-    return clamp((top - entrance) / roomWalkLength);
-  }
+  const start = entryPosition(room),
+    garden = track.querySelector('.walk-length').offsetHeight;
+  const entrance = garden + track.clientHeight + track.querySelector('.porch-approach').offsetHeight;
+  if (room === 'bedroom') return clamp((top - entrance) / hallLength);
+  if (isHouseRoom(room)) return clamp((top - entrance - hallLength) / roomWalkLength);
   return start + clamp(top / Math.max(1, garden)) * (1 - start);
 }
 
 const movies = {
   patio: ['/assets/palace/footpath.mp4', '/assets/palace/footpath-portrait.mp4'],
-  bedroom: ['/assets/palace/walk.mp4', '/assets/palace/walk-portrait.mp4'],
+  'hall-neutral': ['/assets/palace/hall-neutral.mp4', '/assets/palace/hall-neutral-portrait.mp4'],
+  'hall-projects': ['/assets/palace/hall-projects.mp4', '/assets/palace/hall-projects-portrait.mp4'],
+  'hall-skills': ['/assets/palace/hall-skills.mp4', '/assets/palace/hall-skills-portrait.mp4'],
   skills: ['/assets/palace/skills.mp4', '/assets/palace/skills-portrait.mp4'],
   projects: ['/assets/palace/projects.mp4', '/assets/palace/projects-portrait.mp4']
 };
 
-export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScene, changed, save, settled: onStop, movePorch }) {
+export function roomWalk(
+  root,
+  {
+    move,
+    showFrame,
+    playLive,
+    stopLive,
+    changeScene,
+    changed,
+    save,
+    settled: onStop,
+    movePorch,
+    destination,
+    lens,
+    navigate
+  }
+) {
   const track = document.createElement('div');
   track.className = 'walk-track';
   track.tabIndex = 0;
   track.setAttribute('role', 'region');
-  const overlay = document.createElement('div'), spacer = document.createElement('div');
-  const approach = document.createElement('div'), tail = document.createElement('div');
+  const overlay = document.createElement('div'),
+    spacer = document.createElement('div');
+  const approach = document.createElement('div'),
+    tail = document.createElement('div');
   overlay.className = 'walk-overlay';
   const marks = root.querySelector('.room-marks');
   overlay.append(marks);
   spacer.className = 'walk-length';
   approach.className = 'porch-approach';
-  tail.style.height = 'calc(' + roomRevealEnd * 100 + 'cqh + ' + roomWalkLength + 'px)';
+
   track.append(overlay, spacer, approach, tail);
   track.hidden = true;
   root.append(track);
-  const index = walkIndex(overlay, () => {
-    paint(paintedTop, true);
-    save();
+  let selected = null;
+  function limitWalk() {
+    // The overlay contributes one screen before the spacer. A selected door
+    // releases the rest of the walk only after the tablet has zoomed out.
+    tail.style.height = 'calc(100cqh + ' + (selected ? hallLength + roomWalkLength : hallLength * tabletStop) + 'px)';
+  }
+  function select(key) {
+    selected = isHouseRoom(key) ? key : null;
+    destination(selected);
+    limitWalk();
+  }
+  const tablet = wallTablet(root, overlay, {
+    choose(key) {
+      select(key);
+      useFilm('bedroom');
+      paint(paintedTop, true);
+      save();
+    },
+    navigate,
+    pauseWalk() {
+      // A click can interrupt a smooth walk or a browser Back restoration.
+      // Anchor both the native scroll surface and its history at the visible pose.
+      cancelAnimationFrame(raf);
+      raf = lastTime = 0;
+      place(paintedTop);
+      saveOnStop = false;
+      onStop();
+    },
+    lens(scale, x, y) {
+      if (film) film.style.transform = scale === 1 ? '' : 'matrix(' + [scale, 0, 0, scale, x, y] + ')';
+      lens(scale, x, y);
+    },
+    focusWalk() {
+      track.focus({ preventScroll: true });
+      update();
+    }
   });
   const guard = oliCameraLock(root);
-  const motion = matchMedia('(prefers-reduced-motion: reduce)'), portrait = matchMedia('(max-aspect-ratio: 6/5)');
-  let room, position = 0, offset = 0, porch = 0, stage = '', still = false, film, greeting;
-  let paintedTop = 0, raf = 0, lastTime = 0, size = 0, placedTop = null;
-  let seenOnPage = false, saveOnStop = false, filmedPorch = null;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)'),
+    portrait = matchMedia('(max-aspect-ratio: 6/5)');
+  let room,
+    position = 0,
+    offset = 0,
+    porch = 0,
+    stage = '',
+    still = false,
+    film,
+    coverFilm,
+    greeting;
+  let paintedTop = 0,
+    raf = 0,
+    lastTime = 0,
+    size = 0,
+    placedTop = null;
+  let seenOnPage = false,
+    saveOnStop = false;
   function hasSeenOli() {
-    try { return seenOnPage || sessionStorage.getItem('palace.oliEntrance.seen') === '1'; }
-    catch { return seenOnPage; }
+    try {
+      return seenOnPage || sessionStorage.getItem('palace.oliEntrance.seen') === '1';
+    } catch {
+      return seenOnPage;
+    }
   }
   function markOliSeen() {
     seenOnPage = true;
-    try { sessionStorage.setItem('palace.oliEntrance.seen', '1'); } catch { /* Per-page fallback. */ }
+    try {
+      sessionStorage.setItem('palace.oliEntrance.seen', '1');
+    } catch {
+      /* Per-page fallback. */
+    }
   }
   function unlock() {
     if (guard.open) guard.close();
@@ -69,7 +146,9 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
     else stopLive();
     unlock();
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelGreeting(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelGreeting();
+  });
 
   // Keep the porch and selected interior decoded across a reversal. Each
   // orientation has its own source; all blob URLs are released on leaving the walk.
@@ -84,43 +163,58 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
       if (blob) URL.revokeObjectURL(blob);
     }
     films.clear();
-    film = null;
+    film = coverFilm = null;
   }
   function useFilm(key) {
     if (!still) return;
-    film?.remove();
-    let record = films.get(key);
+    const filmKey = key === 'bedroom' ? 'hall-' + (selected || 'neutral') : key;
+    let record = films.get(filmKey);
     if (!record) {
-      const video = document.createElement('video'), request = new AbortController();
+      const video = document.createElement('video'),
+        request = new AbortController();
       record = { video, request };
-      films.set(key, record);
+      films.set(filmKey, record);
       video.className = 'walk-film';
       video.setAttribute('aria-hidden', 'true');
       video.playsInline = video.muted = true;
       video.preload = 'auto';
-      video.onloadedmetadata = () => { if (video === film) seek(); };
+      video.onloadedmetadata = () => {
+        if (video === film) seek();
+      };
       video.onloadeddata = video.onseeked = () => {
         if (video !== film || video.seeking || track.hidden) return;
-        if (key === 'patio') {
-          const last = Math.round(video.duration * 30) - 1;
-          const frame = Math.min(last, Math.floor(video.currentTime * 30));
-          filmedPorch = clamp((frame - patioWalkLastFrame) / Math.max(1, last - patioWalkLastFrame));
-          update();
-        }
         seek();
       };
-      const url = movies[key][portrait.matches ? 1 : 0];
+      const url = movies[filmKey][portrait.matches ? 1 : 0];
       if (url.startsWith('data:')) video.src = url;
-      else fetch(url, { signal: request.signal }).then(response => {
-        if (!response.ok) throw Error('Walk film unavailable');
-        return response.blob();
-      }).then(bytes => {
-        if (!request.signal.aborted) video.src = record.blob = URL.createObjectURL(bytes);
-      }).catch(() => { if (!request.signal.aborted) video.src = url; });
+      else
+        fetch(url, { signal: request.signal })
+          .then((response) => {
+            if (!response.ok) throw Error('Walk film unavailable');
+            return response.blob();
+          })
+          .then((bytes) => {
+            if (!request.signal.aborted) video.src = record.blob = URL.createObjectURL(bytes);
+          })
+          .catch(() => {
+            if (!request.signal.aborted) video.src = url;
+          });
     }
+    if (film === record.video && film.isConnected) {
+      seek();
+      return;
+    }
+    // Keep the last decoded frame until the replacement reaches the same spot.
+    // This matters when the door changes on a slow connection.
+    if (film && !film.hidden) {
+      if (coverFilm && coverFilm !== film) coverFilm.remove();
+      coverFilm = film;
+    } else film?.remove();
     film = record.video;
-    film.hidden = true;
-    filmedPorch = null;
+    if (film === coverFilm) coverFilm = null;
+    film.dataset.destination = selected || 'neutral';
+    film.hidden = !film.isConnected;
+
     root.insertBefore(film, root.querySelector('.oli-film') || track);
     showFrame(position, key);
     seek();
@@ -129,12 +223,16 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
     if (!film || film.seeking || !Number.isFinite(film.duration)) return;
     const last = Math.max(1, Math.round(film.duration * 30) - 1);
     const end = room === 'patio' ? Math.min(last, patioWalkLastFrame) : last;
-    const target = Math.round(position * end + porch * (last - end));
+    const range = room === 'bedroom' && !selected ? tabletStop : 1;
+    const target = Math.min(last, Math.round((position / range) * end + porch * (last - end)));
     const actual = Math.min(last, Math.floor(film.currentTime * 30));
-    if (actual !== target) film.currentTime = (target + .5) / 30;
+    if (actual !== target) film.currentTime = (target + 0.5) / 30;
     else if (film.readyState >= 2) {
       film.hidden = false;
-      if (room !== 'bedroom') showFrame(Math.min(1, actual / end), room);
+      coverFilm?.remove();
+      coverFilm = null;
+      showFrame(Math.min(1, actual / end) * range, room);
+      if (room === 'bedroom') tablet.place((actual / end) * range, film, true);
     }
   }
   portrait.addEventListener('change', () => {
@@ -143,13 +241,19 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
   });
   const gardenLength = () => spacer.offsetHeight;
   const porchLength = () => track.clientHeight + approach.offsetHeight;
-  function topAtOffset(value) {
-    return gardenLength() + Math.min(1, value) * porchLength() + Math.max(0, value - 1) * track.clientHeight;
+  function hallStart() {
+    return gardenLength() + porchLength();
   }
   function topForRoom(key, value) {
-    if (isHouseRoom(key)) return topAtOffset(roomRevealEnd) + value * roomWalkLength;
+    if (isHouseRoom(key)) return hallStart() + hallLength + value * roomWalkLength;
+    if (key === 'bedroom') return hallStart() + value * hallLength;
     const start = entryPosition(key);
-    return (value - start) / (1 - start) * gardenLength();
+    return ((value - start) / (1 - start)) * gardenLength();
+  }
+  function savedTop(key, value, porchProgress) {
+    return key === 'patio' && porchProgress > 0
+      ? gardenLength() + Math.min(1, porchProgress) * porchLength()
+      : topForRoom(key, entryPosition(key, value));
   }
   function place(top) {
     track.scrollTo({ top, behavior: 'instant' });
@@ -158,17 +262,12 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
   function paint(top, restoring = false) {
     const height = track.clientHeight;
     if (!height || track.hidden) return;
-    const hall = room === 'bedroom';
-    const distance = Math.max(0, top - gardenLength());
-    offset = hall ? 0 : Math.min(1, distance / porchLength()) + Math.max(0, distance - porchLength()) / height;
-    const inner = offset > roomRevealStart;
-    // Change and warm the underlying scene while the paper is fully opaque.
-    const key = hall ? 'bedroom' : offset >= selectorStop - .08 ? index.selected : 'patio';
-    const next = positionAtScroll(key, track, top);
-    const nextPorch = key === 'patio' ? ease(clamp(distance / porchLength())) : 0;
-
-    const settled = !hall && distance >= porchLength() - 0.5 && offset <= roomRevealStart;
-
+    const distance = top - gardenLength(),
+      hallDistance = top - hallStart();
+    const key = hallDistance < 0 ? 'patio' : selected && hallDistance >= hallLength ? selected : 'bedroom';
+    offset = key === 'patio' ? clamp(distance / porchLength()) : 0;
+    const next = positionAtScroll(key, track, top),
+      nextPorch = key === 'patio' ? ease(offset) : 0;
     const switching = room !== key;
     if (switching) {
       room = key;
@@ -180,94 +279,149 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
       position = next;
       move(next);
     }
-    if (!hall && key === 'patio') movePorch(nextPorch);
+    if (key === 'patio') movePorch(nextPorch);
     porch = nextPorch;
+    if (key !== 'bedroom') tablet.place(null);
+    else if (!still || !film || film.hidden) tablet.place(next, film, still);
     seek();
-    const shownPorch = still && !motion.matches && !film?.error ? filmedPorch ?? nextPorch : nextPorch;
-    const coverage = inner ? 1 - ease(clamp((offset - roomRevealStart) / (roomRevealEnd - roomRevealStart))) :
-      offset >= 1 ? 1 : patioDissolveProgress(shownPorch);
-    const nextStage = settled ? 'index' : inner && coverage > 0 ? 'entering' : key;
-    const transition = coverage > 0;
-    marks.inert = transition;
-    root.toggleAttribute('data-index-reveal', transition);
-    if (!settled && index.atIndex && overlay.contains(document.activeElement)) track.focus({preventScroll:true});
-    index.paint(coverage, settled, track.clientWidth, height, motion.matches);
-    if (nextStage !== stage || switching || restoring) {
-      stage = nextStage;
-      track.setAttribute('aria-label', settled ? 'Choose a room, then scroll down to enter or up to return outside.' :
-        'Walk ' + (key === 'patio' ? 'along the garden path' : 'through the ' + key + ' room') + '. Scroll down to move forward or up to retrace your steps.');
+    marks.inert = key === 'bedroom';
+    if (key !== stage || switching || restoring) {
+      stage = key;
+      track.setAttribute(
+        'aria-label',
+        key === 'bedroom'
+          ? 'Entrance hall. Use the wall tablet to choose a room.'
+          : 'Walk ' +
+              (key === 'patio' ? 'along the garden path' : 'through the ' + key + ' room') +
+              '. Scroll up to retrace your steps.'
+      );
       changed(stage, restoring);
     }
   }
   function frame(time) {
     raf = 0;
-    if (track.hidden || guard.open) return;
-    const target = track.scrollTop, dt = lastTime ? time - lastTime : 16;
+    if (track.hidden || guard.open || tablet.busy) return;
+    const target = track.scrollTop,
+      dt = lastTime ? time - lastTime : 16;
     lastTime = time;
-    const nearDoor = Math.max(target, paintedTop) >= gardenLength() && room !== 'bedroom';
+    const nearDoor = Math.max(target, paintedTop) >= gardenLength();
     paintedTop = nearDoor && !motion.matches ? target + (paintedTop - target) * Math.exp(-dt / 48) : target;
-    if (Math.abs(target - paintedTop) < .6) paintedTop = target;
+    if (Math.abs(target - paintedTop) < 0.6) paintedTop = target;
     paint(paintedTop);
     if (paintedTop !== target) raf = requestAnimationFrame(frame);
     else {
       lastTime = 0;
-      if (saveOnStop) { saveOnStop = false; onStop(); }
+      if (saveOnStop) {
+        saveOnStop = false;
+        onStop();
+      }
     }
   }
-  function update() { if (!raf) raf = requestAnimationFrame(frame); }
-  track.addEventListener('scroll', () => {
-    if (track.hidden || track.scrollTop === placedTop) return;
-    placedTop = null;
-    if (guard.open) { place(topForRoom('patio', greetingGate)); return; }
-    if (room === 'patio' && position < greetingGate && positionAtScroll(room, track) >= greetingGate &&
-        !hasSeenOli() && !motion.matches && !document.hidden && !document.querySelector('dialog[open], .mode-curtain')) {
-      place(topForRoom('patio', greetingGate));
-      paint(paintedTop);
-      move(greetingGate);
-      root.dataset.followingOli = '';
-      guard.showModal();
-      if (greeting) greeting.play(unlock, markOliSeen);
-      else if (!playLive(unlock, markOliSeen)) unlock();
-      return;
-    }
-    update();
-  }, { passive: true });
+  function update() {
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  track.addEventListener(
+    'scroll',
+    () => {
+      if (track.hidden || track.scrollTop === placedTop) return;
+      placedTop = null;
+      if (tablet.busy) {
+        place(paintedTop);
+        return;
+      }
+      if (guard.open) {
+        place(topForRoom('patio', greetingGate));
+        return;
+      }
+      if (
+        room === 'patio' &&
+        position < greetingGate &&
+        positionAtScroll(room, track) >= greetingGate &&
+        !hasSeenOli() &&
+        !motion.matches &&
+        !document.hidden &&
+        !document.querySelector('dialog[open], .mode-curtain')
+      ) {
+        place(topForRoom('patio', greetingGate));
+        paint(paintedTop);
+        move(greetingGate);
+        root.dataset.followingOli = '';
+        guard.showModal();
+        if (greeting) greeting.play(unlock, markOliSeen);
+        else if (!playLive(unlock, markOliSeen)) unlock();
+        return;
+      }
+      update();
+    },
+    { passive: true }
+  );
   track.addEventListener('scrollend', () => {
-    if (!track.hidden) { if (raf) saveOnStop = true; else onStop(); }
+    if (!track.hidden) {
+      if (raf) saveOnStop = true;
+      else onStop();
+    }
   });
-  track.addEventListener('keydown', event => {
-    if (!motion.matches || event.target !== track || !['Home','End'].includes(event.key)) return;
+  track.addEventListener('keydown', (event) => {
+    if (!motion.matches || event.target !== track || !['Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    track.scrollTo({top: event.key === 'Home' ? 0 : track.scrollHeight, behavior:'instant'});
+    track.scrollTo({ top: event.key === 'Home' ? 0 : track.scrollHeight, behavior: 'instant' });
   });
-  motion.addEventListener('change', () => { if (motion.matches) cancelGreeting(); if (!track.hidden) update(); });
+  motion.addEventListener('change', () => {
+    if (motion.matches) cancelGreeting();
+    if (!track.hidden) update();
+  });
   new ResizeObserver(() => {
     if (track.hidden || !track.clientHeight) return;
     if (size && size !== track.clientHeight) {
-      const top = offset > 0 && offset < roomRevealEnd ? topAtOffset(offset) : topForRoom(room, position);
+      const top = savedTop(room, position, offset);
       place(top);
     }
     size = track.clientHeight;
     paint(paintedTop, true);
   }).observe(track);
   return {
-    index, get offset() { return offset; }, get position() { return position; },
-    get active() { return !track.hidden; }, get film() { return film; },
-    focus() { track.focus({preventScroll:true}); },
+    get selected() {
+      return selected;
+    },
+    get atHall() {
+      return this.active && room === 'bedroom';
+    },
+    get offset() {
+      return offset;
+    },
+    get position() {
+      return position;
+    },
+    get active() {
+      return !track.hidden;
+    },
+    get film() {
+      return film;
+    },
+    focus() {
+      track.focus({ preventScroll: true });
+    },
     restore(state) {
-      if (state.selectedRoom) index.select(state.selectedRoom);
-      track.focus({preventScroll:true});
-      const key = state.palaceRoom || 'patio';
-      const target = state.patioScroll > 0 && state.patioScroll < roomRevealEnd ? topAtOffset(state.patioScroll) :
-        topForRoom(key, entryPosition(key, state.palaceWalk));
-      track.scrollTo({top: target, behavior: 'instant'});
+      tablet.reset();
+      const key = state.walkIndex ? 'bedroom' : state.palaceRoom || 'patio';
+      const lastSelection = selected;
+      select(isHouseRoom(key) ? key : state.selectedRoom);
+      if (room === 'bedroom' && selected !== lastSelection) useFilm(room);
+      track.focus({ preventScroll: true });
+      const target = savedTop(
+        key,
+        state.walkIndex && state.palaceRoom !== 'bedroom' ? tabletStop : state.palaceWalk,
+        state.patioScroll
+      );
+      track.scrollTo({ top: target, behavior: 'instant' });
       placedTop = track.scrollTop;
       saveOnStop = true;
       update();
     },
-    toOffset(value) {
-      track.focus({preventScroll:true});
-      track.scrollTo({ top: topAtOffset(value), behavior: motion.matches ? 'instant' : 'smooth' });
+    goTo(key, value) {
+      tablet.reset();
+      track.focus({ preventScroll: true });
+      track.scrollTo({ top: topForRoom(key, value), behavior: motion.matches ? 'instant' : 'smooth' });
     },
     hide() {
       cancelGreeting();
@@ -275,31 +429,32 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
       raf = lastTime = 0;
       saveOnStop = false;
       track.hidden = true;
-      index.paint(0, false, 1, 1, true);
+      tablet.reset();
       marks.inert = false;
-      root.removeAttribute('data-index-reveal');
+
       clearFilms();
       greeting?.remove();
       greeting = null;
       stage = '';
     },
-    show(value, useStill, key, savedOffset = 0, selected) {
+    show(value, useStill, key, savedOffset = 0, savedSelection) {
       still = useStill;
       room = key;
-      index.select(isHouseRoom(key) ? key : selected || index.selected);
+      select(isHouseRoom(key) ? key : savedSelection);
       position = entryPosition(key, value);
       porch = 0;
-      track.style.setProperty('--walk-span', 1 - entryPosition(key === 'bedroom' ? key : 'patio'));
-      approach.hidden = tail.hidden = key === 'bedroom';
+      track.style.setProperty('--walk-span', 1 - entryPosition('patio'));
+
       track.hidden = false;
       size = track.clientHeight;
-      place(savedOffset > 0 && savedOffset < roomRevealEnd ? topAtOffset(savedOffset) : topForRoom(key, position));
+      place(savedTop(key, position, savedOffset));
       if (still) {
         useFilm(key);
         if (!greeting && !hasSeenOli()) greeting = oliFilm(track, portrait);
       }
       paint(paintedTop, true);
-      if (document.activeElement === root || document.activeElement === document.body) track.focus({preventScroll:true});
+      if (document.activeElement === root || document.activeElement === document.body)
+        track.focus({ preventScroll: true });
     }
   };
 }

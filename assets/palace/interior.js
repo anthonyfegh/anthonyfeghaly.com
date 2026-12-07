@@ -4,47 +4,45 @@ import { solids, seeded } from './geometry.js';
 const floor = 0.64,
   ceiling = 4.65;
 const hallX = 2.55,
-  hallHalf = 2.12;
-const foyerBack = -5.15,
-  galleryStart = -18.65,
-  end = -24.85;
+  foyerBack = -5.15;
 const plaster = '#edd8bd',
   limestone = '#ceae85',
   oak = '#6e4a35';
 export const entranceLight = [-1.9, 3.35, -1.65];
-export const portalFocus = [-0.67, 2.2, foyerBack - 0.27];
-
-// Travel by metres along the centre of the passage. Reversing the scroll
-// retraces the same view at the same eye height, including around the corner.
-const path = new T.CatmullRomCurve3(
+// The first pose meets the last porch frame; the last is the origin of the room beyond the gate.
+export const tabletStop = 0.68;
+export const tabletFace = { x: 0.77, y: 2.17, z: -4.81, width: 0.62, height: 0.81 };
+export const hallExit = new T.Vector3(hallX, floor + 1.62, -5.64);
+const approach = new T.CatmullRomCurve3(
   [
-    [-0.52, 1.06],
-    [-0.46, -0.28],
-    [0.16, -1.68],
-    [1.5, -3.0],
-    [2.41, -4.58],
-    [2.62, -6.75],
-    [2.62, -10.2],
-    [2.37, -14.5],
-    [2.48, -18.48],
-    [2.55, -20.65]
-  ].map(([x, z]) => new T.Vector3(x, floor + 1.62, z))
+    [0.018, 1.805, 3.933],
+    [0.012, 1.87, 3.35],
+    [0, 2.025, 2.75],
+    [0, 2.18, 2.27],
+    [0.02, 2.26, 1.3],
+    [0.34, 2.26, -0.1],
+    [0.91, 2.26, -1.58],
+    [1.5, 2.26, -2.36]
+  ].map((p) => new T.Vector3(...p))
 );
-const ahead = new T.Vector3(),
-  tangent = new T.Vector3();
+const departure = new T.CatmullRomCurve3(
+  [[1.5, 2.26, -2.36], [1.78, 2.26, -2.98], [2.3, 2.26, -3.85], [hallX, 2.26, -4.76], hallExit.toArray()].map(
+    (p) => new T.Vector3(...p)
+  )
+);
 export function walkPose(t, aspect) {
-  const eye = path.getPointAt(t);
-  ahead.copy(path.getPointAt(Math.min(1, t + 0.083))).sub(eye);
-  tangent.copy(path.getTangentAt(t));
-  if (ahead.lengthSq() > 0.000001) tangent.lerp(ahead.normalize(), 0.72).normalize();
-  const narrow = 1 - T.MathUtils.smoothstep(aspect, 0.46, 1.4);
-  tangent.lerp(
-    new T.Vector3(0.13 + 0.09 * narrow, 0, -1).normalize(),
-    1 - T.MathUtils.smoothstep(t, 0.003, 0.13)
-  );
-  const at = eye.clone().addScaledVector(tangent, 5);
-  at.y += 0.1;
-  return { eye, at, fov: 61 + 23 * narrow, offsetX: 0, offsetY: 0 };
+  const approachPart = t <= tabletStop;
+  const eye = approachPart
+    ? approach.getPointAt(t / tabletStop)
+    : departure.getPointAt((t - tabletStop) / (1 - tabletStop));
+  const narrow = 1 - T.MathUtils.smoothstep(aspect, 0.46, 1.5);
+  eye.z +=
+    0.94 * narrow * T.MathUtils.smoothstep(t, 0.28, tabletStop) * (1 - T.MathUtils.smoothstep(t, tabletStop, 0.95));
+  const porchFov = Math.max(58 + 24 * narrow, T.MathUtils.radToDeg(2 * Math.atan(0.56 / aspect)));
+  const fov = T.MathUtils.lerp(porchFov, 61 + 17 * narrow, T.MathUtils.smoothstep(t, 0, 0.29));
+  const at = eye.clone();
+  at.z -= 5;
+  return { eye, at, fov, offsetX: 0, offsetY: 0 };
 }
 
 export function makeInterior() {
@@ -58,13 +56,7 @@ export function makeInterior() {
     box((x1 + x2) / 2, (y0 + y1) / 2, z, x2 - x1, y1 - y0, depth, color);
   }
   function extrude(shape, x, z, depth, color) {
-    place(
-      new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 18 }),
-      color,
-      x,
-      0,
-      z - depth / 2
-    );
+    place(new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 18 }), color, x, 0, z - depth / 2);
   }
   // A cut-through arch with a real soffit. The supports, keystone and
   // individual stone wedges stay legible in silhouette from either side.
@@ -182,86 +174,41 @@ export function makeInterior() {
   }
   medallion(-0.43, -1.99, 0.5);
 
-  // The barrel vault sits on the side walls. Open transverse arches show
-  // the depth of the hall. Light at the far end comes from three tall panes.
-  const hl = hallX - hallHalf,
-    hr = hallX + hallHalf,
-    springY = 3.16,
-    vaultRise = 1.44;
-  slabField(hl, hr, foyerBack, galleryStart);
-  side(hl, foyerBack, galleryStart, springY + 0.02);
-  let nearJamb = foyerBack;
-  const wr = 0.56,
-    ws = 2.49,
-    wy = 1.46;
-  for (const z of [-6.89, -10.8, -15.31]) {
-    side(hr, nearJamb, z + wr, springY + 0.02);
-    nearJamb = z - wr;
-    const start = room.surfaces.length;
-    wall(-wr, wr, 0, floor, wy, 0.24);
-    wall(-wr, wr, 0, floor, floor + 0.58, 0.25, '#c7af91');
-    wall(-wr, wr, 0, floor, floor + 0.238, 0.33, '#bca284');
-    wall(-wr, wr, 0, floor + 0.237, floor + 0.273, 0.35, '#dbc5aa');
-    arch(0, 0, wr, ws, 0.46, springY + 0.02, 0.24, wy, 0.07);
-    wall(-wr - 0.02, wr + 0.02, -0.4, wy, 3, 0.04, '#718f9e');
-    box(0, (wy + ws) / 2, -0.33, 0.047, ws - wy, 0.045, '#646b63');
-    box(0, ws, -0.33, 2 * wr, 0.043, 0.045, '#77796c');
-    box(0, wy, -0.1, 1.28, 0.085, 0.67, '#cdbc9e');
-    // Keep the side windows deep enough to show their jambs in raking views.
-    for (const sign of [-1, 1]) box(sign * (wr + 0.02), (wy + ws) / 2, -0.25, 0.04, ws - wy, 0.34, limestone);
-    for (const { geometry } of room.surfaces.slice(start)) {
-      geometry.rotateY(-Math.PI / 2);
-      geometry.translate(hr, 0, z);
+  // The paired stone arches belong to a single room. Return the floor and soffit
+  // through the depth of the inner doorway so the sill continues underfoot.
+  slabField(hallX - throat, hallX + throat, foyerBack, -5.66);
+  for (const x of [hallX - throat - 0.1, hallX + throat + 0.1]) box(x, 1.98, -5.43, 0.2, 2.68, 0.64, limestone);
+  // The cement-tile dado has a repeating eight-petal rosette in ochre and bottle green.
+  const tileSize = 0.24;
+  for (let i = 0; i < 15; i++) {
+    const x = -3.68 + i * tileSize,
+      y = 0.98,
+      z = foyerBack + 0.244;
+    box(x, y, z, tileSize - 0.006, 0.265, 0.018, '#d7c6a5');
+    for (let n = 0; n < 8; n++) {
+      const a = (n * Math.PI) / 4,
+        dx = Math.cos(a),
+        dy = Math.sin(a);
+      const petal = [
+        [x + dx * 0.016, y + dy * 0.016, z + 0.012],
+        [x + dx * 0.062 - dy * 0.017, y + dy * 0.062 + dx * 0.017, z + 0.012],
+        [x + dx * 0.105, y + dy * 0.105, z + 0.012],
+        [x + dx * 0.062 + dy * 0.017, y + dy * 0.062 - dx * 0.017, z + 0.012]
+      ];
+      face([petal[0], petal[1], petal[2], petal[0], petal[2], petal[3]], n % 2 ? '#54776c' : '#a66e46');
     }
   }
-  side(hr, nearJamb, galleryStart, springY + 0.02);
-  const curve = (a) => [hallX + hallHalf * Math.cos(a), springY + vaultRise * Math.sin(a)];
-  for (let i = 0; i < 32; i++) {
-    const [x, y] = curve((i * Math.PI) / 32),
-      [nx, ny] = curve(((i + 1) * Math.PI) / 32);
-    const a = [x, y, foyerBack],
-      b = [x, y, galleryStart],
-      c = [nx, ny, galleryStart],
-      d = [nx, ny, foyerBack];
-    face([a, b, c, a, c, d], '#dec9b1');
+  for (const x of [-2.7, 4.27]) {
+    box(x, 2.6, -4.88, 0.17, 0.38, 0.09, '#716048');
+    box(x, 2.74, -4.72, 0.21, 0.34, 0.19, '#ffdea6');
+    for (const dx of [-0.114, 0.114])
+      for (const dz of [-0.11, 0.11]) box(x + dx, 2.74, -4.72 + dz, 0.023, 0.37, 0.025, '#765c36');
+    for (const y of [2.55, 2.94]) box(x, y, -4.72, 0.28, 0.05, 0.28, '#826744');
   }
-  for (const z of [-8.68, -13.05, -17.4]) {
-    arch(hallX, z, 1.91, springY, 1.25, 4.79, 0.29, floor, 0.13);
-    for (const sign of [-1, 1])
-      box(hallX + sign * 2.045, (floor + springY) / 2, z, 0.3, springY - floor, 0.31, '#c7ab8a');
-  }
-  for (const sign of [-1, 1]) {
-    for (const [offset, w, color] of [
-      [0.85, 0.055, '#97664b'],
-      [0.99, 0.029, '#798276']
-    ])
-      band(hallX + sign * offset, (galleryStart + foyerBack) / 2, w, foyerBack - galleryStart, color);
-  }
-
-  const gl = -1.04,
-    gr = 6.14,
-    high = 4.95;
-  slabField(gl, gr, galleryStart, end);
-  side(gl, galleryStart, end, high);
-  side(gr, galleryStart, end, high);
-  wall(gl, hl, galleryStart, floor, high, 0.2);
-  wall(hr, gr, galleryStart, floor, high, 0.2);
-  timberRoof(gl, gr, galleryStart, end, high);
-  wall(gl, gr, end, floor, 1.48, 0.38);
-  let edge = gl;
-  for (const [i, x] of [hallX - 1.37, hallX, hallX + 1.37].entries()) {
-    const r = 0.54,
-      s = 3.24,
-      rise = 0.71;
-    wall(edge, x - r, end, 1.48, high, 0.38);
-    edge = x + r;
-    arch(x, end, r, s, rise, high, 0.38, 1.48, 0.1);
-    wall(x - r - 0.02, x + r + 0.02, end - 0.28, 1.46, 4.05, 0.05, i === 1 ? '#7391a0' : '#68828c');
-    for (const dx of [-0.18, 0.18]) box(x + dx, 2.47, end - 0.22, 0.026, 1.99, 0.045, '#6e746e');
-    box(x, 2.61, end - 0.22, 1.08, 0.038, 0.045, '#736e60');
-    box(x, 1.47, end, 1.27, 0.1, 0.55, '#d3bc9c');
-  }
-  wall(edge, gr, end, 1.48, high, 0.38);
-  medallion(hallX, -21.49, 0.68);
+  // A glazed ceramic bowl on the recessed shelf and a low cedar settling bench.
+  room.cylinder(niche, sill + 0.16, foyerBack + 0.07, 0.23, 0.09, 0.19, '#427e78', 24);
+  room.cylinder(niche, sill + 0.263, foyerBack + 0.07, 0.211, 0.211, 0.008, '#295554', 24);
+  box(-2.87, 0.99, -4.59, 1.4, 0.11, 0.44, oak);
+  for (const x of [-3.43, -2.31]) box(x, 0.81, -4.59, 0.096, 0.34, 0.31, oak);
   return room;
 }

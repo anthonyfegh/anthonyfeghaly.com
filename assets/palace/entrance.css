@@ -50,51 +50,21 @@
 .walk-overlay { position:sticky; top:0; height:100%; pointer-events:none; }
 .walk-length { height:calc(3900px * var(--walk-span, 1)); }
 .walk-film { z-index: 2; object-fit: cover; pointer-events: none; }
-.walk-hint {
-  position:absolute; z-index:5; left:50%; bottom:max(14px,env(safe-area-inset-bottom));
-  display:flex; align-items:center; gap:9px; transform:translateX(-50%); margin:0;
-  padding:6px 12px; border-radius:20px; font:500 12px/1.3 Manrope,system-ui,sans-serif;
-  color:#fff9ed; background:#171921a8; pointer-events:none;
-}
-.walk-hint::after { content:''; width:5px; height:5px; border:solid currentColor; border-width:0 1px 1px 0; transform:translateY(-1px) rotate(45deg); }
-.walk-index[inert] .walk-hint { visibility:hidden; }
 .porch-approach { height:75cqh; pointer-events:none; }
-
-.walk-index {
-  position:absolute; inset:0; z-index:2; display:grid; align-items:center; overflow:hidden;
-  box-sizing:border-box; padding:calc(var(--mast-height) + 1.5vh) clamp(18px,7vw,124px) max(52px,7vh);
-  color:#232449; background:#eceeff; pointer-events:auto; mask-repeat:no-repeat;
+.wall-tablet {
+  position:absolute; top:0; left:0; width:520px; height:679.35px; overflow:hidden;
+  transform-origin:0 0; border-radius:12px; z-index:3; pointer-events:auto;
+  background:#eceeff;
 }
-.walk-index[inert] { pointer-events:none; }
-#palace[data-index-reveal] .room-marks { visibility:hidden; }
-.room-directory { width:100%; max-width:1420px; margin:auto; }
-.room-directory h2 { margin:0 0 clamp(12px,3.8vh,44px); font:italic 400 clamp(56px,min(10vw,15vh),154px)/.93 ISerif,Georgia,serif; letter-spacing:-.055em; }
-.room-directory fieldset { display:grid; margin:0; padding:0; min-width:0; border:0; border-block:2px solid currentColor; }
-.room-choice {
-  --room-ink:#213eab; --room-paper:#b7c9ff;
-  position:relative; display:grid; align-items:center; grid-template-columns:clamp(70px,23vw,370px) minmax(0,1fr) auto;
-  gap:clamp(12px,3vw,54px); box-sizing:border-box; min-height:clamp(60px,19vh,162px);
-  padding-inline-end:clamp(12px,2.4vw,36px); cursor:pointer; touch-action:pan-y;
-}
-.room-choice + .room-choice { border-top:1px solid #23244966; }
-.room-choice[data-room=skills] { --room-ink:#245442; --room-paper:#d7ed9f; }
-.room-choice input {
-  appearance:none; grid-column:3; grid-row:1; width:clamp(20px,2.1vw,30px); aspect-ratio:1;
-  border:1.5px solid currentColor; border-radius:50%; margin:0; color:inherit; cursor:pointer;
-}
-.room-choice input:checked { background:radial-gradient(circle,currentColor 0 34%,transparent 38%); }
-.room-choice:has(:checked) { background:var(--room-ink); color:#fffdf1; }
-.room-choice:has(:focus-visible) { outline:3px solid #ea9752; outline-offset:3px; z-index:1; }
-.room-choice span:last-child { grid-column:2; grid-row:1; font:750 clamp(28px,min(6.5vw,9vh),98px)/1 Inter,system-ui,sans-serif; letter-spacing:-.055em; }
-.room-print { grid-row:1; grid-column:1; align-self:stretch; background:var(--room-paper) center 46% / cover; background-blend-mode:luminosity; }
-.room-choice[data-room=projects] .room-print { background-image:url('./projects.webp'); }
-.room-choice[data-room=skills] .room-print { background-image:url('./skills.webp'); }
-.room-choice:has(:checked) .room-print { background-blend-mode:normal; }
-@media (max-height:440px) {
-  .walk-index { padding-block:var(--mast-height) 36px; }
-  .room-directory h2 { font-size:clamp(32px,10vh,46px); margin-bottom:6px; }
-  .room-choice { min-height:clamp(44px,17vh,70px); }
-}
+.wall-tablet iframe { display:block; width:100%; height:100%; border:0; background:#eceeff; }
+.tablet-touch { position:absolute; inset:0; width:100%; height:100%; background:transparent; color:transparent; cursor:pointer; }
+.tablet-touch:focus-visible { outline:8px solid #ffc96c; outline-offset:-9px; }
+#palace.still .tablet-touch:hover { box-shadow:inset 0 0 0 6px #f4cf90; }
+.tablet-back { position:absolute; z-index:4; pointer-events:auto; background:#31352bec; color:#f7ecd9;
+  width:38px; height:38px; border:1px solid #c9b28a; border-radius:50%; font:25px/1 system-ui; cursor:pointer; }
+#palace[data-tablet-focus] .walk-track { overflow:hidden; }
+#palace[data-tablet-focus] .room-marks { pointer-events:none; visibility:hidden; }
+.walk-film { transform-origin:0 0; }
 #name {
   position: absolute;
   inset: 0;

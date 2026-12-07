@@ -128,32 +128,28 @@ The front door uses the same hinged planks and working brass lever as the courty
 The outdoor route and item positions live in `assets/palace/garden-path.js`. The object buttons are
 projected onto their models and can also be activated by touch or keyboard.
 
-At the end of the garden walk (`walk=1`), the camera faces straight ahead along
-the runner. The blue pill's dissolve starts as the camera crosses the ground pin
-at `(0.007, 0.188, 5.270)`. The Index is fully visible at the second pin,
-`(0.018, 0.185, 3.933)`. Reversing
-the scroll restores the same flecks. The live scene and both filmed crops use the same camera path. Wheel, touch
-and keyboard use the same scroll surface through the menu. Scrolling up brings the patio back and then
-retraces the garden path. The door is part of the scenery.
-The immersive Index is a room selector on the same native scroll track as the
-patio and interiors. Projects is selected on first arrival. Pick Skills or
-Projects, then scroll through the ink dissolve into that room. Backtracking
-retraces the same dissolve to the current selection and then out to the patio.
-“Scroll down” appears at the bottom while the selector is ready for input.
-The room door and Escape also return to the selector. The blue pill
-opens the matching Catalog page. Projects follows the aisle beside a long conference
-table and turns toward hand-drawn project boards. Skills passes a robot service
-lift and electronics bench on the way to a garage shutter. Each entrance has its
-own eye-height curve and scroll-driven sight lines in `assets/palace/house-rooms.js`.
-The live scenes, filmed walks and coordinate picker share these camera poses.
+The walk continues from the runner to the cottage threshold at `(0.018, 0.185, 3.933)`.
+The brass handle turns and the front door swings inward as the visitor climbs the steps.
+The entrance hall shares the cottage’s cedar beams, limestone and patterned tiles.
+Its floor plan and camera path live in `assets/palace/interior.js`. Wheel, trackpad,
+touch and keyboard can follow the same path in either direction.
 
-The Bedroom route opens on an unfurnished vestibule with a recessed plaster niche.
-A single walk bends through the offset arch into a barrel-vaulted hall and ends
-at the three moonlit windows. Its floor plan and eye-height path are in
-`assets/palace/interior.js`. A native scroll region drives the walk in both
-directions with a wheel, trackpad, touch or keyboard. The same offset selects a
-frame of the prerecorded walk in still mode. Returning from the catalog restores
-the walking position. The renderer sleeps while the catalog is open or the page is hidden.
+On first arrival the walk stops in reach of the tablet beside the inner door.
+The screen in `wall-tablet.js` is the actual `/catalog/contents/` document.
+Touch or click its glass to zoom in, or focus the tablet button and press Enter.
+Choosing Projects or Skills steps back from the tablet and changes the door’s
+nameplate and metalwork. Escape or the close button steps back without choosing.
+Scroll onward to open the two leaves and walk straight into the selected room.
+Retrace the walk to choose again or return outside. The blue pill in the hall
+opens the full Catalog Index.
+
+Projects follows the aisle beside a long conference table and turns toward hand-drawn
+project boards. Skills passes a robot service lift and electronics bench on the
+way to a garage shutter. Each destination has its own eye-height curve and scroll-driven
+sight lines in `assets/palace/house-rooms.js`. The live scene and the portrait and
+landscape film fallbacks share the same hall, door poses and optically aligned tablet.
+Returning from the catalog restores the walk. The 3D renderer sleeps while the
+catalog is open or the page is hidden.
 
 ## Item showroom
 

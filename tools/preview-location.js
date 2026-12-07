@@ -2,7 +2,7 @@ import { buildHouseRoom, houseRoomPose, isHouseRoom } from '../assets/palace/hou
 // Injected by tools/entrance.py into the standalone HTML only.
 import { Group, PerspectiveCamera, Raycaster, Vector2 } from '../assets/palace/vendor/three.module.min.js';
 import { aimGardenCamera, gardenPose, patioWalkLastFrame } from '../assets/palace/garden-path.js';
-import { walkPose } from '../assets/palace/interior.js';
+import { walkPose, tabletStop } from '../assets/palace/interior.js';
 import { positionAtScroll } from '../assets/palace/room-walk.js';
 import styles from './preview-location.css';
 
@@ -20,7 +20,8 @@ async function filmedView(room, film, uv, bounds) {
   // The walker seeks to frame centers. Once seeking ends this also works in a
   // paused WebKit video whose frame callback still describes the previous seek.
   const frame = Math.min(last, Math.floor(film.currentTime * 30));
-  const walk = room === 'patio' ? Math.min(1, frame / patioWalkLastFrame) : frame / last;
+  const filmSpan=room==='bedroom' && film.dataset.destination==='neutral'?tabletStop:1;
+  const walk = room === 'patio' ? Math.min(1, frame / patioWalkLastFrame) : frame / last * filmSpan;
   const camera = new PerspectiveCamera(36, width / height, .045, 260);
   const porch = Math.max(0, frame - patioWalkLastFrame) / Math.max(1, last - patioWalkLastFrame);
   const pose = isHouseRoom(room) ? houseRoomPose(room, walk, width / height) : room === 'patio' ? gardenPose(walk, width / height, porch) : walkPose(walk, width / height);
@@ -32,9 +33,10 @@ async function filmedView(room, film, uv, bounds) {
   if (isHouseRoom(room)) filmGeometry[room] ??= buildHouseRoom(room);
   else if (!filmGeometry.patio) {
     const { buildPalaceGeometry } = await import('../assets/palace/world.js');
-    const { exterior, interior, setting } = buildPalaceGeometry();
-    Object.assign(filmGeometry, { patio: new Group().add(exterior, setting.group), bedroom: interior });
+    const { exterior, interior, setting, gate } = buildPalaceGeometry();
+    Object.assign(filmGeometry, { patio: new Group().add(exterior, setting.group), bedroom: interior, gate });
   }
+  if (room === 'bedroom') filmGeometry.gate.update(walk, film.dataset.destination);
   return { scene: filmGeometry[room], camera, walk, frame };
 }
 
@@ -123,7 +125,7 @@ function positionPanel() {
 function number(value, digits = 3) { return String(Number(value.toFixed(digits))); }
 root.addEventListener('contextmenu', async event => {
   const track = root.querySelector('.walk-track:not([hidden])');
-  if (!track || document.documentElement.dataset.experience !== 'palace' || root.dataset.phase !== 'ready' || root.hasAttribute('data-index-reveal') ||
+  if (!track || document.documentElement.dataset.experience !== 'palace' || root.dataset.phase !== 'ready' || root.hasAttribute('data-tablet-focus') ||
       document.querySelector('dialog[open], .mode-curtain')) return;
   const bounds = root.querySelector('.palace-stage').getBoundingClientRect();
   const x = (event.clientX - bounds.left) / bounds.width, y = (event.clientY - bounds.top) / bounds.height;
