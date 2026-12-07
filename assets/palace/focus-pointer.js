@@ -52,6 +52,7 @@ export function focusPointer(surface, canvas, redraw) {
   }
   function input(event) {
     if (!mapping || event.pointerType !== 'mouse') return;
+    if (event.type === 'pointermove' && event.clientX === physical.clientX && event.clientY === physical.clientY) return;
     if (blend < 1) {
       // Interrupt the glide at the visible position, including on an early click.
       const { from, to } = mapping;

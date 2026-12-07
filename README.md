@@ -107,7 +107,9 @@ Sky clicks carry a screen reference. The site entry keeps the browser’s native
 Desktop gestures, camera travel and the destination mark live in `assets/palace/click-walk.js`.
 `walk-floor.js` defines the walkable areas and furniture clearances for the garden, hall,
 Projects and Skills. Ground clicks follow a straight line where possible, or pass around
-a blocked corner. Catalog history stores the visitor’s position and viewing angles.
+a blocked corner. As the walk starts, the cursor glides to the center and the
+camera turns along the path. It follows bends until the visitor moves the mouse
+to look around. Catalog history stores the visitor’s position and viewing angles.
 
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
 `assets/palace/model.js` describes the cottage exterior and its porch fittings. The studio credit and eye opening live in `opening.js`.
