@@ -22,7 +22,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   const track = root.querySelector('.walk-track'), eye = new T.Vector3(), forward = new T.Vector3();
   const ray = new T.Raycaster(), cursor = new T.Vector2(), normalMatrix = new T.Matrix3();
   const mark = destinationMark(), up = new T.Vector3(0, 1, 0);
-  let yaw = 0, pitch = 0, fov = 58, route = [], speed = 0, last = null, stride = 0;
+  let yaw = 0, pitch = 0, route = [], speed = 0, last = null, stride = 0;
   let press = null, suppressClick = false, age = 0, fade = 0, gait = 0;
   let mouse = null, edgeTurn = 0, lookTimer = 0;
   let cameraTurn = null, followRoute = false;
@@ -48,12 +48,11 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     cancel();
     eye.copy(pose.eye);
     const dir = forward.subVectors(pose.at, eye).normalize();
-    yaw = Math.atan2(dir.x, -dir.z); pitch = Math.asin(dir.y); fov = pose.fov;
+    yaw = Math.atan2(dir.x, -dir.z); pitch = Math.asin(dir.y);
     if (saved?.room === room() && [saved.x, saved.z, saved.yaw, saved.pitch].every(Number.isFinite)
         && onFloor(room(), saved.x, saved.z)) {
       eye.set(saved.x, 1.62 + floorHeight(room(), saved.x, saved.z), saved.z);
       yaw = saved.yaw; pitch = saved.pitch;
-      if (Number.isFinite(saved.fov)) fov = T.MathUtils.clamp(saved.fov, 32, 110);
     }
     pitch = clampPitch(pitch);
     eye.y = floorHeight(room(), eye.x, eye.z) + 1.62;
@@ -165,7 +164,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   function aim(pose) {
     pose.eye.copy(eye); pose.eye.y += gait;
     pose.at.copy(pose.eye).add(forward.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)));
-    pose.fov = fov; pose.offsetX = pose.offsetY = 0;
+    pose.offsetX = pose.offsetY = 0;
   }
   function allowed(e) {
     return enabled() && !e.target.closest('dialog, a, .tablet-back, iframe');
@@ -184,7 +183,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     if (mouse) {
       // Map both samples through the current glide offset. Only physical movement turns the view.
       const previous = pointerAt(mouse);
-      const sensitivity = T.MathUtils.degToRad(fov) * .75 / rect.height;
+      const sensitivity = T.MathUtils.degToRad(camera.fov) * .75 / rect.height;
       yaw += (spot.x - previous.x) * sensitivity;
       pitch = clampPitch(pitch - (spot.y - previous.y) * sensitivity);
     }
@@ -260,5 +259,5 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
       last = null;
     },
     get moving() { return route.length > 0 || mark.root.visible || edgeTurn !== 0 || Boolean(cameraTurn); },
-    snapshot: () => ({ room:room(), x:eye.x, z:eye.z, yaw, pitch, fov }) };
+    snapshot: () => ({ room:room(), x:eye.x, z:eye.z, yaw, pitch, fov:camera.fov }) };
 }

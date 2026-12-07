@@ -410,9 +410,18 @@ export function createWorld(host, targets, navigation) {
   import.meta.palaceReview?.(() => visible && !root.hasAttribute('data-tablet-focus') && !greeting && !inspection.active
     ? { scene: activeScene, camera, walk: walked, pointerAt: scenePointer.position } : null);
   function stop(key) {
-    if (isHouseRoom(key)) return houseRoomPose(key, walked, width / height);
-    if (key === 'bedroom') return walkPose(walked, width / height);
-    return gardenPose(approachPosition, width / height, porchApproach);
+    const aspect = width / height;
+    let frame;
+    if (isHouseRoom(key)) frame = houseRoomPose(key, walked, aspect);
+    else if (key === 'bedroom') frame = walkPose(walked, aspect);
+    else frame = gardenPose(approachPosition, aspect, porchApproach);
+
+    // On larger windows, keep the focal length near 640 CSS pixels so extra
+    // screen height reveals more scenery. Compact views use their authored lens.
+    const desktop = T.MathUtils.smoothstep(width, 700, 1200) * T.MathUtils.smoothstep(height, 440, 620);
+    const desktopFov = T.MathUtils.clamp(T.MathUtils.radToDeg(2 * Math.atan(height / (2 * 640))), 65, 78);
+    frame.fov = T.MathUtils.lerp(frame.fov, Math.max(frame.fov, desktopFov), desktop);
+    return frame;
   }
   function aim() {
     roaming?.aim(pose);
