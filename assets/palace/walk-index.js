@@ -6,7 +6,7 @@ import { dissolvePattern } from './mode-transition.js';
 export const selectorStop = 1.28;
 export const roomRevealStart = 1.56;
 export const roomRevealEnd = 2.32;
-export const roomWalkLength = 1404;
+export const roomWalkLength = 4800;
 export const porchScreens = 1.75;
 
 // A small atlas lets the compositor mask the live page without copying a

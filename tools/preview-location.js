@@ -23,7 +23,7 @@ async function filmedView(room, film, uv, bounds) {
   const walk = room === 'patio' ? Math.min(1, frame / patioWalkLastFrame) : frame / last;
   const camera = new PerspectiveCamera(36, width / height, .045, 260);
   const porch = Math.max(0, frame - patioWalkLastFrame) / Math.max(1, last - patioWalkLastFrame);
-  const pose = isHouseRoom(room) ? houseRoomPose(walk, width / height) : room === 'patio' ? gardenPose(walk, width / height, porch) : walkPose(walk, width / height);
+  const pose = isHouseRoom(room) ? houseRoomPose(room, walk, width / height) : room === 'patio' ? gardenPose(walk, width / height, porch) : walkPose(walk, width / height);
   aimGardenCamera(camera, pose, width, height);
   // Undo the centered object-fit: cover crop before casting through the recorded frame.
   const scale = Math.max(bounds.width / width, bounds.height / height);

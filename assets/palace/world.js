@@ -294,7 +294,7 @@ export function createWorld(host, targets) {
   import.meta.palaceReview?.(() => visible && !root.hasAttribute('data-index-reveal') && !greeting && !inspection.active
     ? { scene: activeScene, camera, walk: walked } : null);
   function stop(key) {
-    if (isHouseRoom(key)) return houseRoomPose(walked, width / height);
+    if (isHouseRoom(key)) return houseRoomPose(key, walked, width / height);
     if (key === 'bedroom') return walkPose(walked, width / height);
     return gardenPose(approachPosition, width / height, porchApproach);
   }
@@ -465,7 +465,10 @@ export function createWorld(host, targets) {
   }
   function go(key, instant = true, position = 0) {
     if (key !== 'patio' && key !== 'bedroom' && !isHouseRoom(key)) return;
-    if (isHouseRoom(key) && !roomScenes.has(key)) roomScenes.set(key, buildHouseRoom(key));
+    if (isHouseRoom(key) && !roomScenes.has(key)) {
+      roomScenes.set(key, buildHouseRoom(key));
+      renderer.shadowMap.needsUpdate = true;
+    }
     activeScene = roomScenes.get(key) || scene;
     if (key !== view || position < 1) porchApproach = 0;
     if (key === 'patio') approachPosition = clamp(position);

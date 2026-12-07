@@ -137,7 +137,7 @@ export function stillGardenTargets(marks, buttons) {
     const width = marks.clientWidth,
       height = marks.clientHeight;
     if (!width || !height) return;
-    const pose = isHouseRoom(room) ? houseRoomPose(position, width / height) : gardenPose(position, width / height);
+    const pose = isHouseRoom(room) ? houseRoomPose(room, position, width / height) : gardenPose(position, width / height);
     aimGardenCamera(camera, pose, width, height);
     gardenTargets(buttons, camera, width, height, room);
   };

@@ -1,280 +1,428 @@
 import * as T from './vendor/three.module.min.js';
 import { solids, staticMesh } from './geometry.js';
+import { whiteboard, nightGlass, floorFinish, instrument, nameplate, walnutGrain, panel } from './room-surfaces.js';
 
 export const houseRooms = { projects: { title: 'Projects' }, skills: { title: 'Skills' } };
-export const isHouseRoom = key => Object.hasOwn(houseRooms, key);
+export const isHouseRoom = (key) => Object.hasOwn(houseRooms, key);
 
-// Each interior has its own coordinates. Its selected door is always at z=0.
-export function houseRoomPose(t, aspect) {
-  const eye = new T.Vector3(0, 1.59, T.MathUtils.lerp(5.3, 2.12, t));
-  const at = new T.Vector3(0, 1.59, 0);
-  const fov = Math.max(54, T.MathUtils.radToDeg(2 * Math.atan(0.4 / aspect)));
+const hallWidth = 10.8,
+  depth = 17.4,
+  height = 4.25;
+function rail(points) {
+  return new T.CatmullRomCurve3(points.map(([x, z]) => new T.Vector3(x, 1.66, z)));
+}
+// Angles are sight lines independent of travel. Both depend only on scroll
+// distance, so backing up passes the same object from the same point of view.
+const walks = {
+  projects: {
+    path: rail([
+      [-1.4, 16.3],
+      [-2.65, 14.05],
+      [-3.13, 11.5],
+      [-3.26, 8.7],
+      [-3.27, 5.55],
+      [-2.75, 3.8],
+      [-1.16, 3.22],
+      [0.94, 2.95]
+    ]),
+    glances: [
+      [0, 8, -3],
+      [0.22, 19, -4],
+      [0.47, -34, 1],
+      [0.58, -24, 0],
+      [0.77, 25, -2],
+      [1, 14, 5]
+    ]
+  },
+  skills: {
+    path: rail([
+      [1.7, 16.2],
+      [1.55, 13.7],
+      [0.9, 11.7],
+      [0.6, 9.3],
+      [1.1, 7.2],
+      [1.45, 5.35],
+      [0.75, 3.75],
+      [-0.65, 2.7]
+    ]),
+    glances: [
+      [0, -17, -3],
+      [0.21, -35, -2],
+      [0.31, -34, -3],
+      [0.47, 20, -1],
+      [0.59, 35, -1],
+      [0.7, 32, -1],
+      [0.87, -9, 0],
+      [1, -10, 1]
+    ]
+  }
+};
+export function houseRoomPose(room, t, aspect) {
+  const { path, glances } = walks[room];
+  const eye = path.getPointAt(t);
+  let i = 1;
+  while (i < glances.length - 1 && t > glances[i][0]) i++;
+  const [a, yawA, pitchA] = glances[i - 1],
+    [b, yawB, pitchB] = glances[i];
+  const blend = T.MathUtils.smoothstep(t, a, b);
+  const yaw = T.MathUtils.degToRad(T.MathUtils.lerp(yawA, yawB, blend));
+  const pitch = T.MathUtils.degToRad(T.MathUtils.lerp(pitchA, pitchB, blend));
+  const at = eye.clone().add(new T.Vector3(Math.sin(yaw), Math.tan(pitch), -Math.cos(yaw)));
+  const fov = T.MathUtils.lerp(78, 61, T.MathUtils.smoothstep(aspect, 0.45, 1.5));
   return { eye, at, fov, offsetX: 0, offsetY: 0 };
 }
-export const roomDoors = Object.fromEntries(Object.keys(houseRooms).map(room => [
-  room + '-door', { room, x: 0, y: 1.32, z: 0.26, width: 1.31, height: 2.45, depth: 0.15 }
-]));
+export const roomDoors = {
+  'projects-door': { room: 'projects', x: 1.75, y: 1.39, z: 0.14, width: 1.95, height: 2.78, depth: 0.13 },
+  'skills-door': { room: 'skills', x: -1.2, y: 1.68, z: 0.14, width: 4.6, height: 3.36, depth: 0.13 }
+};
 
-function paintedPanel(parent, x, y, z, width, height, paint, yaw = 0) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = Math.round((canvas.width * height) / width);
-  paint(canvas.getContext('2d'), canvas.width, canvas.height);
-  const texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
-  texture.anisotropy = 4;
-  const panel = new T.Mesh(
-    new T.PlaneGeometry(width, height),
-    new T.MeshBasicMaterial({ map: texture, toneMapped: false })
-  );
-  panel.position.set(x, y, z);
-  panel.rotation.y = yaw;
-  parent.add(panel);
-  return panel;
+const iron = '#323b41',
+  steel = '#9eaaa9',
+  honey = '#d8a966',
+  walnut = '#865537';
+function light(scene, x, y, z, colour, intensity, reach) {
+  const lamp = new T.PointLight(colour, intensity, reach);
+  lamp.position.set(x, y, z);
+  scene.add(lamp);
 }
-function lettering(title, face, background, ink) {
-  return (ctx, w, h) => {
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = ctx.fillStyle = ink;
-    ctx.lineWidth = h * 0.021;
-    ctx.strokeRect(h * 0.09, h * 0.09, w - h * 0.18, h * 0.82);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = face + ' ' + Math.floor(h * 0.65) + 'px Georgia, serif';
-    ctx.fillText(title, w * 0.5, h * 0.55, w - h * 0.52);
+// Local x is across the face of the wall and positive z is out of it.
+function mount(s, scene, x, y, z, yaw = 0) {
+  const sin = Math.sin(yaw),
+    cos = Math.cos(yaw);
+  const point = (u, v, d) => [x + u * cos + d * sin, y + v, z - u * sin + d * cos];
+  return {
+    box(u, v, d, w, h, thick, colour) {
+      s.box(...point(u, v, d), w, h, thick, colour, [0, yaw, 0]);
+    },
+    rod(a, b, r, colour) {
+      s.rod(point(...a), point(...b), r, colour);
+    },
+    image(map, u, v, d, w, h, lit = true) {
+      return panel(scene, map, ...point(u, v, d), w, h, yaw, lit);
+    }
   };
 }
-
-// A wedge is cut in section and extruded through the depth of the vault.
-function archStone(s, a, b, depth, z, color) {
-  const point = (r, angle, d) => [r * Math.cos(angle), 1.75 + r * Math.sin(angle) * 0.68, d];
-  const lo = z - depth / 2,
-    hi = z + depth / 2;
-  const v = [
-    point(1.63, a, lo),
-    point(1.63, b, lo),
-    point(1.9, b, lo),
-    point(1.9, a, lo),
-    point(1.63, a, hi),
-    point(1.63, b, hi),
-    point(1.9, b, hi),
-    point(1.9, a, hi)
-  ];
-  for (const [i, j, k, l] of [
-    [0, 1, 2, 3],
-    [4, 7, 6, 5],
-    [0, 4, 5, 1],
-    [3, 2, 6, 7],
-    [0, 3, 7, 4],
-    [1, 5, 6, 2]
-  ])
-    s.face([v[i], v[j], v[k], v[i], v[k], v[l]], color);
-}
-function workshop(group, s) {
-  const chalk = ['#c9b797', '#b9ac92', '#d1c3a9', '#c8b699'];
-  s.box(0, 1.39, -0.07, 3.8, 2.78, 0.22, '#bbad93');
+function shell(s, scene, garage) {
+  const wall = garage ? '#aab5b7' : '#d7cdb5',
+    half = hallWidth / 2;
+  s.box(0, height + 0.06, depth / 2, hallWidth + 0.28, 0.12, depth + 0.26, garage ? '#586b74' : '#6d6055');
+  for (const z of [-0.08, depth + 0.08]) s.box(0, height / 2, z, hallWidth + 0.28, height, 0.16, wall);
+  const floor = panel(scene, floorFinish(garage), 0, 0, depth / 2, hallWidth, depth, 0);
+  floor.rotation.x = -Math.PI / 2;
+  const glass = nightGlass();
   for (const side of [-1, 1]) {
-    s.box(side * 1.76, 0.86, 1.38, 0.29, 1.72, 2.95, '#b7a88e');
-    s.box(side * 1.74, 1.72, 1.38, 0.44, 0.15, 3.06, '#d7c8aa');
-    for (let i = 0; i < 5; i++)
-      s.box(side * 1.75, 0.18 + i * 0.34, 2.78, 0.45, 0.325, 0.31, chalk[(i + 2) % 4]);
+    s.box(side * (half + 0.08), height / 2, depth / 2, 0.16, height, depth, wall);
+    s.box(side * (half - 0.02), 0.085, depth / 2, 0.05, 0.17, depth, garage ? iron : '#67584b');
+    const win = mount(s, scene, side * (half - 0.03), 3.12, depth / 2, (-side * Math.PI) / 2);
+    win.image(glass, 0, 0.04, 0.03, 15.95, 0.84, false);
+    for (const y of [-0.41, 0.48]) win.box(0, y, 0.045, 16.08, 0.075, 0.1, iron);
+    for (let i = 0; i < 13; i++) win.box((i - 6) * 1.32, 0.04, 0.065, 0.044, 0.85, 0.075, iron);
   }
-  for (let i = 0; i < 15; i++) {
-    const a = (i * Math.PI) / 15,
-      b = ((i + 1) * Math.PI) / 15;
-    archStone(s, a, b, 2.81, 1.28, '#b6a486');
-    archStone(s, a + 0.005, b - 0.005, 0.24, 2.79, chalk[i % 4]);
+  scene.add(new T.HemisphereLight(garage ? '#e4f0fe' : '#fff4e3', garage ? '#96a4a8' : '#aca08d', 0.87));
+  // Directional fill catches the profiles of the chairs, the tools and the roof steel.
+  const key = new T.DirectionalLight(garage ? '#d7ebf3' : '#ffead2', 1.35);
+  key.target.position.set(0, 0, 8.5);
+  key.position.set(-5.3, 11.5, 15);
+  key.castShadow = true;
+  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 11, bottom: -11, near: 0.5, far: 36 });
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.normalBias = 0.018;
+  key.shadow.bias = -0.0002;
+  floor.receiveShadow = true;
+  scene.add(key, key.target);
+}
+function board(s, scene, kind, x, z, width, yaw) {
+  const board = mount(s, scene, x + Math.sin(yaw) * 0.11, 1.84, z + Math.cos(yaw) * 0.11, yaw),
+    h = (width * 270) / 700;
+  board.box(0, 0, 0.023, width + 0.095, h + 0.09, 0.08, '#526367');
+  board.image(whiteboard(kind), 0, 0, 0.067, width, h, false);
+  board.box(0, -h / 2 - 0.055, 0.088, width + 0.07, 0.04, 0.17, steel);
+  for (const [i, colour] of ['#293e66', '#a64938', '#44816b'].entries()) {
+    const u = width * 0.21 + i * 0.16;
+    board.rod([u, -h / 2 - 0.02, 0.13], [u + 0.11, -h / 2 - 0.02, 0.13], 0.017, colour);
   }
-  // Blue-panelled joiner's door, brass compass and an enamel nameplate.
-  s.box(0, 1.22, 0.11, 1.55, 2.44, 0.18, '#615746');
-  for (let i = 0; i < 8; i++)
-    s.box((i - 3.5) * 0.165, 1.17, 0.23, 0.157, 2.27, 0.09, i % 3 === 0 ? '#377a81' : '#326974');
-  for (const y of [0.24, 0.91, 1.98]) s.box(0, y, 0.294, 1.35, 0.105, 0.05, '#45808a');
-  const brass = '#d7ad60';
-  s.rod([0, 1.85, 0.33], [-0.27, 1.16, 0.33], 0.033, brass);
-  s.rod([0, 1.85, 0.33], [0.27, 1.16, 0.33], 0.033, brass);
-  for (let i = 0; i < 8; i++) {
-    const a = -0.48 + i * 0.12,
-      b = a + 0.12;
-    s.rod(
-      [0.52 * Math.sin(a), 1.85 - 0.52 * Math.cos(a), 0.345],
-      [0.52 * Math.sin(b), 1.85 - 0.52 * Math.cos(b), 0.345],
-      0.014,
-      brass
-    );
-  }
-  s.rod([-0.27, 1.16, 0.33], [-0.3, 1.07, 0.33], 0.016, '#59564a', 6, 0.003);
-  s.rod([0.22, 1.29, 0.35], [0.31, 1.06, 0.35], 0.031, '#b78045', 6, 0.004);
-  s.lump(0, 1.85, 0.35, 0.072, 0.072, 0.044, brass, 0, 1);
-  s.box(0.5, 1.04, 0.34, 0.19, 0.04, 0.09, brass);
-  paintedPanel(group, 0, 2.4, 0.23, 1.14, 0.28, lettering('Skills', 'italic', '#304d53', '#f7e1a8'));
-  // An actual low workbench: end vise, peg rail, a try square and a mallet.
-  s.box(-1.16, 0.77, 1.28, 0.68, 0.13, 1.93, '#ad8053');
-  for (const z of [0.47, 2.03]) for (const x of [-1.4, -0.92]) s.box(x, 0.37, z, 0.09, 0.75, 0.11, '#674c39');
-  s.box(-0.91, 0.73, 1.94, 0.26, 0.23, 0.24, '#315767');
-  s.rod([-0.83, 0.72, 1.94], [-0.66, 0.72, 1.94], 0.033, '#bdad85');
-  s.rod([-0.67, 0.62, 1.94], [-0.67, 0.82, 1.94], 0.018, '#d6b88c');
-  s.box(-1.1, 1.48, 0.13, 0.8, 1.02, 0.08, '#725b46');
-  for (const x of [-1.36, -1.15, -0.94]) {
-    s.rod([x, 1.22, 0.21], [x, 1.67, 0.21], 0.018, '#d5bb87');
-    s.box(x, 1.64, 0.21, 0.057, 0.14, 0.08, '#ba8260');
-  }
-  s.box(1.13, 1.53, 0.14, 0.57, 0.07, 0.07, brass);
-  s.box(0.88, 1.31, 0.14, 0.08, 0.51, 0.07, brass);
-  s.rod([1.32, 0.19, 0.29], [1.13, 0.97, 0.22], 0.033, '#915931');
-  s.box(1.13, 0.99, 0.23, 0.3, 0.13, 0.14, '#bb9b69');
-  s.box(-1.13, 0.63, 1.35, 0.67, 0.15, 1.42, '#816243');
-  s.box(-0.766, 0.65, 1.37, 0.04, 0.034, 0.23, '#bc9c66');
+  board.box(-width * 0.31, -h / 2 - 0.008, 0.11, 0.21, 0.067, 0.095, '#454e54');
+}
+function roundedShape(w, d, r) {
+  const shape = new T.Shape(),
+    a = w / 2,
+    b = d / 2;
+  shape.moveTo(-a + r, -b);
+  shape.lineTo(a - r, -b);
+  shape.quadraticCurveTo(a, -b, a, -b + r);
+  shape.lineTo(a, b - r);
+  shape.quadraticCurveTo(a, b, a - r, b);
+  shape.lineTo(-a + r, b);
+  shape.quadraticCurveTo(-a, b, -a, b - r);
+  shape.lineTo(-a, -b + r);
+  shape.quadraticCurveTo(-a, -b, -a + r, -b);
+  return shape;
+}
+function roundedTop(s, x, y, z, w, d, r, thick, col) {
+  const geo = new T.ExtrudeGeometry(roundedShape(w, d, r), { depth: thick, bevelEnabled: false, curveSegments: 8 });
+  s.place(geo, col, x, y, z, [-Math.PI / 2, 0, 0]);
+}
+function meetingChair(s, side, z) {
+  const x = side * 1.72,
+    fabric = '#47817e';
+  s.cylinder(x, 0.27, z, 0.045, 0.055, 0.39, iron, 10);
   for (let i = 0; i < 5; i++) {
-    const x = -1.24 + i * 0.06,
-      z = 1.1 + 0.19 * Math.sin(i * 2);
-    s.rod([x, 0.85, z], [x + 0.037, 0.86, z + 0.08], 0.009, '#d7ad75', 5);
+    const a = (i * Math.PI * 2) / 5,
+      ex = x + 0.29 * Math.cos(a),
+      ez = z + 0.29 * Math.sin(a);
+    s.rod([x, 0.17, z], [ex, 0.08, ez], 0.025, steel);
+    s.lump(ex, 0.055, ez, 0.047, 0.05, 0.04, iron);
+  }
+  roundedTop(s, x, 0.45, z, 0.54, 0.56, 0.11, 0.086, fabric);
+  s.box(x + side * 0.263, 0.7, z, 0.085, 0.43, 0.53, fabric, [0, 0, -side * 0.12]);
+  for (const sign of [-1, 1]) {
+    s.rod([x + side * 0.14, 0.49, z + sign * 0.255], [x + side * 0.13, 0.68, z + sign * 0.255], 0.018, steel);
+    s.box(x, 0.68, z + sign * 0.255, 0.31, 0.033, 0.036, iron);
+  }
+}
+function pendant(s, x, z) {
+  // A pair of narrow, suspended racetrack fixtures follows the long axis of the table.
+  const y = 2.95;
+  for (const end of [-1, 1]) {
+    s.rod([x, height, z + end * 0.88], [x, y + 0.05, z + end * 0.88], 0.009, iron);
+    for (let i = 0; i < 14; i++) {
+      const a = (i * Math.PI) / 14,
+        b = ((i + 1) * Math.PI) / 14;
+      const tip = (t) => [x + 0.34 * Math.cos(t), y, z + end * (0.88 + 0.34 * Math.sin(t))];
+      s.rod(tip(a), tip(b), 0.034, '#e1c797');
+    }
   }
   for (const side of [-1, 1]) {
-    s.box(side * 1.52, 0.26, 1.39, 0.19, 0.44, 2.77, '#8e998a');
-    for (let i = 0; i < 8; i++)
-      s.box(side * 1.42, 0.45, 0.17 + i * 0.34, 0.027, 0.097, 0.325, i % 2 ? '#999e83' : '#548080');
+    s.box(x + side * 0.34, y, z, 0.067, 0.07, 1.78, '#b59768');
+    s.box(x + side * 0.34, y - 0.038, z, 0.055, 0.015, 1.77, '#fff5cf');
   }
-  for (let i = 0; i < 8; i++)
-    s.box(-1.45 + i * 0.41, 0.025, 2.76, 0.38, 0.04, 0.24, i % 2 ? '#4e7e80' : '#d5bd8a');
+}
+function conference(shell, s, scene) {
+  for (let i = 0; i < 43; i++) shell.box(0, 4.16, 0.22 + i * 0.401, hallWidth, 0.15, 0.075, '#95775f');
+  for (const side of [-1, 1]) {
+    // Slatted acoustic panels between the writing surfaces.
+    for (const z of [1.32, 8.9, 15.85])
+      for (let n = 0; n < 8; n++) shell.box(side * 5.31, 1.48, z + (n - 3.5) * 0.11, 0.095, 2.81, 0.06, '#99816a');
+  }
+  const wood = '#ad7853';
+  roundedTop(s, 0, 0.795, 8.8, 2.46, 8.65, 0.48, 0.105, wood);
+  roundedTop(s, 0, 0.753, 8.8, 2.37, 8.55, 0.47, 0.045, '#684a37');
+  const veneer = new T.ShapeGeometry(roundedShape(2.46, 8.65, 0.48), 12);
+  const pos = veneer.attributes.position,
+    uv = veneer.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 2.46 + 0.5, pos.getY(i) / 8.65 + 0.5);
+  const tabletop = new T.Mesh(veneer, new T.MeshStandardMaterial({ map: walnutGrain(), roughness: 0.71 }));
+  tabletop.rotation.x = -Math.PI / 2;
+  tabletop.position.set(0, 0.902, 8.8);
+  tabletop.receiveShadow = true;
+  scene.add(tabletop);
+  for (const z of [5.9, 8.8, 11.7]) {
+    s.box(0, 0.39, z, 0.28, 0.74, 0.56, iron);
+    s.box(0, 0.06, z, 1.46, 0.08, 0.52, iron);
+    s.box(0, 0.906, z, 0.2, 0.012, 0.39, '#54483f');
+    pendant(s, 0, z);
+  }
+  for (const side of [-1, 1]) for (const z of [5.9, 7.42, 8.94, 10.46, 11.98]) meetingChair(s, side, z);
+  for (const [x, z] of [
+    [-0.67, 10.65],
+    [0.74, 7.65],
+    [-0.57, 5.9]
+  ]) {
+    s.box(x, 0.912, z, 0.37, 0.025, 0.27, '#f3edda', [0, 0.09, 0]);
+    s.box(x, 0.932, z + 0.095, 0.25, 0.012, 0.016, '#345263', [0, -0.12, 0]);
+    s.cylinder(x + 0.33, 0.973, z + 0.18, 0.043, 0.039, 0.14, '#547373', 14);
+  }
+  // An open laptop at the far end of the table; its screen faces arriving visitors.
+  s.box(0.37, 0.921, 5.48, 0.46, 0.023, 0.32, '#737b79');
+  s.box(0.37, 1.062, 5.33, 0.46, 0.3, 0.023, iron, [-0.17, 0, 0]);
+  board(s, scene, 'olivio', -5.36, 6.1, 4.62, Math.PI / 2);
+  board(s, scene, 'jammin', -5.36, 11.45, 4.18, Math.PI / 2);
+  board(s, scene, 'forge', 5.36, 5.6, 4.58, -Math.PI / 2);
+  board(s, scene, 'council', 5.36, 11.5, 4.35, -Math.PI / 2);
+  board(s, scene, 'smartpot', -2.48, 0.025, 4.42, 0);
+  const entry = mount(s, scene, roomDoors['projects-door'].x, 0, 0);
+  entry.box(0, 1.4, 0.035, 2.07, 2.8, 0.08, '#584838');
+  for (const side of [-1, 1]) {
+    entry.box(side * 0.485, 1.38, 0.094, 0.938, 2.72, 0.075, walnut);
+    entry.box(side * 0.485, 1.71, 0.14, 0.67, 1.46, 0.028, '#76908d');
+    for (let i = 0; i < 13; i++) entry.box(side * 0.485 + (i - 6) * 0.05, 1.71, 0.158, 0.012, 1.45, 0.014, '#93a9a0');
+    entry.box(side * 0.13, 1.09, 0.197, 0.025, 0.28, 0.08, honey);
+  }
+  entry.image(nameplate('Projects', '#3c514c', '#eedcb9'), 0, 3.05, 0.05, 1.34, 0.28);
+  light(scene, -2.8, 2.95, 6.7, '#ffdea8', 19, 8);
+  light(scene, 1.3, 3.1, 10.9, '#ffdaab', 30, 11);
+  light(scene, 0.2, 3.25, 2.0, '#ffebc6', 19, 8);
 }
 
-function proof(kind) {
-  return (ctx, w, h) => {
-    ctx.scale(w / 180, h / 242);
-    ctx.fillStyle = '#eee0bf';
-    ctx.fillRect(0, 0, 180, 242);
-    ctx.save();
-    ctx.translate(14, 15);
-    ctx.beginPath();
-    ctx.rect(0, 0, 152, 188);
-    ctx.clip();
-    ctx.fillStyle = ['#354445', '#a85543', '#283d63'][kind];
-    ctx.fillRect(0, 0, 152, 188);
-    if (kind === 0) {
-      ctx.fillStyle = '#b9c353';
-      ctx.beginPath();
-      ctx.ellipse(76, 92, 47, 63, 0.48, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#e65d42';
-      ctx.beginPath();
-      ctx.ellipse(98, 52, 15, 9, 0.5, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (kind === 1) {
-      for (let j = 0; j < 12; j++) {
-        ctx.beginPath();
-        ctx.strokeStyle = j % 3 ? '#edca9e' : '#542e36';
-        ctx.lineWidth = 2.7;
-        for (let x = 0; x <= 152; x += 2) {
-          const y = 53 + j * 7 + Math.sin(x * 0.058 + j * 0.24) * 21;
-          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.stroke();
-      }
-    } else {
-      const pattern = ['00111100', '01111110', '11011011', '11111111', '01100110', '00111100'];
-      ctx.fillStyle = '#e4c867';
-      pattern.forEach((row, j) =>
-        [...row].forEach((v, i) => {
-          if (v === '1') ctx.fillRect(15 + i * 16, 46 + j * 17, 10, 10);
-        })
-      );
+function rollerDoor(s, scene) {
+  const shutter = mount(s, scene, roomDoors['skills-door'].x, 0, 0.035);
+  shutter.box(0, 1.68, 0, 4.8, 3.45, 0.08, iron);
+  for (let i = 0; i < 15; i++) {
+    const y = 0.12 + i * 0.215;
+    shutter.box(0, y, 0.07, 4.52, 0.207, 0.075, i < 3 ? '#71878c' : '#a6b1b1');
+    shutter.box(0, y - 0.087, 0.117, 4.52, 0.014, 0.026, '#63777c');
+  }
+  for (const x of [-1.6, -0.54, 0.54, 1.6]) {
+    shutter.box(x, 2.51, 0.13, 0.86, 0.265, 0.045, iron);
+    shutter.box(x, 2.51, 0.16, 0.78, 0.192, 0.025, '#617d8a');
+  }
+  shutter.image(nameplate('SKILLS', '#425b62', '#f5e8bc'), 0, 1.62, 0.126, 1.65, 0.346);
+  for (const side of [-1, 1]) {
+    shutter.box(side * 2.39, 1.73, 0.14, 0.14, 3.51, 0.23, iron);
+    shutter.box(side * 2.39, 3.48, 1.57, 0.09, 0.12, 3, steel);
+    shutter.box(side * 2.39, 0.42, 0.29, 0.26, 0.83, 0.26, '#d7a232');
+  }
+  shutter.box(0, 3.45, 0.13, 4.9, 0.26, 0.32, '#4d6068');
+}
+function toolChest(s, x, z) {
+  const red = '#be5035';
+  for (const dx of [-0.57, 0.57]) for (const dz of [-0.27, 0.27]) s.lump(x + dx, 0.11, z + dz, 0.088, 0.1, 0.08, iron);
+  s.box(x, 0.59, z, 1.48, 0.8, 0.76, red);
+  s.box(x, 0.997, z, 1.55, 0.075, 0.8, '#3f5055');
+  for (let j = 0; j < 5; j++) {
+    s.box(x, 0.29 + j * 0.135, z + 0.39, 1.36, 0.117, 0.034, j % 2 ? '#ca593d' : '#bb4836');
+    s.box(x, 0.335 + j * 0.135, z + 0.418, 1.22, 0.026, 0.031, steel);
+  }
+}
+function serviceLift(s, scene) {
+  const x = -2.18,
+    z = 9.0;
+  s.box(x, 0.12, z, 2.64, 0.21, 4.28, '#465860');
+  for (const side of [-1, 1]) {
+    const xx = x + side * 0.99;
+    s.rod([xx, 0.2, z - 1.6], [xx, 0.7, z + 1.6], 0.068, '#de9d38');
+    s.rod([xx, 0.2, z + 1.6], [xx, 0.7, z - 1.6], 0.068, '#c5842d');
+  }
+  s.box(x, 0.75, z, 2.67, 0.16, 4.38, '#4b6269');
+  for (const side of [-1, 1]) s.box(x + side * 1.27, 0.84, z, 0.073, 0.018, 4.33, '#f0b345');
+  // The one-eyed Pi prototype sits in a wheeled cradle on the lift.
+  for (const dx of [-0.49, 0.49])
+    for (const dz of [-0.36, 0.36]) {
+      s.rod([x + dx - 0.09, 1.01, z + dz], [x + dx + 0.09, 1.01, z + dz], 0.175, '#25323a', 18);
+      s.rod([x + dx - 0.11, 1.01, z + dz], [x + dx + 0.11, 1.01, z + dz], 0.092, '#829094', 16);
     }
-    ctx.restore();
-    ctx.fillStyle = '#432e2b';
-    ctx.font = 'italic 19px Georgia';
-    ctx.fillText(['Olivio', 'Jammin', 'The robot'][kind], 14, 228);
-  };
+  roundedTop(s, x, 1.11, z, 1.25, 1.09, 0.14, 0.22, '#cd8d33');
+  for (const dx of [-0.41, 0.41]) s.box(x + dx, 1.56, z, 0.084, 0.51, 0.19, iron);
+  roundedTop(s, x, 1.74, z, 1.38, 0.68, 0.095, 0.68, '#cfad78');
+  s.box(x, 2.075, z + 0.35, 1.25, 0.56, 0.045, '#34434a');
+  panel(scene, instrument('face'), x, 2.074, z + 0.38, 1.14, 0.48, 0, false);
+  for (const dx of [-0.61, 0.61])
+    for (const y of [1.84, 2.31]) s.rod([x + dx, y, z + 0.35], [x + dx, y, z + 0.38], 0.021, steel, 8);
+  for (let i = 0; i < 8; i++) s.box(x + 0.695, 2.02, z + (i - 3.5) * 0.064, 0.014, 0.21, 0.024, '#61503f');
+  s.box(x + 0.32, 1.39, z + 0.14, 0.37, 0.032, 0.34, '#3f735e');
+  s.box(x + 0.34, 1.42, z + 0.14, 0.14, 0.035, 0.15, '#343c3d');
+  for (const dx of [-0.11, 0.03, 0.16]) s.box(x + dx, 1.36, z + 0.51, 0.09, 0.065, 0.09, steel);
+  const cable = [
+    [x + 0.3, 1.42, z + 0.23],
+    [x + 0.42, 1.49, z + 0.34],
+    [x + 0.48, 1.57, z + 0.32],
+    [x + 0.49, 1.78, z + 0.21]
+  ];
+  for (let n = 1; n < cable.length; n++) s.rod(cable[n - 1], cable[n], 0.019, '#b7623f');
+  s.rod([x, 2.43, z], [x, 2.57, z], 0.05, iron);
+  s.rod([x, 2.58, z - 0.07], [x, 2.58, z + 0.15], 0.098, iron, 16);
+  s.rod([x, 2.58, z + 0.15], [x, 2.58, z + 0.165], 0.056, '#8dc7d6', 14);
 }
-function printRoom(group, s) {
-  const cedar = '#70463e',
-    ink = '#354947';
-  s.box(0, 1.53, -0.06, 3.7, 3.06, 0.21, '#ad8b75');
-  for (const side of [-1, 1]) {
-    s.box(side * 1.76, 0.61, 1.29, 0.19, 1.22, 2.86, ink);
-    for (const z of [0.01, 1.29, 2.65]) s.box(side * 1.76, 1.54, z, 0.14, 3.08, 0.14, cedar);
-    s.box(side * 1.76, 2.69, 1.3, 0.12, 0.1, 2.82, cedar);
+function electronics(s, scene) {
+  const bench = mount(s, scene, 5.34, 0, 3.8, -Math.PI / 2);
+  bench.box(0, 0.93, 0.58, 4.65, 0.12, 1.15, '#af916f');
+  for (const u of [-2.04, -0.05, 2.04]) for (const d of [0.21, 0.92]) bench.box(u, 0.455, d, 0.075, 0.91, 0.08, iron);
+  bench.box(0, 1.91, 0.068, 4.59, 1.43, 0.1, '#385860');
+  // Punched backboard, screwdrivers, open-end spanners and looped test leads.
+  for (let i = 0; i < 35; i++)
+    for (let j = 0; j < 9; j++) bench.box((i - 17) * 0.123, 1.39 + j * 0.13, 0.127, 0.018, 0.018, 0.008, '#92a2a3');
+  for (let i = 0; i < 7; i++) {
+    const u = -1.9 + i * 0.205,
+      y = 2.24 - i * 0.03;
+    bench.rod([u, y, 0.16], [u, y - 0.34, 0.16], 0.016, steel);
+    bench.rod([u, y - 0.34, 0.16], [u, y - 0.48, 0.16], 0.037, i % 2 ? '#d99435' : '#d66e49');
   }
-  s.box(0, 2.85, 0.07, 3.75, 0.38, 0.17, cedar);
-  paintedPanel(group, 0, 2.85, 0.17, 1.66, 0.32, lettering('Projects', 'bold', '#75473d', '#ffe3ad'));
-  s.box(0, 1.23, 0.13, 1.58, 2.46, 0.17, '#483c35');
-  for (const side of [-1, 1]) {
-    s.box(side * 0.35, 1.18, 0.24, 0.68, 2.31, 0.08, '#547065');
-    s.box(side * 0.35, 1.6, 0.3, 0.54, 0.79, 0.035, '#bfa07a');
-    for (const dx of [-0.24, 0, 0.24]) s.box(side * 0.35 + dx, 1.6, 0.33, 0.027, 0.79, 0.035, ink);
-    s.box(side * 0.35, 1.62, 0.33, 0.54, 0.03, 0.035, ink);
-    s.rod([side * 0.58, 0.22, 0.33], [side * 0.12, 0.97, 0.33], 0.046, '#40584f', 4);
-    s.box(side * 0.075, 1.05, 0.34, 0.031, 0.18, 0.07, '#e1bd80');
+  for (let i = 0; i < 4; i++) {
+    const u = -0.18 + i * 0.22,
+      y = 2.27 - i * 0.042;
+    bench.rod([u, y - 0.36, 0.16], [u, y, 0.16], 0.025, steel);
+    for (const sign of [-1, 1]) bench.rod([u, y - 0.02, 0.16], [u + sign * 0.054, y + 0.065, 0.16], 0.021, steel);
   }
-  for (let j = 0; j < 7; j++) {
-    s.box(-1.55 + j * 0.51, 0.17, 0.08, 0.48, 0.29, 0.12, j % 2 ? '#947967' : '#a98b71');
+  for (let j = 0; j < 2; j++) {
+    const u = 1.19 + j * 0.41;
+    for (let i = 0; i < 22; i++) {
+      const pt = (n) => [
+        u + 0.16 * Math.cos((n * 2 * Math.PI) / 22),
+        1.92 + 0.25 * Math.sin((n * 2 * Math.PI) / 22),
+        0.16
+      ];
+      bench.rod(pt(i), pt(i + 1), 0.019, j ? '#dbae50' : '#c3664c');
+    }
   }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 9; i++)
-      s.box(side * 1.65, 0.58, 0.13 + i * 0.29, 0.065, 1.12, 0.265, i % 3 ? '#3f5650' : '#486058');
-    s.box(side * 1.65, 1.2, 1.33, 0.16, 0.08, 2.9, '#806955');
-  }
-  s.box(0, 2.47, 0.26, 1.83, 0.061, 0.1, '#4d4a43');
-  // Individual sheets hang from binder clips. The worktable holds a brayer.
-  for (const [i, x, y, z, yaw] of [
-    [0, -1.12, 1.71, 0.31, 0],
-    [1, 1.18, 1.77, 0.31, 0],
-    [2, 1.63, 1.73, 1.31, -Math.PI / 2]
-  ]) {
-    paintedPanel(group, x, y, z, 0.75, 1.01, proof(i), yaw);
-    s.box(x, y + 0.51, z, 0.13, 0.093, 0.055, '#494c45', [0, yaw, 0]);
-    s.rod([x, y + 0.55, z], [x, 2.45, z], 0.007, '#d9cdb1');
-  }
-  s.box(-1.23, 0.72, 1.32, 0.72, 0.1, 1.95, '#ae805e');
-  for (const x of [-1.48, -1.0]) for (const z of [0.52, 2.13]) s.box(x, 0.33, z, 0.072, 0.67, 0.085, ink);
-  for (let i = 0; i < 4; i++)
-    s.box(-1.23, 0.785 + i * 0.012, 1.37, 0.49, 0.01, 0.68, '#ebd7b3', [0, 0.015 * i, 0]);
-  s.rod([-1.45, 0.85, 1.87], [-1.11, 0.85, 1.87], 0.067, '#3b4142');
-  s.box(-1.2, 0.41, 1.33, 0.65, 0.065, 1.68, '#705a49');
-  for (let j = 0; j < 4; j++)
-    s.box(-1.15, 0.47 + 0.036 * j, 1.1, 0.48, 0.026, 0.64, '#c6af8a', [0, 0.02 * j, 0]);
-  s.rod([-1.28, 0.86, 1.89], [-1.28, 0.82, 2.12], 0.027, cedar);
+  bench.box(0.86, 1.26, 0.6, 1.06, 0.53, 0.44, '#c4c6b8');
+  bench.image(instrument('scope'), 0.7, 1.27, 0.83, 0.6, 0.34, false);
+  for (const u of [1.15, 1.33]) for (const y of [1.19, 1.34]) bench.rod([u, y, 0.82], [u, y, 0.86], 0.043, iron);
+  bench.box(-0.8, 1.025, 0.7, 0.7, 0.055, 0.38, '#53786a');
+  for (let i = 0; i < 7; i++) bench.box(-1.04 + i * 0.073, 1.061, 0.7, 0.026, 0.026, 0.27, '#d7c18c');
+  bench.box(0, 2.74, 0.22, 4.69, 0.105, 0.36, iron);
+  bench.box(0, 2.675, 0.31, 4.48, 0.023, 0.12, '#fff2c3');
 }
-// A common plaster shell, ceiling joists and terracotta border tie both rooms to the house.
+function garage(structure, s, scene) {
+  for (const side of [-1, 1]) {
+    structure.box(side * 5.36, 0.61, 8.7, 0.07, 1.22, depth, '#577780');
+    structure.box(side * 5.31, 1.23, 8.7, 0.058, 0.068, depth, '#e1ad4f');
+    for (const z of [1.15, 5.85, 10.55, 15.25]) structure.box(side * 5.27, 2.13, z, 0.16, 4.23, 0.18, '#536770');
+  }
+  for (const z of [1.15, 5.85, 10.55, 15.25]) {
+    structure.box(0, 3.75, z, 10.6, 0.083, 0.15, iron);
+    structure.box(0, 4.16, z, 10.6, 0.09, 0.16, '#566973');
+    for (let i = 0; i < 12; i++) {
+      const x = -5.22 + i * 0.87;
+      structure.rod([x, i % 2 ? 4.13 : 3.78, z], [x + 0.87, i % 2 ? 3.78 : 4.13, z], 0.033, '#627983');
+    }
+  }
+  for (const x of [-2.75, 2.75])
+    for (const z of [4.1, 9.1, 14.1]) {
+      structure.box(x, 3.9, z, 0.17, 0.086, 2.35, '#586b71');
+      structure.box(x, 3.85, z, 0.13, 0.032, 2.27, '#efffff');
+    }
+  rollerDoor(s, scene);
+  serviceLift(s, scene);
+  electronics(s, scene);
+  const sidewall = mount(s, scene, -5.35, 0, 9.3, Math.PI / 2);
+  sidewall.box(0, 1.45, 0.14, 0.85, 1.01, 0.22, '#425762');
+  for (let i = 0; i < 3; i++) {
+    const hose = new T.TorusGeometry(0.36 - i * 0.046, 0.026, 7, 32);
+    s.place(hose, '#be6c42', -5.06, 1.47, 9.3, [0, Math.PI / 2, 0]);
+  }
+  sidewall.rod([0.3, 1.36, 0.3], [0.38, 0.83, 0.3], 0.027, '#b96b44');
+  sidewall.rod([0.38, 0.83, 0.3], [0.46, 0.77, 0.3], 0.035, steel);
+  for (const y of [2.28, 2.44]) {
+    sidewall.rod([-4.4, y, 0.12], [3.1, y, 0.12], 0.028, steel);
+    for (const u of [-3.1, -0.38, 2.45]) sidewall.box(u, y, 0.105, 0.05, 0.106, 0.08, iron);
+  }
+  toolChest(s, -3.76, 4.15);
+  toolChest(s, 3.67, 10.7);
+  for (const z of [6.63, 11.36]) {
+    s.box(-2.18, 0.012, z, 3.33, 0.017, 0.067, '#dbac4d');
+    for (const x of [-3.84, -0.52]) s.box(x, 0.012, z + (z < 8 ? 0.24 : -0.24), 0.07, 0.017, 0.53, '#dbac4d');
+  }
+  // Spare wheels on a low steel rack at the end of the bay.
+  for (const x of [2.91, 3.94]) for (const z of [0.66, 1.37]) s.box(x, 0.46, z, 0.065, 0.89, 0.06, iron);
+  for (const z of [0.76, 1.25]) s.box(3.43, 0.26, z, 1.21, 0.07, 0.07, steel);
+  for (const x of [3.05, 3.34, 3.63, 3.92]) {
+    s.place(new T.TorusGeometry(0.36, 0.105, 10, 24), '#343d43', x, 0.68, 1.0, [0, Math.PI / 2, 0]);
+  }
+  light(scene, -2.4, 3.36, 9.6, '#ffe4b2', 32, 10);
+  light(scene, 3.9, 2.85, 5.4, '#e0f6ff', 18, 8);
+  light(scene, -0.9, 3.35, 2.6, '#e1f4ff', 23, 10);
+}
 export function buildHouseRoom(key) {
-  const scene = new T.Scene();
-  const s = solids();
-  const skills = key === 'skills';
-  const trim = skills ? '#657a75' : '#596960';
-  s.box(0, 1.69, -0.23, 4.12, 3.4, 0.2, '#c5b697');
-  s.box(0, 3.39, 3.6, 4.12, 0.16, 8.0, '#d6c6a9');
-  s.box(0, -0.05, 3.6, 4.12, 0.10, 8.0, '#756a59');
-  s.box(0, 1.69, 7.6, 4.12, 3.4, 0.18, '#c5b697');
-  for (const side of [-1, 1]) {
-    const x = side * 2.02;
-    s.box(x, 1.68, 3.6, 0.18, 3.4, 8.0, '#cdbb9d');
-    s.box(side * 1.92, 0.49, 3.6, 0.08, 0.98, 8.0, trim);
-    for (const y of [0.09, 0.96]) s.box(side * 1.86, y, 3.6, 0.095, 0.065, 8.0, '#89735c');
-    for (const z of [3.15, 4.0, 4.85, 5.7, 6.55]) s.box(side * 1.87, 0.48, z, 0.04, 0.86, 0.05, trim);
-  }
-  for (const z of [0.25, 2.8, 4.85, 6.9]) s.box(0, 3.19, z, 3.96, 0.23, 0.18, '#80664e');
-  const tiles = skills ? ['#ac9c83', '#b2a288', '#b6a58c'] : ['#9b795f', '#a07f64', '#a28368'];
-  for (let iz = 0; iz < 14; iz++) {
-    for (let ix = 0; ix < 7; ix++) {
-      const border = ix === 0 || ix === 6;
-      s.box((ix - 3) * .56, .006, iz * .56, .552, .018, .552,
-        border ? (iz % 2 ? trim : '#ceb68b') : tiles[(ix + iz) % 3]);
-    }
-  }
-  if (skills) workshop(scene, s);
-  else printRoom(scene, s);
-  const lampZ = 1.5, lampX = skills ? 0 : -1.05;
-  s.rod([lampX, skills ? 2.98 : 3.35, lampZ], [lampX, 2.6, lampZ], 0.012, '#423f39');
-  s.cylinder(lampX, 2.56, lampZ, 0.065, 0.24, 0.14, skills ? '#6e7466' : '#986247', 16);
-  const bulb = new T.Mesh(new T.SphereGeometry(0.072, 12, 8), new T.MeshBasicMaterial({ color: '#fff1bc' }));
-  bulb.position.set(lampX, 2.48, lampZ);
-  const light = new T.PointLight(skills ? '#ffe9bd' : '#ffd4af', 8, 6);
-  light.position.set(lampX, 2.38, lampZ);
-  const lightFromHall = new T.PointLight('#ffdfb6', 13, 9);
-  lightFromHall.position.set(-0.88, 2.9, 4.2);
-  const shade = new T.HemisphereLight('#f0dfc8', '#aba294', 0.75);
+  const scene = new T.Scene(),
+    structure = solids(),
+    furniture = solids(),
+    skills = key === 'skills';
+  shell(structure, scene, skills);
+  if (skills) garage(structure, furniture, scene);
+  else conference(structure, furniture, scene);
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: T.DoubleSide });
-  scene.add(staticMesh(s, material), bulb, light, shade, lightFromHall);
+  const fixtures = staticMesh(furniture, material);
+  fixtures.castShadow = true;
+  scene.add(staticMesh(structure, material), fixtures);
   return scene;
 }

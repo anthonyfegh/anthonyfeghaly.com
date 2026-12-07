@@ -141,7 +141,11 @@ Projects, then scroll through the ink dissolve into that room. Backtracking
 retraces the same dissolve to the current selection and then out to the patio.
 “Scroll down” appears at the bottom while the selector is ready for input.
 The room door and Escape also return to the selector. The blue pill
-opens the matching Catalog page. Interior geometry is in `assets/palace/house-rooms.js`.
+opens the matching Catalog page. Projects follows the aisle beside a long conference
+table and turns toward hand-drawn project boards. Skills passes a robot service
+lift and electronics bench on the way to a garage shutter. Each entrance has its
+own eye-height curve and scroll-driven sight lines in `assets/palace/house-rooms.js`.
+The live scenes, filmed walks and coordinate picker share these camera poses.
 
 The Bedroom route opens on an unfurnished vestibule with a recessed plaster niche.
 A single walk bends through the offset arch into a barrel-vaulted hall and ends
