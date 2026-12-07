@@ -1,3 +1,4 @@
+import { Vector3 } from './vendor/three.module.min.js';
 import { loadCatalogFrame, catalogFor, palaceFor } from './catalog-location.js';
 import { isHouseRoom } from './house-rooms.js';
 import { withinReach } from './item-reach.js';
@@ -26,6 +27,10 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
   close.setAttribute('aria-label', 'Step back from tablet');
   overlay.append(close);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let liveCamera = null;
+  const corners = [-.5,.5].flatMap(x => [-.5,.5].map(y =>
+    new Vector3(tabletFace.x + x * tabletFace.width, tabletFace.y + y * tabletFace.height, tabletFace.z)));
+  const projected = new Vector3();
   let frame,
     loaded,
     position = null,
@@ -91,29 +96,46 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
     const w = root.clientWidth,
       h = root.clientHeight;
     const aspect = filmed ? film?.videoWidth / film?.videoHeight || (w / h <= 1.2 ? 420 / 880 : 1.6) : w / h;
-    const pose = walkPose(position, aspect),
-      pixels = Math.max(h, w / aspect) / (2 * Math.tan((pose.fov * Math.PI) / 360));
-    const perMeter = pixels / (pose.eye.z - tabletFace.z);
-    const sw = tabletFace.width * perMeter,
-      sh = tabletFace.height * perMeter;
-    const cx = w / 2 + (tabletFace.x - pose.eye.x) * perMeter,
-      cy = h / 2 - (tabletFace.y - pose.eye.y) * perMeter;
-    if (pose.eye.z <= tabletFace.z || (!amount && !target && (cx + sw / 2 <= 0 || cx - sw / 2 >= w))) {
+    let sw, sh, cx, cy, eye;
+    if (liveCamera) {
+      eye = liveCamera.position;
+      let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+      for (const corner of corners) {
+        projected.copy(corner).project(liveCamera);
+        if (projected.z < -1 || projected.z > 1) return reset();
+        const x = (1 + projected.x) * w / 2, y = (1 - projected.y) * h / 2;
+        left = Math.min(left,x); right = Math.max(right,x);
+        top = Math.min(top,y); bottom = Math.max(bottom,y);
+      }
+      sw = right-left; sh = bottom-top; cx = (right+left)/2; cy = (bottom+top)/2;
+    } else {
+      const pose = walkPose(position, aspect);
+      eye = pose.eye;
+      const pixels = Math.max(h, w / aspect) / (2 * Math.tan((pose.fov * Math.PI) / 360));
+      const perMeter = pixels / (eye.z - tabletFace.z);
+      sw = tabletFace.width * perMeter; sh = tabletFace.height * perMeter;
+      cx = w / 2 + (tabletFace.x - eye.x) * perMeter;
+      cy = h / 2 - (tabletFace.y - eye.y) * perMeter;
+    }
+    if (eye.z <= tabletFace.z || (!amount && !target &&
+        (cx + sw / 2 <= 0 || cx - sw / 2 >= w || cy + sh / 2 <= 0 || cy - sh / 2 >= h))) {
       reset();
       return;
     }
-    reachable = withinReach(pose.eye, tabletFace);
+    reachable = withinReach(eye, tabletFace);
     trigger.disabled = !reachable;
     trigger.hidden = !reachable || !frame.inert;
     surface.style.pointerEvents = reachable || target || amount ? 'auto' : 'none';
-    const fit = Math.min((w - 52) / sw, (h - 68) / sh);
+    // Straighten the live document as the oblique glass fills the screen.
+    const finalWidth = Math.min(w - 52, (h - 68) * logicalWidth / logicalHeight);
+    const fit = finalWidth / sw;
     const zoom = 1 + (fit - 1) * amount;
     const dx = amount * (w / 2 - cx * fit),
       dy = amount * (h / 2 - cy * fit);
-    const x = (cx - sw / 2) * zoom + dx,
-      y = (cy - sh / 2) * zoom + dy;
-    const scale = (sw * zoom) / logicalWidth;
-    surface.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+    const scale = sw * zoom / logicalWidth;
+    const scaleY = sh * zoom / logicalHeight * (1 - amount) + scale * amount;
+    const x = (cx - sw / 2) * zoom + dx, y = cy * zoom + dy - logicalHeight * scaleY / 2;
+    surface.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ',' + scaleY + ')';
     const sideSpace = w - (x + sw * zoom);
     close.style.left = (sideSpace >= 44 ? x + sw * zoom + 3 : Math.min(w - 44, x + sw * zoom - 32)) + 'px';
     close.style.top = Math.max(3, sideSpace >= 44 ? y - 9 : y - 44) + 'px';
@@ -181,6 +203,7 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
     target = amount = 0;
     action = null;
     position = null;
+    liveCamera = null;
     reachable = false;
     trigger.disabled = true;
     surface.hidden = close.hidden = true;
@@ -237,7 +260,15 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
     scrollTo(y) {
       frame?.contentWindow.scrollTo(0, y);
     },
+    placeCamera(cam) {
+      position = 0;
+      liveCamera = cam;
+      surface.hidden = false;
+      load();
+      update();
+    },
     place(t, video, useFilm) {
+      liveCamera = null;
       if (t == null || t < 0.075) {
         if (!surface.hidden) reset();
         return;

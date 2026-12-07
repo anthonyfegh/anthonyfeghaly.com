@@ -93,7 +93,7 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 ## The mental palace entrance
 
 Serve the checkout with `python3 -m http.server 8000` and open the root page.
-On a fresh landing, Anthony’s changing letters play as an opening credit. The screen fades to black and opens onto an interrogation table. The red pill starts the garden walk, with the mailbox in the left foreground. The blue pill opens the catalog landing page. The selected pill rises into the middle of the view before the blackout. Red opens the visitor’s eyes on the path. Blue dissolves the black screen into the catalog. The choice is saved in this browser. Ordinary reloads restore the current route and walk position. A hard reload on the hosted site can replay the opening when the browser bypasses its service worker. Open the landing with `#replay-intro` to replay it explicitly, including in the offline HTML. Shared catalog links and browser history navigation go straight to their destinations. Scroll forward from that viewpoint toward the house, or back as far as the mailbox view. The top-right switch dissolves the current
+On a fresh landing, Anthony’s changing letters play as an opening credit. The screen fades to black and opens onto an interrogation table. The red pill starts the garden walk, with the mailbox in the left foreground. The blue pill opens the catalog landing page. The selected pill rises into the middle of the view before the blackout. Red opens the visitor’s eyes on the path. Blue dissolves the black screen into the catalog. The choice is saved in this browser. Ordinary reloads restore the current route and walk position. A hard reload on the hosted site can replay the opening when the browser bypasses its service worker. Open the landing with `#replay-intro` to replay it explicitly, including in the offline HTML. Shared catalog links and browser history navigation go straight to their destinations. On a desktop with WebGL, drag to look through 360° and click a patch of ground to walk there. A small arrow sits on the picked surface until arrival. A second click redirects the walk, and Escape stops it. Touch and filmed views retain their scroll-driven walk. The top-right switch dissolves the current
 view into its catalog and opens like eyelids on the way back. Room destinations are mapped
 in `assets/palace/catalog-location.js`. The patio opens `/catalog/`, the bedroom opens
 `/catalog/contents/`, and the mailbox opens Find me. The Olivio rug opens its `/play/olivio/` story. A catalog page without a 3D counterpart
@@ -103,6 +103,11 @@ esbuild on PATH to export the palace and these catalog pages together for offlin
 In that HTML preview, right-click a spot during a walk and choose **Copy location**.
 The pin includes the room, walk position and world coordinates of the surface.
 Sky clicks carry a screen reference. The site entry keeps the browser’s native context menu.
+
+Desktop gestures, camera travel and the destination mark live in `assets/palace/click-walk.js`.
+`walk-floor.js` defines the walkable areas and furniture clearances for the garden, hall,
+Projects and Skills. Ground clicks follow a straight line where possible, or pass around
+a blocked corner. Catalog history stores the visitor’s position and viewing angles.
 
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
 `assets/palace/model.js` describes the cottage exterior and its porch fittings. The studio credit and eye opening live in `opening.js`.
@@ -131,10 +136,9 @@ projected onto their models and can also be activated by touch or keyboard.
 The walk continues from the runner to the cottage threshold at `(0.018, 0.185, 3.933)`.
 The brass handle turns and the front door swings inward as the visitor climbs the steps.
 The entrance hall shares the cottage’s cedar beams, limestone and patterned tiles.
-Its floor plan and camera path live in `assets/palace/interior.js`. Wheel, trackpad,
-touch and keyboard can follow the same path in either direction.
+Its floor plan and camera path live in `assets/palace/interior.js`. The touch and filmed walks follow that path in either direction.
 
-On first arrival the walk stops in reach of the tablet beside the inner door.
+The tablet beside the inner door becomes available within reach.
 The distant Index is printed onto the model’s glass with `tablet-index.webp`,
 captured from the banner-free Index at a 520 × 679 viewport. The same print
 is present in the walk films. When focused, the glass displays the actual
@@ -144,7 +148,7 @@ The blue capsule expands the focused screen into the full Catalog with its banne
 The red capsule on the Catalog Index retraces that zoom to the focused tablet.
 Choosing Projects or Skills steps back and turns the door’s painted staves,
 metalwork and nameplate. Escape or the close button steps back without choosing.
-Scroll onward to open the two leaves and walk straight into the selected room.
+Approach the selected doorway to open its two leaves and enter the room.
 Retrace the walk to choose again or return outside. The blue pill in the hall
 opens the full Catalog Index.
 

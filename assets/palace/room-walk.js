@@ -58,8 +58,14 @@ export function roomWalk(
     spacer = document.createElement('div');
   const approach = document.createElement('div'),
     tail = document.createElement('div');
+  tail.className = 'walk-tail';
   overlay.className = 'walk-overlay';
   const marks = root.querySelector('.room-marks');
+  const free = () => root.hasAttribute('data-free-walk') && !still;
+  const hint = document.createElement('span');
+  hint.className = 'walk-hint';
+  hint.textContent = 'Drag to look around · Click the ground to walk';
+  overlay.append(hint);
   overlay.append(marks);
   spacer.className = 'walk-length';
   approach.className = 'porch-approach';
@@ -82,7 +88,7 @@ export function roomWalk(
     choose(key) {
       select(key, true);
       useFilm('bedroom', true);
-      paint(paintedTop, true);
+      if (!free()) paint(paintedTop, true);
       save();
     },
     navigate,
@@ -326,9 +332,26 @@ export function roomWalk(
       restoreTablet = false;
     }
   }
+  function enterFree(key, value, preserve = false, saved) {
+    tablet.reset();
+    room = stage = key;
+    position = entryPosition(key, value);
+    offset = porch = 0;
+    marks.inert = key === 'bedroom';
+    changeScene(key, position, preserve, saved);
+    track.setAttribute('aria-label', 'Explore the ' + key + '. Drag to look around. Click the ground to walk.');
+    changed(key, false);
+  }
+  function greetHere() {
+    if (!free() || guard.open || hasSeenOli() || motion.matches || document.hidden) return;
+    if (playLive(unlock, markOliSeen)) {
+      root.dataset.followingOli = '';
+      guard.showModal();
+    }
+  }
   function frame(time) {
     raf = 0;
-    if (track.hidden || guard.open || tablet.busy) return;
+    if (free() || track.hidden || guard.open || tablet.busy) return;
     const target = track.scrollTop,
       dt = lastTime ? time - lastTime : 16;
     lastTime = time;
@@ -351,7 +374,7 @@ export function roomWalk(
   track.addEventListener(
     'scroll',
     () => {
-      if (track.hidden || track.scrollTop === placedTop) return;
+      if (free() || track.hidden || track.scrollTop === placedTop) return;
       placedTop = null;
       if (tablet.busy) {
         place(paintedTop);
@@ -384,13 +407,13 @@ export function roomWalk(
     { passive: true }
   );
   track.addEventListener('scrollend', () => {
-    if (!track.hidden) {
+    if (!free() && !track.hidden) {
       if (raf) saveOnStop = true;
       else onStop();
     }
   });
   track.addEventListener('keydown', (event) => {
-    if (!motion.matches || event.target !== track || !['Home', 'End'].includes(event.key)) return;
+    if (free() || !motion.matches || event.target !== track || !['Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     track.scrollTo({ top: event.key === 'Home' ? 0 : track.scrollHeight, behavior: 'instant' });
   });
@@ -402,7 +425,7 @@ export function roomWalk(
     if (!track.hidden) update();
   });
   new ResizeObserver(() => {
-    if (track.hidden || !track.clientHeight) return;
+    if (free() || track.hidden || !track.clientHeight) return;
     if (size && size !== track.clientHeight) {
       const top = savedTop(room, position, offset);
       place(top);
@@ -411,7 +434,14 @@ export function roomWalk(
     paint(paintedTop, true);
   }).observe(track);
   return {
-    tablet,
+    tablet, enterFree, greetHere,
+    placeGlass(camera, faceTablet) {
+      tablet.placeCamera(camera);
+      if (restoreTablet) {
+        if (tablet.openSelected()) restoreTablet = false;
+        else faceTablet();
+      }
+    },
     get selected() {
       return selected;
     },
@@ -439,6 +469,11 @@ export function roomWalk(
       const key = state.walkIndex ? 'bedroom' : state.palaceRoom || 'patio';
       const lastSelection = selected;
       select(isHouseRoom(key) ? key : state.selectedRoom);
+      if (free()) {
+        enterFree(key, restoreTablet ? tabletStop : state.palaceWalk, false, state.freePose);
+        onStop();
+        return;
+      }
       if (room === 'bedroom' && selected !== lastSelection) useFilm(room);
       track.focus({ preventScroll: true });
       const target = savedTop(
@@ -452,6 +487,7 @@ export function roomWalk(
       update();
     },
     goTo(key, value) {
+      if (free()) return enterFree(key, value);
       tablet.reset();
       track.focus({ preventScroll: true });
       track.scrollTo({ top: topForRoom(key, value), behavior: motion.matches ? 'instant' : 'smooth' });
@@ -487,7 +523,12 @@ export function roomWalk(
         useFilm(key);
         if (!greeting && !hasSeenOli()) greeting = oliFilm(track, portrait);
       }
-      paint(paintedTop, true);
+      if (free()) {
+        stage = key;
+        marks.inert = key === 'bedroom';
+        track.setAttribute('aria-label', 'Drag to look around. Click the ground to walk.');
+        changed(key, true);
+      } else paint(paintedTop, true);
       if (document.activeElement === root || document.activeElement === document.body)
         track.focus({ preventScroll: true });
     }

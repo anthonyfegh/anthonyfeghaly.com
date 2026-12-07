@@ -148,13 +148,13 @@ const walk = roomWalk(root, {
   destination: (key, animate) => world?.setDestination(key, animate),
   lens: (scale,x,y) => world?.setTabletLens(scale,x,y),
   navigate: path => goCatalog(path),
-  changeScene(key, position) {
+  changeScene(key, position, preserve, saved) {
     active = key;
     roomMarks.hidden = key === 'bedroom';
     root.toggleAttribute('data-doorstep-poster', key === 'patio' && position === 1);
     root.dataset.view = key;
     root.setAttribute('aria-label', rooms[key].title);
-    world?.go(key, true, position);
+    world?.go(key, true, position, preserve, saved);
     prepareStill();
   },
   changed: showWalkStep,
@@ -173,7 +173,7 @@ const indexLink = modeSwitch.closest('nav').querySelector('.mast-link[href*="con
 const stepURL = on => address(null) + (on ? '#' + indexPath : '');
 let trip, pendingBack, restoringTrip = false;
 function walkState() {
-  return { palaceRoom: active, palaceItem: inspectedItem(), palaceWalk: walk.position,
+  return { freePose:world?.freePose(), palaceRoom: active, palaceItem: inspectedItem(), palaceWalk: walk.position,
     patioScroll: walk.offset, walkIndex: walk.atHall, selectedRoom: walk.selected,
     tabletFocus: walk.atHall && walk.tablet.focused };
 }
@@ -250,7 +250,7 @@ function closeDialogs() {
   if (leave.open) leave.close();
   if (mailbag.open) mailbag.close();
 }
-function showView(key, position) {
+function showView(key, position, saved) {
   walk.hide();
   arrivalPosition = entryPosition(key, position);
   closeDialogs();
@@ -258,7 +258,7 @@ function showView(key, position) {
   root.dataset.view = key;
   root.setAttribute('aria-label', rooms[key].title);
   finish(false);
-  world?.go(key, true, arrivalPosition);
+  world?.go(key, true, arrivalPosition, false, saved);
   prepareStill();
   refreshWalk();
 }
@@ -292,8 +292,9 @@ function openWalkIndex(selectTablet = false) {
     return;
   }
   const saved = history.state;
-  const sameTablet = saved?.walkRoom === 'bedroom' && Number.isFinite(saved.palaceWalk);
-  history.pushState({ palaceRoom: 'bedroom', palaceWalk: sameTablet ? saved.palaceWalk : tabletStop, patioScroll: 0,
+  const sameTablet = saved?.walkRoom === 'bedroom' && !saved.freePose && Number.isFinite(saved.palaceWalk);
+  const freePose = selectTablet ? saved?.tabletPose : undefined;
+  history.pushState({ palaceRoom: 'bedroom', freePose, palaceWalk: sameTablet ? saved.palaceWalk : tabletStop, patioScroll: 0,
     selectedRoom: saved?.selectedRoom, walkIndex: true, tabletFocus: selectTablet }, '', stepURL(true));
   syncLocation();
 }
@@ -324,7 +325,8 @@ function goCatalog(path, fromPage = false, y) {
   const previous = history.state || {};
   const walkRoom = fromPage ? previous.walkRoom : active;
   const walkItem = fromPage ? previous.walkItem : inspectedItem() || palaceFor(path).item;
-  history.pushState({ palaceWalk: previous.palaceWalk, selectedRoom: previous.selectedRoom, walkRoom, walkItem, catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
+  const tabletPose = fromPage ? previous.tabletPose : walk.tablet.focused ? previous.freePose : undefined;
+  history.pushState({ tabletPose, freePose:previous.freePose, palaceWalk: previous.palaceWalk, selectedRoom: previous.selectedRoom, walkRoom, walkItem, catalogY: y, tile: fromPage ? projectId(path) : undefined }, '', address(path));
   syncLocation();
 }
 function syncLocation(fromPill = false) {
@@ -372,7 +374,8 @@ function syncLocation(fromPill = false) {
       const room = restoreWalkIndex ? 'bedroom' : Object.hasOwn(rooms, state.palaceRoom) ? state.palaceRoom : 'patio';
       document.title = 'Anthony Feghaly';
       root.toggleAttribute('data-doorstep-poster', room === 'patio' && state.palaceWalk === 1 && state.patioScroll > 0);
-      showView(room,restoreWalkIndex && state.palaceRoom!=='bedroom'?tabletStop:state.palaceWalk);
+      const atTablet = (restoreWalkIndex && state.palaceRoom !== 'bedroom') || (state.tabletFocus && state.freePose);
+      showView(room, atTablet ? tabletStop : state.palaceWalk, state.freePose);
       window.scrollTo(0, 0);
       world?.resize();
       world?.setVisible(!document.hidden);
@@ -423,7 +426,10 @@ function toggleMode(explicitItem) {
     if (room === 'patio' && exhibits[item] && !withinReach(gardenPose(position, innerWidth / innerHeight).eye, exhibits[item])) {
       position = vantage[item];
     }
-    history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: position, catalog }, '', address(null));
+    const storedPose = saved?.freePose;
+    const freePose = storedPose?.room === room && (!item || (item === saved.walkItem && exhibits[item] &&
+      withinReach({ ...storedPose, y:1.67 }, exhibits[item]))) ? storedPose : undefined;
+    history.pushState({ palaceRoom: room, palaceItem: item, palaceWalk: position, freePose, catalog }, '', address(null));
     syncLocation();
   } else {
     const item = explicitItem || inspectedItem();
@@ -446,7 +452,7 @@ document.addEventListener('click', event => {
   } else if (!isCatalog() && link.dataset.sitePath === catalogFor('bedroom')) {
     openWalkIndex();
   } else if (!isCatalog() && link.dataset.sitePath === catalogFor('patio')) {
-    if (active !== 'patio' || walk.position !== entryPosition('patio')) {
+    if (world?.freePose() || active !== 'patio' || walk.position !== entryPosition('patio')) {
       rememberWalk();
       history.pushState({ palaceRoom: 'patio' }, '', address(null));
       syncLocation();
@@ -513,6 +519,7 @@ function still() {
   world?.setVisible(false);
   world = null;
   stage.replaceChildren();
+  root.removeAttribute('data-free-walk');
   root.classList.add('still');
   prepareStill();
   for (const link of targets) {
@@ -527,7 +534,9 @@ async function load() {
   loading = true;
   try {
     const { createWorld } = await import('./world.js');
-    world = createWorld(stage, targets);
+    world = createWorld(stage, targets, {
+      enter: walk.enterFree, greet: walk.greetHere, tablet: walk.placeGlass, save: rememberWalk
+    });
     stage.querySelector('canvas').addEventListener(
       'webglcontextlost',
       (e) => {
@@ -536,7 +545,7 @@ async function load() {
       },
       { once: true }
     );
-    world.go(active, true, arrivalPosition);
+    world.go(active, true, arrivalPosition, false, history.state?.freePose);
     world.assemble(1);
     world.setVisible(seen && !isCatalog() && !document.hidden);
     finish();

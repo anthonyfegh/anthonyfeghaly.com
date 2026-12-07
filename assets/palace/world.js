@@ -1,3 +1,5 @@
+import { clickWalk } from './click-walk.js';
+import { floorHeight } from './walk-floor.js';
 import { buildHouseRoom, houseRoomPose, isHouseRoom, roomDoors } from './house-rooms.js';
 import * as T from './vendor/three.module.min.js';
 import { itemInteraction } from './item-interaction.js';
@@ -6,7 +8,7 @@ import { items } from './items/index.js';
 import { beginAssembly } from './assembly.js';
 import { makeHouse } from './model.js';
 import { hallGate } from './hall-gate.js';
-import { makeInterior, entranceLight, walkPose, hallExit } from './interior.js';
+import { makeInterior, entranceLight, walkPose, hallExit, tabletStop } from './interior.js';
 
 import { seeded, staticMesh } from './geometry.js';
 import { gardenPose, aimGardenCamera, greetingGate, gardenTargets } from './garden-path.js';
@@ -215,7 +217,7 @@ export function buildPalaceGeometry() {
   return { exterior, interior, packets, fittings, setting, door, closedDoor, gate };
 }
 
-export function createWorld(host, targets) {
+export function createWorld(host, targets, navigation) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.localClippingEnabled = true;
@@ -276,7 +278,7 @@ export function createWorld(host, targets) {
   let pose, greeting = null;
   const roomScenes = new Map();
   let activeScene = scene, destination = null;
-  const destinationCamera = camera.clone();
+  const destinationCamera = camera.clone(), upAxis = new T.Vector3(0, 1, 0);
   const thresholdSlice = [new T.Plane(new T.Vector3(0, 0, 1), -1.10)];
   const exteriorMaterials = new Set(packets.map(mesh => mesh.material));
   setting.group.traverse(node => {
@@ -320,6 +322,12 @@ export function createWorld(host, targets) {
       destinationCamera.position.copy(start.eye);
       destinationCamera.lookAt(start.at);
       const delta = pose.eye.clone().sub(hallExit).applyQuaternion(destinationCamera.quaternion);
+      if (roaming) {
+        const heading = Math.atan2(start.eye.x - start.at.x, start.eye.z - start.at.z);
+        destinationCamera.quaternion.setFromAxisAngle(upAxis, heading);
+        delta.copy(pose.eye).sub(hallExit).applyQuaternion(destinationCamera.quaternion);
+        destinationCamera.quaternion.multiply(cam.quaternion);
+      }
       destinationCamera.position.add(delta);
       destinationCamera.near = Math.max(.045,pose.eye.z-hallExit.z+.015);
       destinationCamera.updateProjectionMatrix();
@@ -345,11 +353,48 @@ export function createWorld(host, targets) {
     if (item?.itemLabel) link.setAttribute('aria-description', item.itemLabel);
   }
   const inspection = itemInspection(renderer.domElement, camera, requestDraw);
+  const available = () => visible && !document.hidden && !root.hasAttribute('data-tablet-focus') &&
+    !greeting && !inspection.active && root.dataset.phase === 'ready' && !document.querySelector('dialog[open], .mode-curtain, [data-tablet-passage]');
+  const roaming = navigation && matchMedia('(hover: hover) and (pointer: fine)').matches
+    ? clickWalk({ root, camera, canvas:renderer.domElement, scene:() => activeScene, room:() => view,
+        enabled:available, portal:passageAt, changed:walkedTo, save:navigation.save, redraw:requestDraw, calm })
+    : null;
+  root.toggleAttribute('data-free-walk', Boolean(roaming));
+  if (roaming) scene.add(door);
+  function passageAt(ray, hit) {
+    if (isHouseRoom(view) || Math.abs(ray.direction.z) < .001) return null;
+    const atGate = view === 'bedroom' && ray.direction.z < 0 && destination;
+    const z = atGate ? -5.15 : 2.43, x = atGate ? hallExit.x : 0;
+    const d = (z - ray.origin.z) / ray.direction.z;
+    if (d <= 0 || (hit && hit.distance + .45 < d)) return null;
+    const p = ray.at(d, new T.Vector3());
+    if (Math.abs(p.x - x) > (atGate ? .94 : .48) || p.y < .41 || p.y > 2.56) return null;
+    const endZ = atGate ? hallExit.z : view === 'patio' ? 1.5 : 4.35;
+    return new T.Vector3(x, floorHeight(view, x, endZ), endZ);
+  }
+  function walkedTo(eye) {
+    if (isHouseRoom(view)) return;
+    if (view === 'patio' && eye.z < 2.44) navigation.enter('bedroom', 0, true);
+    else if (view === 'bedroom' && eye.z > 2.46) navigation.enter('patio', 1, true);
+    else if (view === 'bedroom' && destination && eye.z <= hallExit.z + .07) {
+      const start = houseRoomPose(destination, 0, width/height);
+      const entryYaw = Math.atan2(start.at.x - start.eye.x, start.eye.z - start.at.z);
+      const next = roaming.snapshot();
+      next.room = destination;
+      next.x = start.eye.x + Math.cos(entryYaw) * (eye.x - hallExit.x);
+      next.z = start.eye.z + Math.sin(entryYaw) * (eye.x - hallExit.x);
+      next.yaw += entryYaw;
+      navigation.enter(destination, 0, false, next);
+    }
+    if (view === 'patio' && eye.z > 12.5 && eye.z < 14.4 && Math.abs(eye.x) < 1.55)
+      navigation.greet();
+  }
   const interaction = itemInteraction({
     surface: root, renderer, scene, camera, redraw: requestDraw,
     activeScene: () => activeScene,
     itemRoot: () => view === 'bedroom' ? interior : view === 'patio' ? setting.group : activeScene,
     activate(item,button,point) {
+      roaming?.cancel();
       if(item.userData.palaceItem==='tablet')root.dispatchEvent(new Event('palace:tablet'));
       else if (roomDoors[item.userData.palaceItem]?.room === view) root.dispatchEvent(new Event('palace:exit-room'));
       else inspection.open(item,button,point);
@@ -367,6 +412,7 @@ export function createWorld(host, targets) {
     return gardenPose(approachPosition, width / height, porchApproach);
   }
   function aim() {
+    roaming?.aim(pose);
     aimGardenCamera(camera, pose, width, height);
   }
   function setDoor(value) {
@@ -388,7 +434,15 @@ export function createWorld(host, targets) {
   };
   function lightAndLayers(time) {
     const inHall = view === 'bedroom';
-    if(inHall) {
+    if (roaming) {
+      const doorDistance = Math.hypot(pose.eye.x, pose.eye.z - 2.43);
+      setDoor(1 - T.MathUtils.smoothstep(doorDistance, .95, 2.65));
+      if (inHall) {
+        const distance = Math.hypot(pose.eye.x - hallExit.x, pose.eye.z + 5.15);
+        walked = walkTarget = .7 + .28 * (1 - T.MathUtils.smoothstep(distance, .6, 3.2));
+        gate.update(walked, destination, time);
+      }
+    } else if(inHall) {
       setDoor(T.MathUtils.smoothstep(walked,0,.135));
       gate.update(walked, destination, time);
     }
@@ -403,7 +457,7 @@ export function createWorld(host, targets) {
     interior.visible = inside || doorOpen > .1;
     frameDoorway(pose.eye);
     exterior.visible = !inside;
-    setting.group.visible = !inside && !(inHall && pose.eye.z < 2.9);
+    setting.group.visible = Boolean(roaming) || (!inside && !(inHall && pose.eye.z < 2.9));
     scene.fog = haze;
     lamp.visible = interior.visible;
     hallLights.visible = interior.visible;
@@ -438,6 +492,7 @@ export function createWorld(host, targets) {
     const { done } = greeting;
     greeting = null;
     setting.rug.resetEntrance();
+    roaming?.showMark(true);
     pose = stop(view);
     done();
     requestDraw();
@@ -445,7 +500,8 @@ export function createWorld(host, targets) {
   function playGreeting(done, started) {
     if (!visible || calm.matches || view !== 'patio' || inspection.active) return false;
     interaction.reset();
-    walkTarget = greetingGate;
+    if (roaming) roaming.showMark(false);
+    else walkTarget = greetingGate;
     greeting = { render: oliCameraTake(setting.rug), done, started };
     requestDraw();
     return true;
@@ -467,7 +523,8 @@ export function createWorld(host, targets) {
       setting.letter.parent.setInspection(mailPose);
       if (t === 1) mailFlight = null;
     }
-    if (walked !== walkTarget) {
+    if (roaming && !greeting && !inspection.active) roaming.update(time);
+    if (!roaming && walked !== walkTarget) {
       const dt = lastStep === null ? 16 : clamp(time - lastStep, 0, 100);
       walked = mix(walked, walkTarget, 1 - Math.exp(-dt / 58));
       if (calm.matches || Math.abs(walkTarget - walked) < (greeting ? .002 : .00004)) walked = walkTarget;
@@ -483,6 +540,11 @@ export function createWorld(host, targets) {
         greeting.started = null;
       }
     }
+    if (roaming && view === 'bedroom') navigation.tablet(camera, () => {
+      // A focused Index restored on a narrower display still needs the glass in view.
+      roaming.setPose(walkPose(tabletStop, width / height));
+      requestDraw();
+    });
     if (activeScene === scene) lightAndLayers(time);
     if (requestedItem) {
       // A Catalog return can move the camera and change visible rooms in the same frame.
@@ -502,7 +564,7 @@ export function createWorld(host, targets) {
     present(inspection.frame(time));
     interaction.draw();
     placeLinks();
-    if (greeting || mailFlight || inspection.moving || gate.moving && view === 'bedroom' || walked !== walkTarget) requestDraw();
+    if (roaming?.moving || greeting || mailFlight || inspection.moving || gate.moving && view === 'bedroom' || walked !== walkTarget) requestDraw();
     else if (activeScene === scene && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, previousInside ? 360 : itemsMoving ? 24 : 65);
   }
   function requestDraw() {
@@ -516,6 +578,7 @@ export function createWorld(host, targets) {
     aim();
     requestDraw();
   }
+  roaming?.setPose(stop(view));
   resize();
   let assembly = null;
   function setGlyphs(artworks) {
@@ -540,20 +603,20 @@ export function createWorld(host, targets) {
     requestDraw();
   }
   function setWalk(value) {
-    if (greeting || inspection.active) return;
+    if (roaming || greeting || inspection.active) return;
     walkTarget = clamp(value);
     if(view==='bedroom') { walked=walkTarget; pose=stop(view); }
     requestDraw();
   }
   function setPorchApproach(value) {
-    if (view !== 'patio' || porchApproach === value) return;
+    if (roaming || view !== 'patio' || porchApproach === value) return;
     porchApproach = value;
     if (value > 0) walked = walkTarget = approachPosition = 1;
     pose = stop(view);
     aim(); // A scroll-driven capture can happen before the next render.
     requestDraw();
   }
-  function go(key, instant = true, position = 0) {
+  function go(key, instant = true, position = 0, preserve = false, saved) {
     if (key !== 'patio' && key !== 'bedroom' && !isHouseRoom(key)) return;
     activeScene = isHouseRoom(key) ? roomScene(key) : scene;
     if (key !== view || position < 1) porchApproach = 0;
@@ -567,6 +630,7 @@ export function createWorld(host, targets) {
     view = key;
     for (const target of targets) target.disabled = target.hidden = true;
     pose = stop(key);
+    if (!preserve) roaming?.setPose(pose, saved);
     aim();
     setDoor(key === 'bedroom' ? T.MathUtils.smoothstep(position,0,.135) : 0);
     requestDraw();
@@ -579,6 +643,7 @@ export function createWorld(host, targets) {
     if (on) requestDraw();
     else {
       endGreeting();
+      roaming?.cancel();
       interaction.reset();
       clearTimeout(tick);
       cancelAnimationFrame(frame);
@@ -598,5 +663,5 @@ export function createWorld(host, targets) {
     requestedItem = setting.items.find(object => object.userData.palaceItem === id);
     requestDraw();
   }
-  return { setTabletLens, setDestination, playGreeting, endGreeting, setWalk, setPorchApproach, canWalk: true, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
+  return { freePose: () => roaming?.snapshot(), setTabletLens, setDestination, playGreeting, endGreeting, setWalk, setPorchApproach, canWalk: true, inspect, get inspectedItem() { return inspection.id; }, capture, assemble, setGlyphs, go, setMailOpen, setVisible, resize, resetInspection: inspection.reset };
 }
