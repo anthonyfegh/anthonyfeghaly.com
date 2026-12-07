@@ -139,7 +139,8 @@ The immersive Index is a room selector on the same native scroll track as the
 patio and interiors. Projects is selected on first arrival. Pick Skills or
 Projects, then scroll through the ink dissolve into that room. Backtracking
 retraces the same dissolve to the current selection and then out to the patio.
-The Index control, room door and Escape return to the selector. The blue pill
+“Scroll down” appears at the bottom while the selector is ready for input.
+The room door and Escape also return to the selector. The blue pill
 opens the matching Catalog page. Interior geometry is in `assets/palace/house-rooms.js`.
 
 The Bedroom route opens on an unfurnished vestibule with a recessed plaster niche.

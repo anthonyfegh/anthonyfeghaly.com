@@ -24,19 +24,6 @@
     if (!href.startsWith('/')) return;
     if (page.navigate(href)) event.preventDefault();
   });
-  if (page.enterRoom) document.addEventListener('DOMContentLoaded', () => {
-    for (const row of document.querySelectorAll('a.index-row[data-section]')) {
-      const room = row.dataset.section;
-      if (room !== 'skills' && room !== 'projects') continue;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'mode-pill enter-room';
-      button.title = 'Enter the ' + row.querySelector('.w').textContent + ' room';
-      button.setAttribute('aria-label', button.title);
-      button.onclick = () => page.enterRoom(room);
-      row.after(button);
-    }
-  });
   const base = document.createElement('base');
   base.target = '_top';
   document.head.append(base);

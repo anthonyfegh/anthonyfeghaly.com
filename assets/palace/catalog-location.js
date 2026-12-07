@@ -73,7 +73,7 @@ export function loadCatalogFrame(frame, path, key) {
 }
 
 // A separate document keeps each catalog page's styles, artwork and controls intact.
-export function catalogReader(host, navigate, select, immersive, enterRoom) {
+export function catalogReader(host, navigate, select, immersive) {
   let frame, route;
   function show(path, y, waitForLoad = false) {
     host.hidden = false;
@@ -93,9 +93,6 @@ export function catalogReader(host, navigate, select, immersive, enterRoom) {
       immersive() {
         if (next === frame && document.documentElement.dataset.experience === 'catalog') immersive();
       },
-      enterRoom: page === directory ? id => {
-        if (next === frame && document.documentElement.dataset.experience === 'catalog') enterRoom(id);
-      } : undefined,
       prints: page === directory && y == null ? capturePrints(frame) : undefined,
       navigate(href) {
         return next === frame && document.documentElement.dataset.experience === 'catalog' && navigate(href);

@@ -27,7 +27,7 @@ const movies = {
 };
 
 export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScene, changed, save, settled: onStop, movePorch }) {
-  const track = document.createElement('div'), hint = document.createElement('p');
+  const track = document.createElement('div');
   track.className = 'walk-track';
   track.tabIndex = 0;
   track.setAttribute('role', 'region');
@@ -40,10 +40,8 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
   approach.className = 'porch-approach';
   tail.style.height = 'calc(' + roomRevealEnd * 100 + 'cqh + ' + roomWalkLength + 'px)';
   track.append(overlay, spacer, approach, tail);
-  hint.className = 'walk-hint';
-  hint.textContent = 'Scroll down';
-  track.hidden = hint.hidden = true;
-  root.append(track, hint);
+  track.hidden = true;
+  root.append(track);
   const index = walkIndex(overlay, () => {
     paint(paintedTop, true);
     save();
@@ -194,9 +192,6 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
     root.toggleAttribute('data-index-reveal', transition);
     if (!settled && index.atIndex && overlay.contains(document.activeElement)) track.focus({preventScroll:true});
     index.paint(coverage, settled, track.clientWidth, height, motion.matches);
-    const end = top >= track.scrollHeight - height - 1;
-    hint.textContent = end ? 'Scroll up' : 'Scroll down';
-    hint.classList.toggle('up', end);
     if (nextStage !== stage || switching || restoring) {
       stage = nextStage;
       track.setAttribute('aria-label', settled ? 'Choose a room, then scroll down to enter or up to return outside.' :
@@ -279,7 +274,7 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
       cancelAnimationFrame(raf);
       raf = lastTime = 0;
       saveOnStop = false;
-      track.hidden = hint.hidden = true;
+      track.hidden = true;
       index.paint(0, false, 1, 1, true);
       marks.inert = false;
       root.removeAttribute('data-index-reveal');
@@ -296,7 +291,7 @@ export function roomWalk(root, { move, showFrame, playLive, stopLive, changeScen
       porch = 0;
       track.style.setProperty('--walk-span', 1 - entryPosition(key === 'bedroom' ? key : 'patio'));
       approach.hidden = tail.hidden = key === 'bedroom';
-      track.hidden = hint.hidden = false;
+      track.hidden = false;
       size = track.clientHeight;
       place(savedOffset > 0 && savedOffset < roomRevealEnd ? topAtOffset(savedOffset) : topForRoom(key, position));
       if (still) {

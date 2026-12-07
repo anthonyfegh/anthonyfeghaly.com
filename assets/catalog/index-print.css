@@ -50,8 +50,6 @@ html.in-patio-walk .catalog-masthead { display: none; }
 .index-list { padding:0; margin:0; list-style:none; border-block-end:2px solid currentColor; }
 .index-list li { border-block-start:1px solid #1e204951; }
 .index-list li:first-child { border-block-start:2px solid currentColor; }
-.index-list li:has(> .enter-room) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
-.index-list .enter-room:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
 .index-row {
   --sample-width:clamp(126px,23vw,410px);
   position:relative; display:grid; grid-template-columns:var(--sample-width) minmax(0,1fr) max-content;

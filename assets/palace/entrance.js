@@ -87,24 +87,14 @@ let world = null,
 const roomMarks = root.querySelector('.room-marks');
 const mailbag = root.querySelector('.mailbag');
 for (const [id, room] of Object.entries(houseRooms)) {
-  const button = document.createElement('button'), label = document.createElement('span');
+  const button = document.createElement('button');
   button.type = 'button';
   button.hidden = true;
   button.dataset.object = id + '-door';
-  label.textContent = 'Index';
   button.setAttribute('aria-label', 'Leave ' + room.title + ' for the Index');
-  button.append(label);
   button.onclick = exitHouseRoom;
   roomMarks.append(button);
 }
-const indexButton = document.createElement('button');
-indexButton.className = 'back-to-index';
-indexButton.type = 'button';
-indexButton.textContent = '← Index';
-indexButton.setAttribute('aria-label', 'Return to the room selector');
-indexButton.hidden = true;
-indexButton.onclick = exitHouseRoom;
-root.append(indexButton);
 const targets = [...roomMarks.querySelectorAll('[data-object]')];
 const mailbox = targets.find((button) => button.dataset.object === 'mailbox');
 const rooms = { patio: { title: 'Garden path and patio' }, bedroom: { title: 'Entrance hall' }, ...houseRooms };
@@ -118,7 +108,7 @@ const reader = catalogReader(readerHost, path => {
   if (isCatalog() && path !== currentPath() && isCatalogPage(currentPath() || '')) {
     history.replaceState({ ...history.state, catalogY: undefined }, '', address(path));
   }
-}, () => toggleMode(), enterHouseRoom);
+}, () => toggleMode());
 let pendingItem = null;
 function restoreItem() {
   if (!pendingItem || isCatalog() || active !== 'patio' || document.querySelector('.mode-curtain')) return;
@@ -206,7 +196,6 @@ function showWalkStep(stage, restoring) {
   modeSwitch.dataset.mode = 'catalog';
   modeSwitch.setAttribute('aria-label', 'Switch to Catalog');
   modeSwitch.href = address(on ? indexPath : catalogFor(active));
-  indexButton.hidden = !isHouseRoom(active) || root.hasAttribute('data-index-reveal');
   root.setAttribute('aria-label', on ? 'Room selector' : rooms[active].title);
   world?.setVisible((!on || isHouseRoom(active)) && !document.hidden);
   if (!restoring) recordStep();
@@ -287,13 +276,6 @@ window.addEventListener('keydown', (e) => {
     }
   }
 });
-// The flat Catalog also offers a direct entrance into each room.
-function enterHouseRoom(id) {
-  if (!isHouseRoom(id) || !isCatalog() || currentPath() !== indexPath) return;
-  history.replaceState({ ...history.state, catalogY: reader.position().y }, '');
-  history.pushState({ palaceRoom: id, palaceWalk: 0, selectedRoom: id }, '', address(null));
-  syncLocation();
-}
 function openWalkIndex() {
   if (!isCatalog() && walk.active && active !== 'bedroom') {
     walk.toOffset(selectorStop);
@@ -483,7 +465,6 @@ function finish(enableWalk = true) {
   if (root.dataset.phase !== 'ready') world?.assemble(1);
   root.dataset.phase = 'ready';
   roomMarks.hidden = active === 'bedroom';
-  indexButton.hidden = !isHouseRoom(active) || root.hasAttribute('data-index-reveal');
   modeSwitch.hidden = false;
   if (!isCatalog() && !walk.index.atIndex) {
     modeSwitch.dataset.mode = 'catalog';

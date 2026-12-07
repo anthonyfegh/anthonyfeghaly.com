@@ -57,8 +57,7 @@
   color:#fff9ed; background:#171921a8; pointer-events:none;
 }
 .walk-hint::after { content:''; width:5px; height:5px; border:solid currentColor; border-width:0 1px 1px 0; transform:translateY(-1px) rotate(45deg); }
-.walk-hint.up::after { transform:translateY(1px) rotate(225deg); }
-#palace[data-following-oli] .walk-hint, #palace:has(dialog[open]) .walk-hint { visibility:hidden; }
+.walk-index[inert] .walk-hint { visibility:hidden; }
 .porch-approach { height:75cqh; pointer-events:none; }
 
 .walk-index {
@@ -224,12 +223,6 @@ html[data-experience] #palace:not([data-phase='ready']) .palace-stage {
 #palace[data-doorstep-poster][data-view='patio'] .palace-stage:empty {
   background-image: var(--doorstep-image);
 }
-.back-to-index {
-  position: absolute; z-index: 4; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));
-  min-height: 44px; padding: 0 16px; border: 1px solid #978b73; border-radius: 2em;
-  color: #fff3da; background: #272622ef; font: 550 .9rem Manrope, system-ui; cursor: pointer;
-}
-
 /* Only the selected experience participates in layout or keyboard navigation. */
 html[data-experience='palace'],
 html[data-experience='palace'] body {

@@ -71,6 +71,10 @@ export function walkIndex(overlay, onPick) {
   sheet.hidden = sheet.inert = true;
   sheet.innerHTML = '<div class="room-directory"><h2>Index</h2><fieldset><legend class="palace-sr">Choose a room</legend></fieldset></div>';
   const list = sheet.querySelector('fieldset');
+  const hint = document.createElement('p');
+  hint.className = 'walk-hint';
+  hint.textContent = 'Scroll down';
+  sheet.append(hint);
   for (const [id, room] of Object.entries(houseRooms)) {
     const row = document.createElement('label');
     row.className = 'room-choice';
