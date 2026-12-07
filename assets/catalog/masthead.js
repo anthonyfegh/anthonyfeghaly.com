@@ -1,6 +1,6 @@
 (() => {
   const masthead = document.querySelector('.catalog-masthead');
-  if (!masthead || window.catalogPage?.inWalk) return;
+  if (!masthead || window.catalogPage?.inWalk || window.catalogPage?.wallTablet) return;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const actions = masthead.querySelector('.mast-actions');
   const page = window.catalogPage;

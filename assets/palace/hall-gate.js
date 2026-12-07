@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import { solids, staticMesh } from './geometry.js';
 import { nameplate, panel } from './room-surfaces.js';
 import { tabletFace } from './interior.js';
+import { gateFace, stavePhase, turnDuration } from './gate-turn.js';
 
 // Timber and aged brass stay in the limestone arch for every destination.
 // The two leaves withdraw into the wall pockets as the visitor approaches.
@@ -12,11 +13,7 @@ export function hallGate() {
     oak = '#715138',
     face = tabletFace;
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
-  const cx = 2.55,
-    z = -5.15,
-    base = 0.64,
-    span = 2.26,
-    height = 2.3;
+  const { x: cx, z, base, width: span, height } = gateFace;
   casing.box(cx, base + height + 0.3, z, 2.48, 0.65, 0.14, '#5b614f');
   for (let i = 0; i < 11; i++) {
     const u = (i - 5) * 0.198,
@@ -35,15 +32,32 @@ export function hallGate() {
   tabletParts.box(face.x, face.y, face.z - 0.048, 0.69, 0.89, 0.078, '#252c2a');
   tabletParts.box(face.x, face.y, face.z - 0.007, face.width, face.height, 0.008, '#c7c7ba');
   const tablet = staticMesh(tabletParts, material);
+  // The idle screen belongs to the model. The real Index takes over the glass
+  // when the visitor stops walking and focuses it.
+  const print = new T.TextureLoader().load('/assets/palace/tablet-index.webp');
+  print.colorSpace = T.SRGBColorSpace;
+  const glass = new T.Mesh(
+    new T.PlaneGeometry(face.width, face.height),
+    new T.MeshBasicMaterial({ map: print, toneMapped: false })
+  );
+  glass.position.set(face.x, face.y, face.z);
+  tablet.add(glass);
   tablet.userData.palaceItem = 'tablet';
   tablet.userData.hoverLabel = 'Room index';
   root.add(tablet);
+  const slat = solids();
+  slat.box(0, 0, 0, 0.131, height - 0.1, 0.036, '#506657');
+  for (const sign of [-1, 1]) slat.box(-0.056, 0, sign * 0.019, 0.009, height - 0.11, 0.004, '#86917a');
+  const slatGeometry = staticMesh(slat, material).geometry;
+  const pivot = new T.Object3D();
   const leaves = [-1, 1].map((side) => {
     const s = solids(),
       g = new T.Group();
-    s.box(0, height / 2, 0, span / 2 - 0.012, height, 0.096, '#506657');
-    for (let i = 0; i < 8; i++) s.box((i - 3.5) * 0.133, height / 2, 0.055, 0.009, height - 0.1, 0.012, '#86917a');
-    for (const y of [0.24, 1.08, 2.02]) s.box(0, y, 0.07, 1.05, 0.043, 0.027, brass);
+    s.box(0, height / 2, -0.049, span / 2 - 0.012, height, 0.096, '#394739');
+    const staves = new T.InstancedMesh(slatGeometry, material, 8);
+    staves.frustumCulled = false;
+    g.add(staves);
+    for (const y of [0.24, 1.08, 2.02]) s.box(0, y, 0.115, 1.05, 0.043, 0.027, brass);
     const variants = {};
     for (const key of ['projects', 'skills']) {
       const art = solids();
@@ -56,13 +70,15 @@ export function hallGate() {
         for (let i = 0; i < 6; i++) art.box(0, 1.25 + i * 0.112, 0.087, 0.9, 0.041, 0.045, '#9bada3');
       }
       variants[key] = staticMesh(art, material);
+      variants[key].geometry.translate(0, -1.53, 0);
+      variants[key].position.y = 1.53;
       g.add(variants[key]);
       variants[key].visible = false;
     }
     g.add(staticMesh(s, material));
     root.add(g);
     g.position.set(cx + (side * span) / 4, base, z);
-    return { g, side, variants };
+    return { g, side, variants, staves };
   });
   const signs = {};
   for (const [key, text] of [
@@ -73,15 +89,49 @@ export function hallGate() {
     signs[key].visible = false;
   }
   root.add(staticMesh(casing, material));
+  let turn;
   return {
     root,
-    update(t, key) {
-      const open = key ? T.MathUtils.smootherstep(t, 0.7, 0.9) : 0;
-      for (const { g, side, variants } of leaves) {
-        g.position.x = cx + side * (span / 4 + open * 1.26);
-        for (const id in variants) variants[id].visible = id === key;
+    change(from, to) {
+      turn = from !== to && to ? { from, to, start: performance.now() } : null;
+    },
+    get moving() {
+      return Boolean(turn);
+    },
+    update(t, key, time = performance.now()) {
+      // Fold the old relief into the wood before the new metalwork unfolds.
+      // The nameplate flips on the same beat, like a mechanical destination board.
+      const progress = turn ? T.MathUtils.clamp((time - turn.start) / turnDuration, 0, 1) : 1;
+      if (turn && (turn.to !== key || progress === 1)) turn = null;
+      function faceAt(phase) {
+        const p = T.MathUtils.smootherstep(progress, phase, 1);
+        const angle = p < 0.5 ? p * Math.PI : (p - 1) * Math.PI;
+        return { id: turn && p < 0.5 ? turn.from : key, angle };
       }
-      for (const id in signs) signs[id].visible = id === key;
+      const open = key ? T.MathUtils.smootherstep(t, 0.7, 0.9) : 0;
+      for (const { g, side, variants, staves } of leaves) {
+        g.position.x = cx + side * (span / 4 + open * 1.26);
+        for (let i = 0; i < 8; i++) {
+          pivot.position.set((i - 3.5) * 0.136, height / 2, 0.029);
+          const phase = stavePhase(progress, i + (side > 0 ? 8 : 0));
+          // Return the painted front to rest after one half-turn.
+          pivot.rotation.y = Math.PI * (phase < 0.5 ? phase : phase - 1);
+          pivot.updateMatrix();
+          staves.setMatrixAt(i, pivot.matrix);
+        }
+        staves.instanceMatrix.needsUpdate = true;
+        const relief = faceAt(side < 0 ? 0 : 0.1);
+        for (const [id, mesh] of Object.entries(variants)) {
+          mesh.visible = id === relief.id;
+          mesh.rotation.x = relief.angle;
+          mesh.position.z = 0.12 * Math.sin(Math.abs(relief.angle));
+        }
+      }
+      const plate = faceAt(0.18);
+      for (const [id, sign] of Object.entries(signs)) {
+        sign.visible = id === plate.id;
+        sign.rotation.x = plate.angle;
+      }
     }
   };
 }

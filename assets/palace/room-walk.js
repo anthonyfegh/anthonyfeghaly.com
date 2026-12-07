@@ -4,6 +4,7 @@ import { greetingGate, patioArrival, patioWalkLastFrame } from './garden-path.js
 import { tabletStop } from './interior.js';
 import { wallTablet } from './wall-tablet.js';
 import { oliFilm } from './oli-film.js';
+import { filmedGateTurn } from './gate-turn.js';
 
 const clamp = (t) => Math.max(0, Math.min(1, t));
 const ease = (t) => t * t * (3 - 2 * t);
@@ -71,20 +72,21 @@ export function roomWalk(
     // releases the rest of the walk only after the tablet has zoomed out.
     tail.style.height = 'calc(100cqh + ' + (selected ? hallLength + roomWalkLength : hallLength * tabletStop) + 'px)';
   }
-  function select(key) {
+  function select(key, animate = false) {
     selected = isHouseRoom(key) ? key : null;
-    destination(selected);
+    destination(selected, animate);
     limitWalk();
   }
   const tablet = wallTablet(root, overlay, {
     choose(key) {
-      select(key);
-      useFilm('bedroom');
+      select(key, true);
+      useFilm('bedroom', true);
       paint(paintedTop, true);
       save();
     },
     navigate,
     pauseWalk() {
+      stopDoorTurn?.();
       // A click can interrupt a smooth walk or a browser Back restoration.
       // Anchor both the native scroll surface and its history at the visible pose.
       cancelAnimationFrame(raf);
@@ -121,6 +123,7 @@ export function roomWalk(
     placedTop = null;
   let seenOnPage = false,
     saveOnStop = false;
+  let restoreTablet = false;
   function hasSeenOli() {
     try {
       return seenOnPage || sessionStorage.getItem('palace.oliEntrance.seen') === '1';
@@ -153,7 +156,10 @@ export function roomWalk(
   // Keep the porch and selected interior decoded across a reversal. Each
   // orientation has its own source; all blob URLs are released on leaving the walk.
   const films = new Map();
+  let stopDoorTurn;
   function clearFilms() {
+    stopDoorTurn?.();
+    stopDoorTurn = null;
     for (const { video, request, blob } of films.values()) {
       request.abort();
       video.onloadeddata = video.onseeked = video.onloadedmetadata = null;
@@ -165,8 +171,9 @@ export function roomWalk(
     films.clear();
     film = coverFilm = null;
   }
-  function useFilm(key) {
+  function useFilm(key, animate = false) {
     if (!still) return;
+    stopDoorTurn?.();
     const filmKey = key === 'bedroom' ? 'hall-' + (selected || 'neutral') : key;
     let record = films.get(filmKey);
     if (!record) {
@@ -211,8 +218,10 @@ export function roomWalk(
       coverFilm = film;
     } else film?.remove();
     film = record.video;
+    film.toggleAttribute('data-turn', animate && !motion.matches);
     if (film === coverFilm) coverFilm = null;
     film.dataset.destination = selected || 'neutral';
+    film.dataset.scene = key;
     film.hidden = !film.isConnected;
 
     root.insertBefore(film, root.querySelector('.oli-film') || track);
@@ -229,6 +238,10 @@ export function roomWalk(
     if (actual !== target) film.currentTime = (target + 0.5) / 30;
     else if (film.readyState >= 2) {
       film.hidden = false;
+      if (coverFilm?.dataset.scene === 'bedroom' && coverFilm.readyState >= 2 && film.hasAttribute('data-turn')) {
+        stopDoorTurn = filmedGateTurn(root, coverFilm, film, position);
+      }
+      film.removeAttribute('data-turn');
       coverFilm?.remove();
       coverFilm = null;
       showFrame(Math.min(1, actual / end) * range, room);
@@ -276,6 +289,7 @@ export function roomWalk(
       changeScene(key, next);
       useFilm(key);
     } else if (position !== next) {
+      stopDoorTurn?.();
       position = next;
       move(next);
     }
@@ -296,6 +310,10 @@ export function roomWalk(
               '. Scroll up to retrace your steps.'
       );
       changed(stage, restoring);
+    }
+    if (restoreTablet && key === 'bedroom' && Math.abs(top - track.scrollTop) < 1 && !tablet.screen.hidden) {
+      restoreTablet = false;
+      tablet.openSelected();
     }
   }
   function frame(time) {
@@ -367,7 +385,10 @@ export function roomWalk(
     track.scrollTo({ top: event.key === 'Home' ? 0 : track.scrollHeight, behavior: 'instant' });
   });
   motion.addEventListener('change', () => {
-    if (motion.matches) cancelGreeting();
+    if (motion.matches) {
+      cancelGreeting();
+      stopDoorTurn?.();
+    }
     if (!track.hidden) update();
   });
   new ResizeObserver(() => {
@@ -380,6 +401,7 @@ export function roomWalk(
     paint(paintedTop, true);
   }).observe(track);
   return {
+    tablet,
     get selected() {
       return selected;
     },
@@ -403,6 +425,7 @@ export function roomWalk(
     },
     restore(state) {
       tablet.reset();
+      restoreTablet = Boolean(state.tabletFocus);
       const key = state.walkIndex ? 'bedroom' : state.palaceRoom || 'patio';
       const lastSelection = selected;
       select(isHouseRoom(key) ? key : state.selectedRoom);
@@ -436,10 +459,12 @@ export function roomWalk(
       greeting?.remove();
       greeting = null;
       stage = '';
+      restoreTablet = false;
     },
-    show(value, useStill, key, savedOffset = 0, savedSelection) {
+    show(value, useStill, key, savedOffset = 0, savedSelection, focused = false) {
       still = useStill;
       room = key;
+      restoreTablet = key === 'bedroom' && focused;
       select(isHouseRoom(key) ? key : savedSelection);
       position = entryPosition(key, value);
       porch = 0;

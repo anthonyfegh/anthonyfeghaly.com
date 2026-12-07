@@ -1,6 +1,7 @@
 import { houseRooms, isHouseRoom } from './house-rooms.js';
 import { address, catalogAlias, catalogFor, catalogReader, currentPath, isCatalogPage, palaceFor, projectId, supported } from './catalog-location.js';
 import { cancelTransition, changeExperience } from './mode-transition.js';
+import { cancelTabletPassage, tabletPassage } from './tablet-passage.js';
 import { stillGardenTargets } from './garden-path.js';
 import { tabletStop } from './interior.js';
 import { entryPosition, roomWalk } from './room-walk.js';
@@ -132,7 +133,7 @@ const walk = roomWalk(root, {
   playLive: (done, started) => world?.playGreeting(done, started),
   stopLive: () => world?.endGreeting(),
   movePorch: value => world?.setPorchApproach(value),
-  destination: key => world?.setDestination(key),
+  destination: (key, animate) => world?.setDestination(key, animate),
   lens: (scale,x,y) => world?.setTabletLens(scale,x,y),
   navigate: path => goCatalog(path),
   changeScene(key, position) {
@@ -161,17 +162,18 @@ const stepURL = on => address(null) + (on ? '#' + indexPath : '');
 let trip, pendingBack, restoringTrip = false;
 function walkState() {
   return { palaceRoom: active, palaceItem: inspectedItem(), palaceWalk: walk.position,
-    patioScroll: walk.offset, walkIndex: walk.atHall, selectedRoom: walk.selected };
+    patioScroll: walk.offset, walkIndex: walk.atHall, selectedRoom: walk.selected,
+    tabletFocus: walk.atHall && walk.tablet.focused };
 }
 function rememberWalk() {
-  if (!isCatalog() && walk.active && !pendingBack && !restoringTrip) {
+  if (!isCatalog() && walk.active && !pendingBack && !restoringTrip && !document.documentElement.hasAttribute('data-tablet-passage')) {
     history.replaceState({ ...history.state, ...walkState() }, '', stepURL(walk.atHall));
   }
 }
 // Store the two thresholds, so browser Back/Forward and reversing the wheel
 // retrace the same route. A wheel reversal consumes its existing history entry.
 function recordStep() {
-  if (isCatalog() || pendingBack || restoringTrip) return;
+  if (isCatalog() || pendingBack || restoringTrip || document.documentElement.hasAttribute('data-tablet-passage')) return;
   const level = walk.atHall ? 1 : isHouseRoom(active) ? 2 : 0;
   let state = history.state || {};
   let prev = state.walkLevel ?? level;
@@ -208,7 +210,7 @@ function refreshWalk() {
   const still = root.classList.contains('still');
   if (root.dataset.phase === 'ready' && !isCatalog() && (world || still)) {
     const state = history.state || {};
-    walk.show(arrivalPosition, still, active, state.patioScroll || 0, state.selectedRoom);
+    walk.show(arrivalPosition, still, active, state.patioScroll || 0, state.selectedRoom, state.tabletFocus);
   }
 }
 window.addEventListener('pagehide', rememberWalk);
@@ -259,6 +261,7 @@ mailbag.querySelector('.mail-catalog').onclick = () => toggleMode('mailbox');
 mailbag.querySelector('.close-mail').onclick = () => mailbag.close();
 mailbag.addEventListener('close', () => world?.setMailOpen(false));
 window.addEventListener('keydown', (e) => {
+  if (document.documentElement.hasAttribute('data-tablet-passage')) return;
   if (e.key === 'Escape' && !e.repeat && walk.atHall && !isCatalog() && !document.querySelector('dialog[open], .mode-curtain')) {
     e.preventDefault();
     walk.goTo('patio',1);
@@ -271,13 +274,15 @@ window.addEventListener('keydown', (e) => {
   }
 
 });
-function openWalkIndex() {
+function openWalkIndex(selectTablet = false) {
   if (!isCatalog() && walk.active) {
     walk.goTo('bedroom',tabletStop);
     return;
   }
-  history.pushState({ palaceRoom: 'bedroom', palaceWalk: tabletStop, patioScroll: 0,
-    selectedRoom: history.state?.selectedRoom, walkIndex: true }, '', stepURL(true));
+  const saved = history.state;
+  const sameTablet = saved?.walkRoom === 'bedroom' && saved.palaceWalk >= .22 && saved.palaceWalk <= .83;
+  history.pushState({ palaceRoom: 'bedroom', palaceWalk: sameTablet ? saved.palaceWalk : tabletStop, patioScroll: 0,
+    selectedRoom: saved?.selectedRoom, walkIndex: true, tabletFocus: selectTablet }, '', stepURL(true));
   syncLocation();
 }
 function exitHouseRoom() {
@@ -311,6 +316,7 @@ function goCatalog(path, fromPage = false, y) {
   syncLocation();
 }
 function syncLocation(fromPill = false) {
+  cancelTabletPassage();
   pendingBack = null;
   restoringTrip = false;
   trip = history.state?.walkTrip;
@@ -325,6 +331,8 @@ function syncLocation(fromPill = false) {
   const readingIndex = walk.atHall && wantsCatalog;
   const changed = isCatalog() !== wantsCatalog;
   const state = history.state || {};
+  const fromTablet = changed && wantsCatalog && path === indexPath && walk.tablet.focused;
+  const toTablet = changed && restoreWalkIndex && state.tabletFocus && reader.position().path === indexPath;
   function apply() {
     document.documentElement.dataset.experience = wantsCatalog ? 'catalog' : 'palace';
     if (wantsCatalog) {
@@ -377,14 +385,18 @@ function syncLocation(fromPill = false) {
     world?.setVisible(!document.hidden);
     restoreItem();
   }
-  if (fromPill || changed) changeExperience(wantsCatalog, snapshot, apply,
+  if (fromTablet || toTablet) {
+    const scrollY = fromTablet ? walk.tablet.scrollY : reader.position().y;
+    tabletPassage({ toCatalog:wantsCatalog, root, host:readerHost, walk, reader,
+      path:indexPath, scrollY, enter:apply, settle });
+  } else if (fromPill || changed) changeExperience(wantsCatalog, snapshot, apply,
     restoreWalkIndex || readingIndex || motion.matches || document.hidden || (fromOpening && !fromPill), settle, fromPill);
   else { apply(); settle(); }
 }
 function toggleMode(explicitItem) {
   if (document.querySelector('.mode-curtain')) return;
   if (walk.atHall && !isCatalog()) {
-    return goCatalog(indexPath);
+    return goCatalog(indexPath, false, walk.tablet.focused ? walk.tablet.scrollY : 0);
   }
   if (isCatalog()) {
     const catalog = rememberCatalog();
@@ -392,7 +404,7 @@ function toggleMode(explicitItem) {
     history.replaceState({ ...history.state, catalogY: catalog.y }, '', address(catalog.path));
     const saved = history.state;
     if (catalog.path.split('#')[0] === catalogFor('bedroom')) {
-      return openWalkIndex();
+      return openWalkIndex(true);
     }
     const vantage = {mailbox:.36821, olivio:1};
     const position = saved?.walkRoom === room && (!item || saved.walkItem === item) && saved.palaceWalk != null ? saved.palaceWalk : (vantage[item] ?? entryPosition(room));
@@ -429,6 +441,7 @@ document.addEventListener('click', event => {
 });
 window.addEventListener('popstate', () => {
   if (location.hash === '#replay-intro') return;
+  if (document.documentElement.hasAttribute('data-tablet-passage')) return syncLocation();
   const state = history.state;
   if (walk.active && !isCatalog() && state?.walkTrip && state.walkTrip === trip &&
       (!currentPath() || state.walkIndex && currentPath() === indexPath)) {

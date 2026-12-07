@@ -39,6 +39,12 @@
 .index-open:focus-visible { outline:3px solid #213eab; outline-offset:6px; }
 
 .index-page { min-height:100vh; min-height:100svh; color:#1e2049; background:#eceeff; }
+html.on-wall-tablet .catalog-masthead { display:none; }
+html.index-zoom .catalog-masthead {
+  height:calc(var(--mast-height) * var(--banner, 1));
+  opacity:var(--banner, 1); overflow:clip;
+}
+html.index-zoom .ink-sample canvas, html.on-wall-tablet .ink-sample canvas { animation:none; }
 /* The shared header and native scroll surface belong to the patio in this view. */
 html.in-patio-walk, .in-patio-walk .index-page { overflow: clip; min-height: 0; background: #eceeff; }
 html.in-patio-walk .catalog-masthead { display: none; }

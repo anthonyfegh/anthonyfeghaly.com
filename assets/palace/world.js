@@ -292,8 +292,10 @@ export function createWorld(host, targets) {
     }
     return roomScenes.get(key);
   }
-  function setDestination(key) {
-    destination = isHouseRoom(key) ? key : null;
+  function setDestination(key, animate = false) {
+    const next = isHouseRoom(key) ? key : null;
+    if (animate && !calm.matches && view === 'bedroom') gate.change(destination, next);
+    destination = next;
     gate.update(view === 'bedroom' ? walked : 0, destination);
     requestDraw();
   }
@@ -384,7 +386,7 @@ export function createWorld(host, targets) {
     const inHall = view === 'bedroom';
     if(inHall) {
       setDoor(T.MathUtils.smoothstep(walked,0,.135));
-      gate.update(walked,destination);
+      gate.update(walked, destination, time);
     }
     // The cottage has a shallow exterior shell; looking through the open door
     // must reveal the real vestibule instead of the rear of that shell.
@@ -487,7 +489,7 @@ export function createWorld(host, targets) {
     present(inspection.frame(time));
     const flashing = hover.draw(time);
     placeLinks();
-    if (greeting || mailFlight || flashing || inspection.moving || walked !== walkTarget) requestDraw();
+    if (greeting || mailFlight || flashing || inspection.moving || gate.moving && view === 'bedroom' || walked !== walkTarget) requestDraw();
     else if (activeScene === scene && progress === 1 && !calm.matches) tick = setTimeout(requestDraw, previousInside ? 360 : itemsMoving ? 24 : 65);
   }
   function requestDraw() {

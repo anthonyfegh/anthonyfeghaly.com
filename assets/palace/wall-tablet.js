@@ -25,6 +25,7 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
   overlay.append(close);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let frame,
+    loaded,
     position = null,
     filmed = false,
     film = null,
@@ -46,9 +47,17 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
     if (frame) return;
     frame = document.createElement('iframe');
     frame.title = 'Wall tablet — Catalog Index';
+    loaded = new Promise((resolve) => {
+      frame.addEventListener('load', () => {
+        const doc = frame.contentDocument;
+        if (doc?.querySelector('.index-list')) doc.fonts.ready.then(resolve);
+        else if (doc?.URL !== 'about:blank') resolve();
+      });
+    });
     frame.width = logicalWidth;
     frame.height = Math.round(logicalHeight);
     frame.catalogPage = {
+      wallTablet: true,
       path: catalogFor('bedroom'),
       offline: location.protocol === 'file:' ? location.pathname : null,
       immersive: () => dismiss(),
@@ -86,18 +95,18 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
       sh = tabletFace.height * perMeter;
     const cx = w / 2 + (tabletFace.x - pose.eye.x) * perMeter,
       cy = h / 2 - (tabletFace.y - pose.eye.y) * perMeter;
-    const mast = document.querySelector('body > .catalog-masthead')?.offsetHeight || 0;
-    const fit = Math.min((w - 52) / sw, (h - mast - 62) / sh);
+    const fit = Math.min((w - 52) / sw, (h - 68) / sh);
     const zoom = 1 + (fit - 1) * amount;
     const dx = amount * (w / 2 - cx * fit),
-      dy = amount * ((h + mast) / 2 - cy * fit);
+      dy = amount * (h / 2 - cy * fit);
     const x = (cx - sw / 2) * zoom + dx,
       y = (cy - sh / 2) * zoom + dy;
     const scale = (sw * zoom) / logicalWidth;
     surface.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
     const sideSpace = w - (x + sw * zoom);
     close.style.left = (sideSpace >= 44 ? x + sw * zoom + 3 : Math.min(w - 44, x + sw * zoom - 32)) + 'px';
-    close.style.top = Math.max(mast + 3, sideSpace >= 44 ? y - 9 : y - 44) + 'px';
+    close.style.top = Math.max(3, sideSpace >= 44 ? y - 9 : y - 44) + 'px';
+    frame.style.opacity = Math.min(1, amount * 3);
     lens(zoom, dx, dy);
   }
   function animate(to, done) {
@@ -118,12 +127,13 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
     }
     tick(start);
   }
-  function open() {
-    if (surface.hidden || target || raf || position < 0.22) return;
+  function open(instant = false) {
+    if (instant && target && amount === 1) return true;
+    if (surface.hidden || position < 0.22 || (!instant && (target || raf))) return false;
     pauseWalk();
     root.dataset.tabletFocus = '';
     load();
-    animate(1, () => {
+    function focused() {
       enable(true);
       close.hidden = false;
       const title = frame.contentDocument?.querySelector('h1');
@@ -131,10 +141,18 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
         title.tabIndex = -1;
         title.focus({ preventScroll: true });
       } else frame.focus({ preventScroll: true });
-    });
+    }
+    if (instant) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      amount = target = 1;
+      update();
+      focused();
+    } else animate(1, focused);
+    return true;
   }
   function dismiss(after) {
-    if (!target) return;
+    if (!target || document.documentElement.hasAttribute('data-tablet-passage')) return;
     action = typeof after === 'function' ? after : null;
     enable(false);
     close.hidden = true;
@@ -157,9 +175,9 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
     delete root.dataset.tabletFocus;
     lens(1, 0, 0);
   }
-  trigger.onclick = open;
+  trigger.onclick = () => open();
   close.onclick = () => dismiss();
-  root.addEventListener('palace:tablet', open);
+  root.addEventListener('palace:tablet', () => open());
   root.addEventListener(
     'click',
     (e) => {
@@ -186,6 +204,26 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
       return !!(target || raf);
     },
     reset,
+    openSelected: () => open(true),
+    get zooming() { return Boolean(raf); },
+    get focused() {
+      return Boolean(target);
+    },
+    get screen() {
+      return surface;
+    },
+    get ready() {
+      return loaded;
+    },
+    focus() {
+      frame?.contentDocument?.querySelector('h1')?.focus({ preventScroll: true });
+    },
+    get scrollY() {
+      return frame?.contentWindow.scrollY || 0;
+    },
+    scrollTo(y) {
+      frame?.contentWindow.scrollTo(0, y);
+    },
     place(t, video, useFilm) {
       if (t == null || t < 0.075 || t > 0.83) {
         if (!surface.hidden) reset();
@@ -197,7 +235,6 @@ export function wallTablet(root, overlay, { choose, navigate, lens, pauseWalk, f
       surface.hidden = false;
       load();
       // The glass is visible through the opening before it is in reach.
-      surface.style.opacity = Math.min(1, (t - 0.075) / 0.025);
       surface.style.pointerEvents = t < 0.22 ? 'none' : 'auto';
       trigger.hidden = t < 0.22 || !frame.inert;
       update();

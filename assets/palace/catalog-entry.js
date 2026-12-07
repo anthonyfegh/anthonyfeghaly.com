@@ -15,6 +15,7 @@
   const page = window.frameElement?.catalogPage;
   if (!page) return;
   window.catalogPage = page;
+  if (page.wallTablet) document.documentElement.classList.add('on-wall-tablet');
   if (page.inWalk) document.documentElement.classList.add('in-patio-walk');
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href]');

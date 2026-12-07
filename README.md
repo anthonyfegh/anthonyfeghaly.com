@@ -135,10 +135,15 @@ Its floor plan and camera path live in `assets/palace/interior.js`. Wheel, track
 touch and keyboard can follow the same path in either direction.
 
 On first arrival the walk stops in reach of the tablet beside the inner door.
-The screen in `wall-tablet.js` is the actual `/catalog/contents/` document.
+The distant Index is printed onto the model’s glass with `tablet-index.webp`,
+captured from the banner-free Index at a 520 × 679 viewport. The same print
+is present in the walk films. When focused, the glass displays the actual
+`/catalog/contents/` document in `wall-tablet.js`.
 Touch or click its glass to zoom in, or focus the tablet button and press Enter.
-Choosing Projects or Skills steps back from the tablet and changes the door’s
-nameplate and metalwork. Escape or the close button steps back without choosing.
+The blue capsule expands the focused screen into the full Catalog with its banner.
+The red capsule on the Catalog Index retraces that zoom to the focused tablet.
+Choosing Projects or Skills steps back and turns the door’s painted staves,
+metalwork and nameplate. Escape or the close button steps back without choosing.
 Scroll onward to open the two leaves and walk straight into the selected room.
 Retrace the walk to choose again or return outside. The blue pill in the hall
 opens the full Catalog Index.

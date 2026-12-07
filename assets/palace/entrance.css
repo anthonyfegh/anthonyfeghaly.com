@@ -50,13 +50,14 @@
 .walk-overlay { position:sticky; top:0; height:100%; pointer-events:none; }
 .walk-length { height:calc(3900px * var(--walk-span, 1)); }
 .walk-film { z-index: 2; object-fit: cover; pointer-events: none; }
+.gate-turn { position:absolute; inset:0; z-index:2; width:100%; height:100%; pointer-events:none; }
 .porch-approach { height:75cqh; pointer-events:none; }
 .wall-tablet {
   position:absolute; top:0; left:0; width:520px; height:679.35px; overflow:hidden;
   transform-origin:0 0; border-radius:12px; z-index:3; pointer-events:auto;
-  background:#eceeff;
+  background:transparent;
 }
-.wall-tablet iframe { display:block; width:100%; height:100%; border:0; background:#eceeff; }
+.wall-tablet iframe { display:block; width:100%; height:100%; border:0; background:#eceeff; opacity:0; }
 .tablet-touch { position:absolute; inset:0; width:100%; height:100%; background:transparent; color:transparent; cursor:pointer; }
 .tablet-touch:focus-visible { outline:8px solid #ffc96c; outline-offset:-9px; }
 #palace.still .tablet-touch:hover { box-shadow:inset 0 0 0 6px #f4cf90; }
@@ -466,9 +467,20 @@ html[data-catalog-reader] body { overflow: hidden; }
 html:not([data-experience]) .catalog-masthead,
 html[data-experience='palace']:not(:has(#palace[data-phase='ready'])) .catalog-masthead,
 html[data-catalog-reader] body > .catalog-masthead { display: none; }
-html[data-experience='palace']:not([data-blink]) body > .catalog-masthead {
-  position: fixed; inset: 0 0 auto; z-index: 8;
+/* In the house the capsule floats by itself, including in item inspections. */
+html[data-experience='palace'] .catalog-masthead {
+  position:fixed; inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) auto auto;
+  z-index:8; width:auto; height:auto; background:transparent; box-shadow:none; padding:0;
 }
+html[data-experience='palace'] .catalog-masthead :is(.catalog-letters,.mast-link) { display:none; }
+html[data-experience='palace'] .mast-actions { display:flex; padding:4px 8px; height:auto; }
+html[data-tablet-passage] #catalog-reader {
+  display:block !important; z-index:90; inset:0 auto auto 0; transform-origin:0 0;
+  overflow:clip; pointer-events:none; background:#eceeff;
+}
+html[data-tablet-passage] #palace { transform-origin:0 0; }
+html[data-tablet-passage] body > .catalog-masthead,
+html[data-tablet-passage] .tablet-back { visibility:hidden; }
 .tile.open .do { top: var(--mast-height); }
 .tile.open { scroll-padding-top: calc(var(--mast-height) + var(--bar) + 12px); }
 .tile.open .toy { height: calc(100svh - var(--bar) - var(--mast-height)); }
