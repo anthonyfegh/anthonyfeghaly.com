@@ -1,6 +1,11 @@
 import * as T from './vendor/three.module.min.js';
 import { floorRoute, floorHeight, onFloor } from './walk-floor.js';
 
+const maxPitch = T.MathUtils.degToRad(30);
+function clampPitch(angle) {
+  return T.MathUtils.clamp(angle, -maxPitch, maxPitch);
+}
+
 function destinationMark() {
   const root = new T.Group();
   const paint = new T.MeshBasicMaterial({ color: '#ffe5ae', transparent: true, depthWrite: false,
@@ -41,9 +46,10 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     if (saved?.room === room() && [saved.x, saved.z, saved.yaw, saved.pitch].every(Number.isFinite)
         && onFloor(room(), saved.x, saved.z)) {
       eye.set(saved.x, 1.62 + floorHeight(room(), saved.x, saved.z), saved.z);
-      yaw = saved.yaw; pitch = T.MathUtils.clamp(saved.pitch, -1.42, 1.42);
+      yaw = saved.yaw; pitch = saved.pitch;
       if (Number.isFinite(saved.fov)) fov = T.MathUtils.clamp(saved.fov, 32, 110);
     }
+    pitch = clampPitch(pitch);
     eye.y = floorHeight(room(), eye.x, eye.z) + 1.62;
   }
   function cancel() {
@@ -146,7 +152,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
       // Keep fine pointing possible while the view turns in the direction of travel.
       const sensitivity = T.MathUtils.degToRad(fov) * .75 / rect.height;
       yaw += (e.clientX - mouse.x) * sensitivity;
-      pitch = T.MathUtils.clamp(pitch - (e.clientY - mouse.y) * sensitivity, -1.42, 1.42);
+      pitch = clampPitch(pitch - (e.clientY - mouse.y) * sensitivity);
     }
     mouse = { x:e.clientX, y:e.clientY };
     // At the last few pixels the cursor runs out of travel. Continue the turn
@@ -180,7 +186,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     root.dataset.looking = ''; root.dataset.walkUsed = '';
     press.dragged = suppressClick = true;
     yaw -= dx * .0052;
-    pitch = T.MathUtils.clamp(pitch + dy * .0044, -1.42, 1.42);
+    pitch = clampPitch(pitch + dy * .0044);
     press.x = e.clientX; press.y = e.clientY;
     redraw();
   });
