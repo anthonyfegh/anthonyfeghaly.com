@@ -24,21 +24,19 @@ function nextDissolveOrigin() {
   return lastDissolveOrigin;
 }
 
-function dissolve(ctx, source) {
-  const { width, height } = source;
+// The pill curtain and the scroll selector share the same irregular ink front.
+export function dissolvePattern(width, height) {
   const cell = Math.max(3, Math.max(width, height) / 300);
-  const mask = surface(Math.ceil(width / cell), Math.ceil(height / cell));
-  const ink = mask.getContext('2d');
-  const pixels = ink.createImageData(mask.width, mask.height);
-  const starts = new Float32Array(mask.width * mask.height);
+  const columns = Math.ceil(width / cell), rows = Math.ceil(height / cell);
+  const starts = new Float32Array(columns * rows);
   const flecks = [];
   let firstChange = Infinity, lastChange = 0;
   const origin = nextDissolveOrigin();
   const ox = origin.x * width, oy = origin.y * height;
   const radius = Math.hypot(Math.max(ox, width - ox), Math.max(oy, height - oy));
   const phaseX = Math.random() * Math.PI * 2, phaseY = Math.random() * Math.PI * 2;
-  for (let y = 0, i = 0; y < mask.height; y++) {
-    for (let x = 0; x < mask.width; x++, i++) {
+  for (let y = 0, i = 0; y < rows; y++) {
+    for (let x = 0; x < columns; x++, i++) {
       const px = x * cell, py = y * cell;
       const distance = Math.hypot(px - ox, py - oy) / radius;
       const wave = 0.045 * Math.sin(x / 8 + phaseX + Math.sin(y / 9 + phaseY))
@@ -53,6 +51,15 @@ function dissolve(ctx, source) {
       }
     }
   }
+  return { cell, columns, rows, starts, flecks, firstChange, lastChange };
+}
+
+function dissolve(ctx, source) {
+  const { width, height } = source;
+  const { cell, columns, rows, starts, flecks, firstChange, lastChange } = dissolvePattern(width, height);
+  const mask = surface(columns, rows);
+  const ink = mask.getContext('2d');
+  const pixels = ink.createImageData(columns, rows);
   function draw(t) {
     for (let i = 0; i < starts.length; i++) {
       pixels.data[i * 4 + 3] = 255 * (1 - (t - starts[i]) / 0.075);

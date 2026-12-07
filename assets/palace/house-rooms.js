@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import { solids, staticMesh } from './geometry.js';
 
-export const houseRooms = { skills: { title: 'Skills' }, projects: { title: 'Projects' } };
+export const houseRooms = { projects: { title: 'Projects' }, skills: { title: 'Skills' } };
 export const isHouseRoom = key => Object.hasOwn(houseRooms, key);
 
 // Each interior has its own coordinates. Its selected door is always at z=0.

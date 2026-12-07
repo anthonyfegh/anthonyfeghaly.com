@@ -1,170 +1,107 @@
-import { catalogDissolve } from './mode-transition.js';
-import { patioDissolveProgress } from './garden-path.js';
-import { listenForHardRefresh } from './visit.js';
-import { catalogFor, loadCatalogFrame } from './catalog-location.js';
+import { houseRooms, isHouseRoom } from './house-rooms.js';
+import { dissolvePattern } from './mode-transition.js';
 
-// The page is part of the walk's scrollable content. Keeping its frame the height
-// of the printed index leaves one native scrollbar for the garden and every row.
-export function walkIndex(track, spacer, navigate, reached, approach, snapshot, filmedApproach) {
-  const root = track.parentElement;
+// Distances past the porch are measured in viewport heights. The middle of
+// the fully printed page is a comfortable place to stop or return to.
+export const selectorStop = 1.28;
+export const roomRevealStart = 1.56;
+export const roomRevealEnd = 2.32;
+export const roomWalkLength = 1404;
+export const porchScreens = 1.75;
+
+// A small atlas lets the compositor mask the live page without copying a
+// video frame or re-running a filter on every scroll. Both directions sample
+// the same 121 ink levels, including in file previews on WebKit.
+function inkMask(sheet) {
+  const side = 11, last = side * side - 1;
+  let size, atlas, generation = 0, masked = false, crossing = false, frame = -1;
+  function prepare(width, height) {
+    const token = ++generation;
+    const scale = Math.min(1, 600 / Math.max(width, height));
+    const { starts, columns, rows, firstChange, lastChange } = dissolvePattern(width * scale, height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = columns * side;
+    canvas.height = rows * side;
+    const ctx = canvas.getContext('2d'), tile = ctx.createImageData(columns, rows);
+    tile.data.fill(255);
+    for (let k = 0; k <= last; k++) {
+      const t = firstChange + k / last * (lastChange - firstChange);
+      for (let i = 0; i < starts.length; i++) tile.data[i * 4 + 3] = 255 * (t - starts[i]) / .075;
+      ctx.putImageData(tile, (k % side) * columns, Math.floor(k / side) * rows);
+    }
+    canvas.toBlob(async blob => {
+      if (!blob || token !== generation) return;
+      const url = URL.createObjectURL(blob), image = new Image();
+      image.src = url;
+      try { await image.decode(); } catch { URL.revokeObjectURL(url); return; }
+      if (token !== generation) { URL.revokeObjectURL(url); return; }
+      if (atlas) URL.revokeObjectURL(atlas);
+      atlas = url;
+      if (masked) sheet.style.maskImage = 'url("' + atlas + '")';
+    });
+  }
+  sheet.style.maskSize = side * 100 + '% ' + side * 100 + '%';
+  return (progress, width, height, calm) => {
+    if (!calm && width > 1 && height > 1 && size !== width + ':' + height) {
+      size = width + ':' + height;
+      prepare(width, height);
+    }
+    const partial = progress > 0 && progress < 1;
+    if (!partial || !crossing || calm) {
+      masked = partial && !!atlas && !calm;
+      sheet.style.maskImage = masked ? 'url("' + atlas + '")' : '';
+      frame = -1;
+    }
+    crossing = partial;
+    sheet.style.opacity = partial && !masked ? progress : '';
+    if (masked) {
+      const k = Math.round(progress * last);
+      if (frame !== k) {
+        frame = k;
+        sheet.style.maskPosition = (k % side) * 100 / (side - 1) + '% ' +
+          Math.floor(k / side) * 100 / (side - 1) + '%';
+      }
+    }
+  };
+}
+
+export function walkIndex(overlay, onPick) {
   const sheet = document.createElement('section');
   sheet.className = 'walk-index';
-  sheet.setAttribute('aria-label', 'Catalog index');
   sheet.hidden = sheet.inert = true;
-  const approachSpace = document.createElement('div');
-  approachSpace.className = 'porch-approach';
-  approachSpace.hidden = true;
-  // The trailing spacer gives the sticky page time to stay still behind the
-  // dissolve. At its end the same document scrolls away with the track.
-  const spread = document.createElement('div');
-  spread.append(sheet, approachSpace);
-  track.append(spread);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const span = () => track.clientHeight + approachSpace.offsetHeight;
-  function scrollToOffset(offset) {
-    track.scrollTop = spacer.offsetHeight + Math.min(1, offset) * span() + Math.max(0, offset - 1) * track.clientHeight;
+  sheet.innerHTML = '<div class="room-directory"><h2>Index</h2><fieldset><legend class="palace-sr">Choose a room</legend></fieldset></div>';
+  const list = sheet.querySelector('fieldset');
+  for (const [id, room] of Object.entries(houseRooms)) {
+    const row = document.createElement('label');
+    row.className = 'room-choice';
+    row.dataset.room = id;
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'immersive-room';
+    radio.value = id;
+    const print = document.createElement('span'), name = document.createElement('span');
+    print.className = 'room-print';
+    print.setAttribute('aria-hidden', 'true');
+    name.textContent = room.title;
+    row.append(radio, print, name);
+    list.append(row);
   }
-  const path = catalogFor('bedroom');
-  let frame, contentSize, progress = 0, atIndex = false;
-  let lastHeight = 0, lastWidth = 0, lastSpan = 0, lastDistance = 0;
-
-  let effect, lastPaint;
-  function releaseEffect() {
-    effect?.canvas.remove();
-    effect = lastPaint = null;
+  overlay.append(sheet);
+  const ink = inkMask(sheet);
+  let selected, atIndex = false;
+  function select(id) {
+    selected = isHouseRoom(id) ? id : 'projects';
+    for (const input of list.elements) input.checked = input.value === selected;
   }
-
-  function paintReveal(t, decodedFrame) {
-    // Keep the random pattern through arrival so reversing a swipe
-    // restores exactly the pixels that just disappeared.
-    if (!progress || calm.matches) releaseEffect();
-    if (t > 0 && t < 1 && !calm.matches && contentSize && (lastPaint !== t || decodedFrame)) {
-      if (!effect) {
-        effect = catalogDissolve(lastWidth, lastHeight, snapshot);
-        if (effect) {
-          effect.canvas.className = 'walk-dissolve';
-          effect.canvas.setAttribute('aria-hidden', 'true');
-          root.append(effect.canvas);
-        }
-      } else {
-        // The image underneath the flecks advances along the runner. While a
-        // movie seek is pending, refresh leaves the last decoded image in place.
-        effect.refresh();
-      }
-      if (effect) {
-        effect.scrub(t);
-        lastPaint = t;
-      }
-    }
-    const painting = !!effect && t > 0 && t < 1;
-    if (effect) effect.canvas.hidden = !painting;
-    // On a restored Index the walk film may still be seeking. Keep the page
-    // in place on the first backward swipe until the porch frame is available.
-    const waitingOnPorch = t > 0 && !effect && !calm.matches && sheet.hasAttribute('data-visible');
-    sheet.toggleAttribute('data-visible', !!contentSize && (painting || t === 1 || waitingOnPorch));
-  }
-
-  function fit() {
-    const doc = frame?.contentDocument;
-    if (!doc?.querySelector('.index-spread') || !track.clientHeight) return;
-    doc.documentElement.style.setProperty('--walk-row-height', track.clientHeight * .116 + 'px');
-    frame.style.height = Math.max(track.clientHeight, Math.ceil(doc.body.getBoundingClientRect().height)) + 'px';
-    sheet.style.removeProperty('min-height');
-  }
-
-  function load() {
-    if (frame) return;
-    frame = document.createElement('iframe');
-    frame.title = 'Catalog index';
-    frame.catalogPage = { path, inWalk: true, navigate,
-      offline: location.protocol === 'file:' ? location.pathname : null };
-    frame.style.height = track.clientHeight + 'px';
-    frame.addEventListener('load', event => {
-      if (event.currentTarget !== frame) return;
-      const doc = frame.contentDocument;
-      if (!doc?.querySelector('.index-spread')) return;
-      listenForHardRefresh(frame.contentWindow);
-      contentSize = new ResizeObserver(fit);
-      contentSize.observe(doc.body);
-      fit();
-      update();
-    }, { once: true });
-    loadCatalogFrame(frame, path, 'contents');
-    sheet.append(frame);
-  }
-
-  function update(decodedFrame = false) {
-    if (sheet.hidden || track.hidden) return;
-    const height = track.clientHeight, cutoff = spacer.offsetHeight;
-    if (!height) return;
-    const travel = span(), width = track.clientWidth;
-    const resized = height !== lastHeight || width !== lastWidth;
-    if (lastHeight && height !== lastHeight && lastDistance > 0) {
-      // Preserve the phase of the walk, or the offset within the printed rows.
-      const restored = atIndex ? travel + Math.max(0, lastDistance - lastSpan) : progress * travel;
-      track.scrollTo({ top: cutoff + restored, behavior: 'instant' });
-    }
-    const distance = track.scrollTop - cutoff;
-    lastHeight = height;
-    lastWidth = width;
-    lastSpan = travel;
-    lastDistance = distance;
-    if (distance > -height) load();
-    const endOfScroll = distance >= travel - 1;
-    const next = endOfScroll ? 1 : Math.max(0, distance / travel);
-    const steps = next * next * (3 - 2 * next);
-    if (next !== progress || (resized && next > 0)) {
-      progress = next;
-      approach(steps);
-      root.toggleAttribute('data-index-reveal', next > 0);
-      track.querySelector('.room-marks').inert = next > 0;
-    }
-    if (resized) releaseEffect();
-    // A movie seek can trail the wheel. Between the pins the mask follows
-    // the frame actually displayed, just as it follows the live camera.
-    const holdIndex = atIndex && endOfScroll;
-    const shown = !next || holdIndex || calm.matches ? steps : (filmedApproach() ?? steps);
-    paintReveal(patioDissolveProgress(shown), decodedFrame);
-    const arrived = endOfScroll && shown === 1;
-    if (arrived !== atIndex) {
-      atIndex = arrived;
-      sheet.inert = !arrived;
-      if (!arrived && document.activeElement === frame) track.focus({ preventScroll: true });
-      reached(arrived, true);
-    }
-  }
-
-  new ResizeObserver(() => { fit(); update(); }).observe(track);
-  calm.addEventListener('change', () => { lastWidth = 0; update(); });
+  select('projects');
+  list.addEventListener('change', event => { select(event.target.value); onPick(); });
   return {
-    get atIndex() { return atIndex; },
-    get offset() {
-      if (sheet.hidden || !track.clientHeight) return 0;
-      const distance = Math.max(0, track.scrollTop - spacer.offsetHeight), travel = span();
-      return Math.min(1, distance / travel) + Math.max(0, distance - travel) / track.clientHeight;
-    },
-    scrollToOffset,
-    show(offset) {
-      approachSpace.hidden = sheet.hidden = false;
-      // Reserve restored offsets below the fold until the real page has measured itself.
-      if (offset > 1 && !contentSize) sheet.style.minHeight = Math.ceil(offset * track.clientHeight) + 'px';
-    },
-    hide() {
-      releaseEffect();
-      sheet.removeAttribute('data-visible');
-      contentSize?.disconnect();
-      contentSize = null;
-      approachSpace.hidden = sheet.hidden = sheet.inert = true;
-      sheet.replaceChildren();
-      sheet.style.removeProperty('min-height');
-      frame = null;
-      root.removeAttribute('data-index-reveal');
-      track.querySelector('.room-marks').inert = false;
-      if (progress) approach(0);
-      progress = lastWidth = lastHeight = lastSpan = lastDistance = 0;
-      if (atIndex) reached(false, false);
-      atIndex = false;
-    },
-    update
+    select, get selected() { return selected; }, get atIndex() { return atIndex; },
+    paint(coverage, settled, width, height, calm) {
+      atIndex = settled;
+      sheet.hidden = coverage <= 0;
+      sheet.inert = !settled;
+      ink(coverage, width, height, calm);
+    }
   };
 }

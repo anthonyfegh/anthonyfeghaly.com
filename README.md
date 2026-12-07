@@ -135,13 +135,12 @@ at `(0.007, 0.188, 5.270)`. The Index is fully visible at the second pin,
 the scroll restores the same flecks. The live scene and both filmed crops use the same camera path. Wheel, touch
 and keyboard use the same scroll surface through the menu. Scrolling up brings the patio back and then
 retraces the garden path. The door is part of the scenery.
-The garden walk shows a single cottage. From the immersive Index, select Skills
-to enter its vaulted workshop or Projects to enter its print room. Each interior
-loads on selection. Backing across its entrance, using the door or Outside
-control, or pressing Escape brings you back to the patio
-just before the dissolve. Browser Back retraces an immersive entry the same way.
-The header Index lets you choose another room directly. The Catalog Index also has a red pill beside each available
-room for direct entry. The room geometry is in `assets/palace/house-rooms.js`.
+The immersive Index is a room selector on the same native scroll track as the
+patio and interiors. Projects is selected on first arrival. Pick Skills or
+Projects, then scroll through the ink dissolve into that room. Backtracking
+retraces the same dissolve to the current selection and then out to the patio.
+The Index control, room door and Escape return to the selector. The blue pill
+opens the matching Catalog page. Interior geometry is in `assets/palace/house-rooms.js`.
 
 The Bedroom route opens on an unfurnished vestibule with a recessed plaster niche.
 A single walk bends through the offset arch into a barrel-vaulted hall and ends
