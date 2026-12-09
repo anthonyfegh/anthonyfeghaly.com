@@ -107,8 +107,8 @@ Sky clicks carry a screen reference. The site entry keeps the browser’s native
 Desktop gestures, camera travel and the destination mark live in `assets/palace/click-walk.js`.
 `walk-floor.js` defines the walkable areas and furniture clearances for the garden, hall,
 Projects and Skills. Ground clicks follow a straight line where possible, or pass around
-a blocked corner. As the walk starts, the cursor glides to the center and the
-camera turns along the path. It follows bends until the visitor moves the mouse
+a blocked corner. As the walk starts, the camera turns along the path.
+It follows bends until the visitor moves the mouse
 to look around. Catalog history stores the visitor’s position and viewing angles.
 
 The entrance uses local Three.js r180 ES modules and needs no build or CDN.
@@ -181,11 +181,10 @@ using its orbit zoom, and the filmed walks include the same outline at the corre
 
 On desktop, holding the pointer on a visible, reachable item for 380 ms starts a
 440 ms progress ring. Leaving the item cancels it. When full, the camera turns
-toward the center of the item as the scene cursor glides to the center of the
-canvas. The next mouse movement turns the view from that heading. Clicks inspect
-or walk at the visible cursor. Leaving the scene restores the system pointer.
-Desktop mouse-look uses the same angular sensitivity before and after the cursor
-recenters. You can look up to the ceiling or down to the ground and reverse
+toward the center of the item. The pointer stays where the visitor left it,
+and clicks inspect or walk to whatever is under it in the new view.
+The next mouse movement turns the view from that heading at the usual sensitivity.
+You can look up to the ceiling or down to the ground and reverse
 immediately at either end.
 
 A desktop click moves closer from the current viewpoint and unfolds the item's

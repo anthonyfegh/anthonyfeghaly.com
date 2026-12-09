@@ -1,6 +1,5 @@
 import * as T from './vendor/three.module.min.js';
 import { itemCenter, modelInReach } from './item-reach.js';
-import { focusPointer } from './focus-pointer.js';
 
 function itemOf(node) {
   for (; node; node = node.parent) {
@@ -103,8 +102,7 @@ function outlinePass(renderer, camera) {
 
 // The same membership test drives the visible outline and every activation.
 export function itemInteraction({ surface, renderer, scene, camera, enabled, redraw, activate, focus,
-  activeScene = () => scene, itemRoot = activeScene, viewpoint = () => camera.position,
-  scenePointer = focusPointer(surface, renderer.domElement, redraw) }) {
+  activeScene = () => scene, itemRoot = activeScene, viewpoint = () => camera.position }) {
   const desktop = matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const ray = new T.Raycaster(), cursor = new T.Vector2(), nearby = new Set();
   let drawOutline;
@@ -155,7 +153,6 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
   }
   const hoverDelay = 380, fillDuration = 440;
   const aimPoint = new T.Vector3(), ring = document.createElement('span');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   ring.className = 'item-focus-ring';
   ring.hidden = true;
   ring.setAttribute('aria-hidden', 'true');
@@ -169,11 +166,10 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
   }
   function updateHover(time) {
     if (!pointer) return;
-    const spot = scenePointer.position(pointer);
     // Sample the current camera even if the pointer is stationary while walking.
     if (time - lastPick >= 32 || (fillStart !== null && time - fillStart >= fillDuration)) {
       lastPick = time;
-      const item = nearby.size ? itemAtPointer(spot.x, spot.y, null, nearby) : null;
+      const item = nearby.size ? itemAtPointer(pointer.clientX, pointer.clientY, null, nearby) : null;
       if (item !== focusedItem) focusedItem = null;
       if (item !== candidate) {
         candidate = item;
@@ -189,7 +185,6 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     const elapsed = time - fillStart;
     if (elapsed >= fillDuration) {
       focusedItem = candidate;
-      scenePointer.recenter(pointer, time, calm.matches);
       focus(itemCenter(candidate, aimPoint), time, pointer);
       // Re-arm on fresh pointer input, so the turn itself cannot select another item.
       pointer = candidate = null;
@@ -197,8 +192,8 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
       ring.hidden = true;
     } else {
       ring.style.setProperty('--sweep', (elapsed / fillDuration * 360) + 'deg');
-      ring.style.left = spot.x + 'px';
-      ring.style.top = spot.y + 'px';
+      ring.style.left = pointer.clientX + 'px';
+      ring.style.top = pointer.clientY + 'px';
       ring.hidden = false;
       redraw();
     }
@@ -216,8 +211,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     cancelPress();
     pointerType = e.pointerType;
     if (!activate || e.pointerType !== 'mouse' || !desktop.matches || e.button !== 0 || !enabled()) return;
-    const spot = scenePointer.position(e);
-    const item = itemAtPointer(spot.x, spot.y);
+    const item = itemAtPointer(e.clientX, e.clientY);
     press = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, item };
     if (item?.spinBy) e.target.setPointerCapture(e.pointerId);
   });
@@ -245,12 +239,11 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
   });
   surface.addEventListener('pointerup', e => { if (press?.id === e.pointerId) endSpin(); });
   surface.addEventListener('pointerleave', e => {
-    scenePointer.reset();
     stopHover();
     if (!e.buttons || !press?.item?.spinBy) cancelPress();
   });
   surface.addEventListener('lostpointercapture', endSpin);
-  function reset() { cancelPress(); stopHover(); scenePointer.reset(); }
+  function reset() { cancelPress(); stopHover(); }
   surface.addEventListener('pointercancel', reset);
   surface.addEventListener('click', e => {
     if (!activate || !enabled() || !desktop.matches || (e.detail && (e.pointerType || pointerType) !== 'mouse')) return;
@@ -260,8 +253,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     if (e.detail === 0 && button) {
       itemRoot().traverseVisible(node => { if (node.userData.palaceItem === button.dataset.object) item = node; });
     } else if (press?.item && !press.dragged) {
-      const spot = scenePointer.position(e);
-      const hit = itemAtPointer(spot.x, spot.y, point);
+      const hit = itemAtPointer(e.clientX, e.clientY, point);
       if (hit === press.item) item = hit;
     }
     press = null;
@@ -270,10 +262,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     // mouse clicks use the visible geometry inside the item's reach.
     e.stopPropagation();
     e.preventDefault();
-    if (inReach(item)) {
-      scenePointer.reset();
-      activate(item, button || surface, e.detail ? point : undefined);
-    }
+    if (inReach(item)) activate(item, button || surface, e.detail ? point : undefined);
   }, true);
   window.addEventListener('blur', reset);
   document.addEventListener('visibilitychange', reset);
@@ -282,8 +271,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     inReach,
     ownsDrag: id => press?.id === id && Boolean(press.item?.spinBy),
     draw(time = performance.now()) {
-      if (!enabled()) { stopHover(); scenePointer.reset(); return; }
-      scenePointer.update(time);
+      if (!enabled()) { stopHover(); return; }
       nearby.clear();
       const eye = viewpoint();
       itemRoot().traverseVisible(node => {

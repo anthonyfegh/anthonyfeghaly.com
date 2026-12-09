@@ -19,8 +19,7 @@ function destinationMark() {
   return { root, ring, paint };
 }
 
-export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, changed, save, redraw, calm, scenePointer }) {
-  const pointerAt = scenePointer.position;
+export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, changed, save, redraw, calm }) {
   const track = root.querySelector('.walk-track'), eye = new T.Vector3(), forward = new T.Vector3();
   const ray = new T.Raycaster(), cursor = new T.Vector2(), normalMatrix = new T.Matrix3();
   const mark = destinationMark(), up = new T.Vector3(0, 1, 0);
@@ -105,9 +104,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     clearLook();
     mouse = event;
     followRoute = true;
-    const start = performance.now();
-    faceStep(route[0], start);
-    scenePointer.recenter(event, start, calm.matches);
+    faceStep(route[0], performance.now());
     const previous = path[path.length - 2] || eye;
     forward.set(point.x - previous.x, 0, point.z - previous.z).projectOnPlane(normal).normalize();
     const right = new T.Vector3().crossVectors(forward, normal);
@@ -242,8 +239,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   }, true);
   track.addEventListener('click', e => {
     if (e.defaultPrevented || !e.detail || e.button !== 0 || !allowed(e) || e.target.closest('button')) return;
-    const spot = pointerAt(e);
-    const hit = pick(spot.x, spot.y);
+    const hit = pick(e.clientX, e.clientY);
     if (hit) walkTo(hit, e);
   });
   window.addEventListener('keydown', e => {

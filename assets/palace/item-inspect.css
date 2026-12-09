@@ -57,28 +57,5 @@ dialog.item-inspection {
   mask: radial-gradient(transparent 52%, #000 56% 68%, transparent 72%);
 }
 .item-focus-ring[hidden] { display: none; }
-[data-focus-pointer], [data-focus-pointer] * { cursor: none !important; }
-[data-focus-pointer] .tablet-touch, [data-focus-pointer] .wall-tablet { pointer-events: none !important; }
-:root {
-  --scene-cursor-image: url('cursor-arrow.svg');
-  --scene-hotspot-x: 1;
-  --scene-hotspot-y: 1;
-  --scene-cursor: var(--scene-cursor-image) var(--scene-hotspot-x) var(--scene-hotspot-y);
-}
-:root.item-showroom {
-  --scene-cursor-image: url('cursor-grab.svg');
-  --scene-hotspot-x: 12;
-  --scene-hotspot-y: 11;
-}
-#palace[data-free-walk] :is(.walk-track, .tablet-touch) { cursor: var(--scene-cursor), default; }
-.item-showroom .stage { cursor: var(--scene-cursor), grab; }
-/* The positioned pixel is the click location. Offset the artwork by the same
-   hotspot used by the browser cursor so its tip stays on the item. */
-.scene-pointer {
-  position: fixed; z-index: 100; width: 1px; height: 1px; pointer-events: none;
-}
-.scene-pointer::after {
-  content: ''; position: absolute; width: 24px; height: 24px;
-  left: calc(-1px * var(--scene-hotspot-x)); top: calc(-1px * var(--scene-hotspot-y));
-  background: var(--scene-cursor-image) no-repeat center / contain;
-}
+#palace[data-free-walk] :is(.walk-track, .tablet-touch) { cursor: url('cursor-arrow.svg') 1 1, default; }
+.item-showroom .stage { cursor: url('cursor-grab.svg') 12 11, grab; }

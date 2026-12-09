@@ -1,5 +1,4 @@
 import { clickWalk } from './click-walk.js';
-import { focusPointer } from './focus-pointer.js';
 import { floorHeight } from './walk-floor.js';
 import { buildHouseRoom, houseRoomPose, isHouseRoom, roomDoors } from './house-rooms.js';
 import * as T from './vendor/three.module.min.js';
@@ -356,11 +355,9 @@ export function createWorld(host, targets, navigation) {
   const inspection = itemInspection(renderer.domElement, camera, requestDraw);
   const available = () => visible && !document.hidden && !root.hasAttribute('data-tablet-focus') &&
     !greeting && !inspection.active && root.dataset.phase === 'ready' && !document.querySelector('dialog[open], .mode-curtain, [data-tablet-passage]');
-  const scenePointer = focusPointer(root, renderer.domElement, requestDraw);
   const roaming = navigation && matchMedia('(hover: hover) and (pointer: fine)').matches
     ? clickWalk({ root, camera, canvas:renderer.domElement, scene:() => activeScene, room:() => view,
-        enabled:available, portal:passageAt, changed:walkedTo, save:navigation.save, redraw:requestDraw, calm,
-        scenePointer })
+        enabled:available, portal:passageAt, changed:walkedTo, save:navigation.save, redraw:requestDraw, calm })
     : null;
   root.toggleAttribute('data-free-walk', Boolean(roaming));
   if (roaming) scene.add(door);
@@ -394,7 +391,7 @@ export function createWorld(host, targets, navigation) {
   }
   const interaction = itemInteraction({
     surface: root, renderer, scene, camera, redraw: requestDraw,
-    focus: roaming?.focusOn, scenePointer,
+    focus: roaming?.focusOn,
     activeScene: () => activeScene,
     itemRoot: () => view === 'bedroom' ? interior : view === 'patio' ? setting.group : activeScene,
     activate(item,button,point) {
@@ -408,7 +405,7 @@ export function createWorld(host, targets, navigation) {
   let walked = 0, walkTarget = 0, lastStep = null, approachPosition = 0, porchApproach = 0;
   // Only the standalone HTML exporter supplies this import.meta binding.
   import.meta.palaceReview?.(() => visible && !root.hasAttribute('data-tablet-focus') && !greeting && !inspection.active
-    ? { scene: activeScene, camera, walk: walked, pointerAt: scenePointer.position } : null);
+    ? { scene: activeScene, camera, walk: walked } : null);
   function stop(key) {
     const aspect = width / height;
     let frame;
