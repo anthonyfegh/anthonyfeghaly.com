@@ -1,45 +1,11 @@
-import { buildHouseRoom, houseRoomPose, isHouseRoom } from '../assets/palace/house-rooms.js';
 import { clippedAt } from '../assets/palace/geometry.js';
 // Injected by tools/entrance.py into the standalone HTML only.
-import { Group, PerspectiveCamera, Raycaster, Vector2 } from '../assets/palace/vendor/three.module.min.js';
-import { aimGardenCamera, gardenPose, patioWalkLastFrame } from '../assets/palace/garden-path.js';
-import { walkPose, tabletStop } from '../assets/palace/interior.js';
-import { positionAtScroll } from '../assets/palace/room-walk.js';
+import { Raycaster, Vector2 } from '../assets/palace/vendor/three.module.min.js';
 import styles from './preview-location.css';
 
 let readLiveView;
 function registerView(read) { readLiveView = read; }
 export { registerView as 'import.meta.palaceReview' };
-
-const filmGeometry = {};
-async function filmedView(room, film, uv, bounds) {
-  if (!film || film.hidden || film.seeking || film.readyState < 2 || !Number.isFinite(film.duration)) return null;
-  const width = film.videoWidth, height = film.videoHeight;
-  // The patio film has an additional camera move after the last reviewable pin.
-  const last = Math.round(film.duration * 30) - 1;
-  if (!width || !height || last < 1) return null;
-  // The walker seeks to frame centers. Once seeking ends this also works in a
-  // paused WebKit video whose frame callback still describes the previous seek.
-  const frame = Math.min(last, Math.floor(film.currentTime * 30));
-  const filmSpan=room==='bedroom' && film.dataset.destination==='neutral'?tabletStop:1;
-  const walk = room === 'patio' ? Math.min(1, frame / patioWalkLastFrame) : frame / last * filmSpan;
-  const camera = new PerspectiveCamera(36, width / height, .045, 260);
-  const porch = Math.max(0, frame - patioWalkLastFrame) / Math.max(1, last - patioWalkLastFrame);
-  const pose = isHouseRoom(room) ? houseRoomPose(room, walk, width / height) : room === 'patio' ? gardenPose(walk, width / height, porch) : walkPose(walk, width / height);
-  aimGardenCamera(camera, pose, width, height);
-  // Undo the centered object-fit: cover crop before casting through the recorded frame.
-  const scale = Math.max(bounds.width / width, bounds.height / height);
-  uv.x *= bounds.width / (scale * width);
-  uv.y *= bounds.height / (scale * height);
-  if (isHouseRoom(room)) filmGeometry[room] ??= buildHouseRoom(room);
-  else if (!filmGeometry.patio) {
-    const { buildPalaceGeometry } = await import('../assets/palace/world.js');
-    const { exterior, interior, setting, gate } = buildPalaceGeometry();
-    Object.assign(filmGeometry, { patio: new Group().add(exterior, setting.group), bedroom: interior, gate });
-  }
-  if (room === 'bedroom') filmGeometry.gate.update(walk, film.dataset.destination);
-  return { scene: filmGeometry[room], camera, walk, frame };
-}
 
 function surfaceAt({ scene, camera }, uv) {
   const ray = new Raycaster();
@@ -124,30 +90,28 @@ function positionPanel() {
   panel.style.top = Math.max(pad, Math.min(y, innerHeight - height - pad)) + 'px';
 }
 function number(value, digits = 3) { return String(Number(value.toFixed(digits))); }
-root.addEventListener('contextmenu', async event => {
+root.addEventListener('contextmenu', event => {
   const track = root.querySelector('.walk-track:not([hidden])');
-  if (!track || document.documentElement.dataset.experience !== 'palace' || root.dataset.phase !== 'ready' || root.hasAttribute('data-tablet-focus') ||
+  if (!track || document.documentElement.dataset.experience !== 'palace' || root.dataset.phase !== 'ready' || event.target.closest('.grounds-map') ||
       document.querySelector('dialog[open], .mode-curtain')) return;
   const bounds = root.querySelector('.palace-stage').getBoundingClientRect();
   const live = !root.classList.contains('still');
-  let view = live ? readLiveView?.() : null;
+  const view = live ? readLiveView?.() : null;
   if (live && !view) return;
   const x = (event.clientX - bounds.left) / bounds.width, y = (event.clientY - bounds.top) / bounds.height;
   if (x < 0 || y < 0 || x > 1 || y > 1) return;
   event.preventDefault();
-  const token = ++sequence, room = root.dataset.view;
+  ++sequence; const room = root.dataset.view;
   const uv = new Vector2(2 * x - 1, 1 - 2 * y);
-  if (!live) view = await filmedView(room, root.querySelector('.walk-film'), uv, bounds);
-  if (token !== sequence) return;
   const hit = view && surfaceAt(view, uv);
-  const walk = view?.walk ?? positionAtScroll(room, track);
+
   const screen = number(x * 100, 2) + '%, ' + number(y * 100, 2) + '%';
   const xyz = hit?.point.toArray().map(value => number(value));
   const fields = ['Palace pin', 'room=' + room];
   if (xyz) fields.push('xyz=(' + xyz.join(', ') + ')');
   if (hit?.item) fields.push('item=' + hit.item);
-  fields.push('walk=' + number(walk, 5), 'screen=(' + screen + ')', 'viewport=' + Math.round(bounds.width) + 'x' + Math.round(bounds.height));
-  if (!live) fields.push(view ? 'filmFrame=' + view.frame : 'view=still');
+  fields.push('screen=(' + screen + ')', 'viewport=' + Math.round(bounds.width) + 'x' + Math.round(bounds.height));
+  if (!live) fields.push('view=still');
   field.value = fields.join(' | ');
   field.hidden = true;
   status.textContent = hit ? 'World coordinates' : 'Screen reference';

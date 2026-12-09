@@ -50,23 +50,20 @@
       <button class="pill-choice" type="button" data-pill="immersive" aria-label="Red pill — Immersive"></button>
       <button class="pill-choice" type="button" data-pill="catalog" aria-label="Blue pill — Catalog"></button>
     </section>
-    <div class="room-marks" hidden>
-      <button type="button" data-object="mailbox" aria-label="Open mailbox" aria-haspopup="dialog" disabled></button>
-      <button type="button" data-object="olivio" aria-label="Inspect Olivio Labs rug" disabled></button>
+    <div class="walk-track" aria-label="Explore the grounds" role="region" tabindex="0" hidden>
+      <span class="walk-hint"></span>
     </div>
-    <dialog class="mailbag" aria-labelledby="mail-title">
-      <div class="mail-heading"><h2 id="mail-title">Mailbox</h2><button class="close-mail" type="button" aria-label="Close mailbox">×</button></div>
-      <div class="letters">
-        <a data-social="GitHub" href="https://github.com/anthonyfegh"><i class="stamp" aria-hidden="true">GH</i><strong>GitHub</strong><small>@anthonyfegh</small></a>
-        <a data-social="LinkedIn" href="https://www.linkedin.com/in/anthony-el-feghaly-897638295"><i class="stamp" aria-hidden="true">in</i><strong>LinkedIn</strong><small>Anthony El Feghaly</small></a>
+    <details class="grounds-map" hidden>
+      <summary><span class="map-star" aria-hidden="true">✥</span><span>Grounds map</span></summary>
+      <div class="plan-sheet"><h2>The grounds</h2>
+        <div class="plan-drawing"><canvas width="640" height="420" aria-hidden="true"></canvas>
+          <button data-place="patio">The house</button><button data-place="projects">Project wall</button>
+          <button data-place="skills">Open garage</button><button data-place="garden">Citrus garden</button>
+          <button data-place="library">Library</button>
+        </div><span class="plan-key">● &nbsp; Your position</span>
       </div>
-      <button class="mail-catalog mode-pill" type="button" data-mode="catalog" aria-label="View mailbox in Catalog"></button>
-    </dialog>
+    </details>
     <noscript><a class="mode-switch mode-pill" href="#catalog" data-mode="catalog" aria-label="Open Catalog"></a></noscript>
-    <dialog class="leave-palace" aria-labelledby="leave-title">
-      <h2 id="leave-title"></h2>
-      <form method="dialog"><button autofocus>Stay here</button><a class="visit-profile">Visit profile ↗</a></form>
-    </dialog>
   </div>
   <div class="strip" id="catalog" tabindex="-1"><p>I build things. Touch them.</p><nav aria-label="Elsewhere"><a href="/workbooks/">Workbooks</a><a href="https://oliviolabs.com">Olivio Labs</a><a href="https://github.com/anthonyfegh">GitHub</a></nav></div>
 </header>

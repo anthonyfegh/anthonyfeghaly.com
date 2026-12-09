@@ -1,32 +1,8 @@
 // Floor plans in world X/Z. Rectangles already include clearance for the visitor.
-// The path, court, entrance and hall share one continuous coordinate system.
-import { exhibits } from './garden-path.js';
-import { court } from './patio.js';
-import { hallExit } from './interior.js';
+// One connected outdoor plan serves every part of the grounds.
+import { groundsPlan } from './grounds-layout.js';
 
-const house = {
-  floors: [
-    [-5.9, 12.85, 6.1, 25.0],
-    [-court.gateHalfWidth + .3, 11.9, court.gateHalfWidth - .3, 13.2],
-    [court.left + .4, 3.97, court.right - .4, 12.12],
-    [-.33, 1.99, .33, 4.12],
-    [-3.61, -4.67, 4.47, 2.08],
-    [hallExit.x - .76, hallExit.z, hallExit.x + .76, -4.5]
-  ],
-  blocks: [
-    [exhibits.mailbox.x - .58, exhibits.mailbox.z - .53, exhibits.mailbox.x + .58, exhibits.mailbox.z + .53],
-    [-3.78, -4.8, -1.92, -4.09]
-  ]
-};
-const roomFloor = [[-5.06, .38, 5.06, 17.02]];
-const plans = {
-  patio: house, bedroom: house,
-  projects: { floors: roomFloor, blocks: [[-2.37, 4.17, 2.37, 13.47]] },
-  skills: { floors: roomFloor, blocks: [
-    [-3.82, 6.49, -.53, 11.51], [-4.78, 3.51, -2.74, 4.82],
-    [2.67, 10.04, 4.68, 11.35], [3.85, 1.15, 5.2, 6.49], [2.53, .32, 4.32, 1.75]
-  ] }
-};
+const plans = { patio: groundsPlan };
 function inside([l, n, r, s], x, z, pad) {
   return x >= l - pad && x <= r + pad && z >= n - pad && z <= s + pad;
 }
@@ -35,10 +11,8 @@ export function onFloor(room, x, z) {
   return plan?.floors.some(r => inside(r, x, z, .00001)) && !plan.blocks.some(r => inside(r, x, z, -.00001));
 }
 export function floorHeight(room, x, z) {
-  if (plans[room] !== house) return 0;
-  if (z <= 2.39) return .64;
-  if (z < 3.96) return .16 + .48 * (3.96 - z) / 1.57;
-  return .05 + .11 * Math.max(0, Math.min(1, (12.78 - z) / .56));
+  const onTerrace = Math.abs(x) < 7.65 && z >= 2.31 && z <= 12.51;
+  return onTerrace ? .16 : .065;
 }
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const charts = new WeakMap();

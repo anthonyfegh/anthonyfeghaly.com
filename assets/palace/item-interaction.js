@@ -196,7 +196,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
       redraw();
     }
   }
-  let press = null, pointerType;
+  let press = null;
   function endSpin() {
     if (!press?.spinning) return;
     press.item.endSpin(performance.now() - press.time);
@@ -207,8 +207,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
   surface.addEventListener('pointerdown', e => {
     stopHover();
     cancelPress();
-    pointerType = e.pointerType;
-    if (!activate || e.pointerType !== 'mouse' || !desktop.matches || e.button !== 0 || !enabled()) return;
+    if (!activate || !e.isPrimary || e.button !== 0 || !enabled() || e.target.closest('button:not([data-item]),dialog,a,summary')) return;
     const item = itemAtPointer(e.clientX, e.clientY);
     press = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, item };
     if (item?.spinBy) e.target.setPointerCapture(e.pointerId);
@@ -238,13 +237,14 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
   surface.addEventListener('pointerup', e => { if (press?.id === e.pointerId) endSpin(); });
   surface.addEventListener('pointerleave', e => {
     stopHover();
-    if (!e.buttons || !press?.item?.spinBy) cancelPress();
+    // Touch leaves the surface on lift, before its compatibility click arrives.
+    if (e.pointerType === 'mouse' && (!e.buttons || !press?.item?.spinBy)) cancelPress();
   });
   surface.addEventListener('lostpointercapture', endSpin);
   function reset() { cancelPress(); stopHover(); }
   surface.addEventListener('pointercancel', reset);
   surface.addEventListener('click', e => {
-    if (!activate || !enabled() || !desktop.matches || (e.detail && (e.pointerType || pointerType) !== 'mouse')) return;
+    if (!activate || !enabled()) return;
     const button = e.target.closest('[data-item]');
     const point = new T.Vector3();
     let item;
@@ -262,6 +262,12 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     e.preventDefault();
     if (inReach(item)) activate(item, button || surface, e.detail ? point : undefined);
   }, true);
+  surface.addEventListener('keydown',e=>{
+    if(e.key!=='Enter' || !e.target.matches('.walk-track') || !enabled() || !activate)return;
+    const rect=renderer.domElement.getBoundingClientRect(),point=new T.Vector3();
+    const item=itemAtPointer(rect.left+rect.width/2,rect.top+rect.height/2,point);
+    if(item){e.preventDefault();activate(item,e.target,point);}
+  });
   window.addEventListener('blur', reset);
   document.addEventListener('visibilitychange', reset);
   return {

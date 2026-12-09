@@ -20,14 +20,14 @@ function destinationMark() {
   return { root, ring, paint };
 }
 
-export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, changed, save, redraw, calm }) {
+export function clickWalk({ root, camera, canvas, scene, room, enabled, changed, save, redraw, calm }) {
   const track = root.querySelector('.walk-track'), eye = new T.Vector3(), forward = new T.Vector3();
   const ray = new T.Raycaster(), cursor = new T.Vector2(), normalMatrix = new T.Matrix3();
   const mark = destinationMark(), up = new T.Vector3(0, 1, 0);
   let yaw = 0, pitch = 0, route = [], speed = 0, last = null, stride = 0;
   let press = null, suppressClick = false, age = 0, fade = 0, gait = 0;
   let mouse = null, edgeTurn = 0, lookTimer = 0;
-  let cameraTurn = null, followRoute = false;
+  let cameraTurn = null, followRoute = false, arrival = null;
   function focusOn(point, start, pointer) {
     clearLook();
     mouse = pointer;
@@ -36,6 +36,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   }
   function clearLook(keepFollowing = false) {
     cameraTurn = null;
+    arrival = null;
     followRoute = keepFollowing;
     mouse = null;
     edgeTurn = 0;
@@ -83,8 +84,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
         return { point:hit.point, normal };
       }
     }
-    const doorway = portal(ray.ray, hit);
-    return doorway && { point:doorway, normal:up };
+    return null;
   }
   function faceStep(step, start) {
     const dx = step.x - eye.x, dz = step.z - eye.z;
@@ -94,7 +94,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   }
   function walkTo({ point, normal }, event) {
     const path = floorRoute(room(), eye, point);
-    if (!path || Math.hypot(point.x - eye.x, point.z - eye.z) < .12) return;
+    if (!path || Math.hypot(point.x - eye.x, point.z - eye.z) < .12) return false;
     if (route.length) {
       // Carry momentum on a small correction. Ease in again after a reversal.
       const current = new T.Vector2(route[0].x - eye.x, route[0].z - eye.z).normalize();
@@ -114,6 +114,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     mark.root.visible = true; scene().add(mark.root);
     root.dataset.walkUsed = '';
     redraw();
+    return true;
   }
   function update(time) {
     const dt = last == null ? 1/60 : Math.min(.075, Math.max(0, (time - last) / 1000));
@@ -137,7 +138,10 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
       eye.y = 1.62 + floorHeight(room(), eye.x, eye.z);
       if (followRoute && route.length && route[0] !== currentStep) faceStep(route[0], time);
       gait = calm.matches ? 0 : .012 * Math.sin(stride * 7.5) * Math.min(speed / 2.5, 1, remaining / .45);
-      if (!route.length) { followRoute = false; speed = gait = 0; save(); }
+      if (!route.length) {
+        if (arrival && followRoute) faceStep(arrival,time);
+        arrival=null; followRoute=false; speed=gait=0; save();
+      }
       changed(eye);
     }
     if (cameraTurn) {
@@ -204,7 +208,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     if (mouse) { clearLook(); saveAfterLook(); }
   });
   track.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || !allowed(e)) return;
+    if (!e.isPrimary || e.button !== 0 || !allowed(e)) return;
     cameraTurn = null;
     followRoute = false;
     if (edgeTurn) saveAfterLook();
@@ -213,15 +217,15 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     press = { id:e.pointerId, x:e.clientX, y:e.clientY, dragged:false };
   });
   track.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    if (!press) return hoverLook(e);
+    if (!press) { if(e.pointerType==='mouse') hoverLook(e); return; }
     if (e.pointerId !== press.id || !(e.buttons & 1) || !enabled()) return;
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     if (!press.dragged && Math.hypot(dx, dy) < 5) return;
     if (!press.dragged) track.setPointerCapture(e.pointerId);
     root.dataset.looking = ''; root.dataset.walkUsed = '';
     press.dragged = suppressClick = true;
-    lookBy(-dx, -dy);
+    const gain=e.pointerType==='touch'?2.8:1;
+    lookBy(-dx*gain, -dy*gain);
     press.x = e.clientX; press.y = e.clientY;
     redraw();
   });
@@ -243,6 +247,20 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     const hit = pick(e.clientX, e.clientY);
     if (hit) walkTo(hit, e);
   });
+  track.addEventListener('keydown',e=>{
+    if(!enabled() || e.altKey || e.ctrlKey || e.metaKey)return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();clearLook();yaw+=(e.key==='ArrowLeft'?-1:1)*.15;saveAfterLook();redraw();
+    }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      e.preventDefault();
+      const direction=e.key==='ArrowUp'?1:-1;
+      const x=eye.x+direction*Math.sin(yaw)*1.15,z=eye.z-direction*Math.cos(yaw)*1.15;
+      if(onFloor(room(),x,z)){
+        walkTo({point:new T.Vector3(x,floorHeight(room(),x,z),z),normal:up},null);
+        if(direction<0)clearLook();
+      }
+    }
+  });
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && enabled() && (route.length || cameraTurn)) {
       e.stopImmediatePropagation(); e.preventDefault(); cancel(); save(); redraw();
@@ -251,6 +269,12 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
   window.addEventListener('blur', () => { if (enabled()) { cancel(); save(); redraw(); } });
   window.addEventListener('pagehide', () => { if (edgeTurn || lookTimer) { clearLook(); save(); } });
   return { setPose, update, aim, cancel, focusOn,
+    travel(pose) {
+      const point=new T.Vector3(pose.x,floorHeight(room(),pose.x,pose.z),pose.z);
+      const at=point.clone().add(new T.Vector3(Math.sin(pose.yaw),0,-Math.cos(pose.yaw)));
+      if(walkTo({point,normal:up},null)) arrival=at;
+      else if(eye.distanceTo(point)<2) { faceStep(at,performance.now()); redraw(); }
+    },
     showMark(show) {
       if (!show) clearLook(followRoute);
       else if (followRoute && route.length) faceStep(route[0], performance.now());

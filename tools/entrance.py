@@ -18,11 +18,8 @@ def bundle(path, esbuild):
             js = subprocess.check_output([esbuild, str(source), "--bundle", "--minify",
                                           "--inject:" + str(ROOT / "tools/preview-location.js"), "--loader:.css=text",
                                           "--format=iife", "--log-level=error"], text=True)
-            glass = "assets/palace/tablet-index.webp"
-            js = js.replace("/" + glass, data_url(ROOT / glass))
-            for film in (f"{name}{suffix}.mp4" for name in ("oli", "footpath", "skills", "projects", "hall-neutral", "hall-projects", "hall-skills") for suffix in ("", "-portrait")):
-                asset = "assets/palace/" + film
-                js = js.replace("/" + asset, data_url(ROOT / asset))
+            atlas = "assets/palace/project-prints.webp"
+            js = js.replace("/" + atlas, data_url(ROOT / atlas))
         else:
             js = source.read_text()
         js = js.replace("fetch('/assets/dots.json')", "fetch('" + data_url(ROOT / "assets/dots.json") + "')")

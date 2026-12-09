@@ -92,75 +92,15 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 
 ## The mental palace entrance
 
-Serve the checkout with `python3 -m http.server 8000` and open the root page.
-On a fresh landing, Anthony’s changing letters play as an opening credit. The screen fades to black and opens onto an interrogation table. The red pill starts the garden walk, with the mailbox in the left foreground. The blue pill opens the catalog landing page. The selected pill rises into the middle of the view before the blackout. Red opens the visitor’s eyes on the path. Blue dissolves the black screen into the catalog. The choice is saved in this browser. Ordinary reloads restore the current route and walk position. A hard reload on the hosted site can replay the opening when the browser bypasses its service worker. Open the landing with `#replay-intro` to replay it explicitly, including in the offline HTML. Shared catalog links and browser history navigation go straight to their destinations. On a desktop with WebGL, move the mouse to look around and click a patch of ground to walk there. Holding the cursor near either side of the scene continues the turn through 360°. Bringing it toward the middle steadies the view for picking a destination. A small arrow sits on the picked surface until arrival. A second click redirects the walk, and Escape stops it. Touch and filmed views retain their scroll-driven walk. The top-right switch dissolves the current
-view into its catalog and opens like eyelids on the way back. Room destinations are mapped
-in `assets/palace/catalog-location.js`. The patio opens `/catalog/`, the bedroom opens
-`/catalog/contents/`, and the mailbox opens Find me. The Olivio rug opens its `/play/olivio/` story. A catalog page without a 3D counterpart
-returns to the bedroom and remembers the selection and reading position for the return trip.
-The project wall keeps its `/#catalog` address. Run `python3 tools/entrance.py` with
-esbuild on PATH to export the palace and these catalog pages together for offline use.
-In that HTML preview, right-click a spot during a walk and choose **Copy location**.
-The pin includes the room, walk position and world coordinates of the surface.
-Sky clicks carry a screen reference. The site entry keeps the browser’s native context menu.
+Serve the checkout with `python3 -m http.server 8000`. The opening credit and pill choice run on the first visit. Red opens the outdoor walk and blue opens the catalog. Use `#replay-intro` to replay the opening.
 
-Desktop gestures, camera travel and the destination mark live in `assets/palace/click-walk.js`.
-`walk-floor.js` defines the walkable areas and furniture clearances for the garden, hall,
-Projects and Skills. Ground clicks follow a straight line where possible, or pass around
-a blocked corner. As the walk starts, the camera turns along the path.
-It follows bends until the visitor moves the mouse
-to look around. Catalog history stores the visitor’s position and viewing angles.
+The limestone cottage stays closed. The print gallery, open garage, citrus garden and library occupy one moonlit scene. Move the mouse or drag to look around, then click or tap the ground to walk. The grounds map can walk a visitor to any destination. With the walking area focused, arrow keys move or turn and Enter activates a reachable object at the center of the view. Browsers without WebGL use photographs of the five locations and the same catalog switch.
 
-The entrance uses local Three.js r180 ES modules and needs no build or CDN.
-`assets/palace/model.js` describes the cottage exterior and its porch fittings. The studio credit and eye opening live in `opening.js`.
-`interrogation.js` renders the table and projects the two pill controls from their tray positions.
-Saved views of the same room support browsers without WebGL. Reduced motion goes directly to the choice under steady light.
+`assets/palace/grounds-layout.js` defines the destinations and walkable floor plan. `grounds.js` builds the architecture, playable drum machine, chessboard and watering table. Gallery prints use the live project list in the page. After changing project share artwork, run `python3 tools/grounds_prints.py` with Pillow to refresh the texture atlas. The garage reads its skill names and anchors from `/catalog/skills/`.
 
-`countryside.js` builds
-the terrain, olive groves, terraces and ridges. The moon, cloud cover and passing gusts share a night clock
-in `night.js`. It keeps time while the catalog is open and across reloads in the same tab. Reduced motion
-holds a still moonlit view.
+The catalog pill remembers the visitor’s position. Project prints open their existing project pages, and tools open the corresponding skill. The garden and library are visual locations. The mailbox and Olivio runner remain on the house approach.
 
-The mailbox faces visitors from the left verge of the footpath. The walk curves past it and ends on the patio. The mailbox opens
-Socials with GitHub and LinkedIn. Each profile asks for confirmation
-before leaving. A ground-set light picks out the mailbox at night. The IE Forge globe is
-kept in the showroom, where it can be spun and inspected.
-The Olivio runner fills the aisle from the gate to the front steps. Crossing the patio
-gate pauses the walk for a 3.55-second shot that follows Oli to the hatch, then returns
-to the walking view. Once playback starts, the tab remembers it across return walks,
-room changes and reloads. Restoring a saved position bypasses the trigger. Reduced motion keeps the walk uninterrupted.
-The showroom can replay the performance on demand. The filmed walk uses portrait and
-landscape recordings of the same camera movement.
-The front door uses the same hinged planks and working brass lever as the courtyard door in the showroom.
-The outdoor route and item positions live in `assets/palace/garden-path.js`. The object buttons are
-projected onto their models and can also be activated by touch or keyboard.
-
-The walk continues from the runner to the cottage threshold at `(0.018, 0.185, 3.933)`.
-The brass handle turns and the front door swings inward as the visitor climbs the steps.
-The entrance hall shares the cottage’s cedar beams, limestone and patterned tiles.
-Its floor plan and camera path live in `assets/palace/interior.js`. The touch and filmed walks follow that path in either direction.
-
-The tablet beside the inner door becomes available within reach.
-The distant Index is printed onto the model’s glass with `tablet-index.webp`,
-captured from the banner-free Index at a 520 × 679 viewport. The same print
-is present in the walk films. When focused, the glass displays the actual
-`/catalog/contents/` document in `wall-tablet.js`.
-Touch or click its glass to zoom in, or focus the tablet button and press Enter.
-The blue capsule expands the focused screen into the full Catalog with its banner.
-The red capsule on the Catalog Index retraces that zoom to the focused tablet.
-Choosing Projects or Skills steps back and turns the door’s painted staves,
-metalwork and nameplate. Escape or the close button steps back without choosing.
-Approach the selected doorway to open its two leaves and enter the room.
-Retrace the walk to choose again or return outside. The blue pill in the hall
-opens the full Catalog Index.
-
-Projects follows the aisle beside a long conference table and turns toward hand-drawn
-project boards. Skills passes a robot service lift and electronics bench on the
-way to a garage shutter. Each destination has its own eye-height curve and scroll-driven
-sight lines in `assets/palace/house-rooms.js`. The live scene and the portrait and
-landscape film fallbacks share the same hall, door poses and optically aligned tablet.
-Returning from the catalog restores the walk. The 3D renderer sleeps while the
-catalog is open or the page is hidden.
+Run `python3 tools/entrance.py --esbuild /path/to/esbuild` to write the self-contained preview to Downloads. Its right-click location picker is available only in the exported preview.
 
 ## Item showroom
 

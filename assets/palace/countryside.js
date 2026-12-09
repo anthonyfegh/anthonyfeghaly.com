@@ -12,11 +12,11 @@ const crowns = ['#849374', '#99a384', '#647a61', '#a5ab8e', '#778868', '#a9ae8e'
 
 // The hamlet sits on a level patch. The land rises in irregular folds behind it.
 export function elevation(x, z) {
-  const fold = smooth(-z, 4, 42);
+  const fold = smooth(-z, 8, 42);
   return (
     0.025 +
     fold * (2.15 + 1.6 * Math.sin(x * 0.139 + z * 0.074) + 1.2 * Math.cos(x * 0.092 - z * 0.19)) +
-    smooth(Math.abs(x), 10, 45) * (0.8 + 0.65 * Math.sin(z * 0.25 + x * 0.103))
+    smooth(Math.abs(x), 21, 49) * (0.8 + 0.65 * Math.sin(z * 0.25 + x * 0.103))
   );
 }
 
@@ -38,11 +38,11 @@ function meadow(random, mat) {
     light = new T.Color('#bcab79'),
     dark = new T.Color('#89906b');
   const nx = 92,
-    nz = 72;
+    nz = 115;
   for (let j = 0; j <= nz; j++)
     for (let i = 0; i <= nx; i++) {
       const x = (i - nx / 2) * 1.45,
-        z = 35 - j * 1.35;
+        z = 88 - j * 1.35;
       p.push(x, elevation(x, z), z);
       const streak =
         0.5 +
@@ -97,6 +97,19 @@ function mountains(group, random) {
       }
     group.add(new T.Mesh(surface(p, c, idx), material));
   }
+  // Two closed ridgelines hide the edge of the meadow from any bearing.
+  for (const [radius,base,hue] of [[121,12,'#9393a1'],[86,6,'#76847f']]) {
+    const positions=[],colors=[],indices=[], tint=new T.Color(hue);
+    for(let i=0;i<=180;i++){
+      const a=i/180*tau, r=radius+4*Math.sin(a*7);
+      const h=base+2.7*Math.sin(a*4+.4)+1.4*Math.cos(a*11)+.53*Math.sin(a*29);
+      for(const [d,y,shade] of [[r,h,1],[r-4,h*.58,.82],[r-10,-2,.72]]){
+        positions.push(Math.sin(a)*d,y,14+Math.cos(a)*d);colors.push(tint.r*shade,tint.g*shade,tint.b*shade);
+      }
+      if(i)for(let j=0;j<2;j++){const k=(i-1)*3+j;indices.push(k,k+1,k+3,k+1,k+4,k+3);}
+    }
+    group.add(new T.Mesh(surface(positions,colors,indices),material));
+  }
   return material;
 }
 
@@ -137,16 +150,8 @@ function makeRoad(group, points, width, random, material, kind) {
     curve.getPointAt(i / count, point);
     curve.getTangentAt(i / count, dir);
     const w = width * (1 + 0.045 * Math.sin(i * 0.22) + 0.024 * Math.sin(i * 0.61));
-    // Broaden the lane's house-facing shoulder up to the pinned verge. Its outer
-    // edge turns back into the ordinary lane on either side of the entrance.
-    let shoulder = 0;
-    if (kind === 'lane' && dir.x < -.45 && point.z > 19) {
-      const toVerge = (point.z - vergeZ(point.x)) / (-dir.x - vergeSlope * dir.z);
-      const blend = smooth(point.x, -10, -5) * (1 - smooth(point.x, 7, 14));
-      shoulder = Math.max(0, toVerge - w) * blend;
-    }
     for (let k = 0; k < cross.length; k++) {
-      const lateral = w * cross[k] - shoulder * Math.max(0, -cross[k]) ** 2;
+      const lateral = w * cross[k];
       const x = point.x + lateral * dir.z;
       let z = point.z - lateral * dir.x;
       if (footpath) {
@@ -154,10 +159,6 @@ function makeRoad(group, points, width, random, material, kind) {
         z = T.MathUtils.lerp(point.z + vergeSlope * (x - point.x), z, smooth(pathStart.z - point.z, 0, 1));
       }
       let y = elevation(x, z) + (footpath ? .061 : .038) + .009 * (1 - Math.abs(cross[k]));
-      if (kind === 'lane' && shoulder > 0) {
-        const join = (1 - smooth(Math.abs(x - pathStart.x), .1, 1.2)) * (1 - smooth(z - vergeZ(x), 0, .8));
-        y = T.MathUtils.lerp(y, pathStart.y, join);
-      }
       p.push(x, y, z);
       color.copy(colors[k]).multiplyScalar(0.98 + random() * 0.045);
       c.push(color.r, color.g, color.b);
@@ -191,9 +192,9 @@ export function countryside() {
   const road = makeRoad(
     group,
     [
-      [20, 38], [13, 33], [8, 30.3], [3.5, 29.5], [-3, 28.1],
-      [-9.7, 24.3], [-11.2, 12.6],
-      [-11.4, 1.9],
+      [37, 48], [16, 43], [2, 41], [-16, 38], [-24, 28],
+      [-25, 16], [-23, 6],
+      [-17, 0],
       [-9, -10],
       [-14, -18],
       [-13, -30],
@@ -265,7 +266,8 @@ export function countryside() {
   }
   for (const side of [court.left, court.right]) {
     stoneWall(side, court.front, Math.sign(side) * court.gateHalfWidth, court.front, 2);
-    stoneWall(side, court.front, side, court.back, 2);
+    stoneWall(side, court.front, side, 9.24, 2);
+    stoneWall(side, 6.72, side, court.back, 2);
   }
   stoneWall(-13, -6, -6.8, -11, 3);
   stoneWall(-3.2, -11, 13, -13.7, 3);
@@ -324,17 +326,17 @@ export function countryside() {
       );
   }
   [
-    [-6.65, 0.53, 1.15],
+    [-8.75, 0.53, 1.15],
     [9, 0.3, 1.08],
-    [11, 8, 1.34],
-    [-14.3, 9.9, 1.62],
+    [20, 7, 1.34],
+    [-21.4, 9.9, 1.62],
     [-15, 0, 1.65],
     [-16, -12, 1.24],
     [9, -8, 1.21],
     [1, -10, 1.13],
     [-4, -13, 1.08],
     [16, -6, 1.25],
-    [-20, 8, 1.48]
+    [-22, 8, 1.48]
   ].forEach((args) => olive(...args));
   for (let i = 0; i < 56; i++) {
     const x = -43 + random() * 83,
@@ -342,15 +344,24 @@ export function countryside() {
     if (!nearRoad(x, z)) olive(x, z, 0.67 + random() * 0.5);
   }
   [
-    [4.8, -4.9, 5.8],
-    [5.8, -5.5, 4.9],
-    [-6, -4.6, 4.8],
+    [7.2, -4.9, 5.8],
+    [8.3, -5.5, 4.9],
+    [-7.25, -4.6, 4.8],
     [-12.6, -7.2, 5.6],
     [-15, -10, 4.8],
     [15, -14, 5.1],
     [-28, -19, 5.7],
     [12, -25, 4.3]
   ].forEach((args) => cypress(...args));
+  // The orchard continues around the reading terrace and the old country lane.
+  const outskirts = seeded(4239);
+  for (let i=0;i<64;i++) {
+    const angle=(i+outskirts()*.66)*tau/64, radius=30+outskirts()*22;
+    const x=Math.cos(angle)*radius,z=16+Math.sin(angle)*radius;
+    if (z < -3 || nearRoad(x,z)) continue;
+    if (i%4===0) cypress(x,z,3.8+outskirts()*2.4);
+    else olive(x,z,.85+outskirts()*.6);
+  }
   const valleyWindows = [];
   // Tiny neighboring homes establish the scale of the valley.
   for (const [x, z, s] of [
@@ -358,7 +369,7 @@ export function countryside() {
     [-22, -20.4, 0.55],
     [11, -24, 0.66],
     [18, -24, 0.57],
-    [-30, -33, 0.51]
+    [-30, -33, 0.51], [-40,24,.92],[-43,28,.74],[41,19,.83],[32,52,.96],[-4,53,.81],[-9,55,.69]
   ]) {
     const y = elevation(x, z);
     palette.box(x, y + s, z, 3.7 * s, 2 * s, 2.4 * s, '#d7c6ac');
@@ -375,6 +386,11 @@ export function countryside() {
     pane.position.set(x + .9*s, y + 1.07*s, z + 1.21*s + .021);
     group.add(pane);
     valleyWindows.push(pane);
+    for(const dx of [-.89,.83]){
+      palette.box(x+dx*s,y+1.02*s,z-1.22*s,.49*s,.78*s,.035,'#5e716b');
+      const reverse=pane.clone();reverse.rotation.y=Math.PI;
+      reverse.position.set(x+dx*s,y+1.02*s,z-1.25*s);group.add(reverse);
+    }
   }
   // The wheel-worn lane breaks up into loose limestone at the edge.
   for (let i = 0; i < 1760; i++) {
@@ -406,7 +422,12 @@ export function countryside() {
     const inCourt =
       x > court.left - 0.08 && x < court.right + 0.08 && z > court.back - 0.08 && z < court.front + 0.08;
     const beforeGarden = z >= vergeZ(x) && x > -10 && x < 14;
-    if (beforeGarden || nearRoad(x, z) || inCourt || (Math.abs(x) < 4.4 && z > -3 && z < court.back)) continue;
+    const built = (x > 10 && x < 18.1 && z > 5.7 && z < 25.2) ||
+      (x > -19.3 && x < -11 && z > 5.1 && z < 19.3) ||
+      (Math.abs(x)<17 && Math.abs(z-19.5)<1.65) || (Math.abs(x-.8)<1.65 && z>19.4) ||
+      (Math.abs(Math.abs(x)-5.15)<1.07 && z>-7 && z<4) || (Math.abs(z+6.14)<1.1 && Math.abs(x)<6) ||
+      (Math.abs(z-8)<1.22 && Math.abs(x)<13) || (z>23 && x>-16 && x<15) || (z>20 && (Math.abs(x+10)<1.6 || Math.abs(x-10.5)<1.6));
+    if (built || beforeGarden || nearRoad(x, z) || inCourt || (Math.abs(x) < 4.4 && z > -3 && z < court.back)) continue;
     const y = elevation(x, z),
       h = 0.08 + random() * 0.24;
     for (let j = 0; j < 4; j++) {
@@ -425,7 +446,7 @@ export function countryside() {
       brush.lump(x + 0.036, y + h, z, 0.039, 0.02, 0.033, pick(['#b65e44', '#c57c5c', '#d5ca96']));
   }
   for (const [x, z] of [
-    [-8.75, 16.1],
+    [-21.2, 21.8],
     [-14.5, 1],
     [-20, -12],
     [-24, -24]
@@ -435,7 +456,7 @@ export function countryside() {
     palette.box(x - 0.12, y + 5.04, z, 1.26, 0.092, 0.1, '#7a6a55');
   }
   const poles = [
-    [-8.75, 16.1],
+    [-21.2, 21.8],
     [-14.5, 1],
     [-20, -12],
     [-24, -24]
