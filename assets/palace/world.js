@@ -261,14 +261,24 @@ export function createWorld(host, targets, navigation) {
   ].map(vector);
   const aperture = opening.map(() => new T.Plane()),
     center = vector([0, 1.48, 2.42]);
+  const thresholdSlice = [new T.Plane(new T.Vector3(0, 0, 1), -1.10)];
+  const shellCutout = [...opening.map(() => new T.Plane()), ...thresholdSlice];
   function frameDoorway(eye) {
     const framed = interior.visible && eye.z > 2.43;
     if (framed)
       for (let i = 0; i < 4; i++) {
         const plane = aperture[i].setFromCoplanarPoints(eye, opening[i], opening[(i + 1) % 4]);
         if (plane.distanceToPoint(center) < 0) plane.negate();
+        shellCutout[i].copy(plane).negate();
       }
     interior.traverseVisible(mesh => { if (mesh.material) mesh.material.clippingPlanes = framed ? aperture : null; });
+    // Outside, remove the shallow shell only along sightlines through the door.
+    // At the sill the camera is inside that opening, so only its depth cut remains.
+    const cut = framed ? shellCutout : interior.visible ? thresholdSlice : null;
+    for (const material of exteriorMaterials) {
+      material.clippingPlanes = cut;
+      material.clipIntersection = framed;
+    }
   }
   let progress = 1,
     doorOpen = 0,
@@ -279,14 +289,13 @@ export function createWorld(host, targets, navigation) {
   const roomScenes = new Map();
   let activeScene = scene, destination = null;
   const destinationCamera = camera.clone(), upAxis = new T.Vector3(0, 1, 0);
-  const thresholdSlice = [new T.Plane(new T.Vector3(0, 0, 1), -1.10)];
+  const gateSlice = [new T.Plane()];
   const exteriorMaterials = new Set(packets.map(mesh => mesh.material));
   setting.group.traverse(node => {
     if (node.isMesh && (node.material.isMeshStandardMaterial || node.material.isMeshLambertMaterial)) {
       exteriorMaterials.add(node.material);
     }
   });
-  let slicingExterior = false;
   function roomScene(key) {
     if (!roomScenes.has(key)) {
       roomScenes.set(key, buildHouseRoom(key));
@@ -298,6 +307,7 @@ export function createWorld(host, targets, navigation) {
     const next = isHouseRoom(key) ? key : null;
     if (animate && !calm.matches && view === 'bedroom') gate.change(destination, next);
     destination = next;
+    if (next) roomScene(next);
     gate.update(view === 'bedroom' ? walked : 0, destination);
     requestDraw();
   }
@@ -321,22 +331,24 @@ export function createWorld(host, targets, navigation) {
       destinationCamera.copy(cam);
       destinationCamera.position.copy(start.eye);
       destinationCamera.lookAt(start.at);
-      const delta = pose.eye.clone().sub(hallExit).applyQuaternion(destinationCamera.quaternion);
       if (roaming) {
         const heading = Math.atan2(start.eye.x - start.at.x, start.eye.z - start.at.z);
         destinationCamera.quaternion.setFromAxisAngle(upAxis, heading);
-        delta.copy(pose.eye).sub(hallExit).applyQuaternion(destinationCamera.quaternion);
-        destinationCamera.quaternion.multiply(cam.quaternion);
+        destinationCamera.position.y = floorHeight(destination, start.eye.x, start.eye.z) + 1.62;
       }
+      // Cut away the destination's near wall at the threshold. This plane stays
+      // on the doorway when the visitor looks sideways or approaches at an angle.
+      const plane = gateSlice[0];
+      plane.normal.set(0, 0, -1).applyQuaternion(destinationCamera.quaternion);
+      plane.constant = -plane.normal.dot(destinationCamera.position);
+      const delta = cam.position.clone().sub(hallExit).applyQuaternion(destinationCamera.quaternion);
       destinationCamera.position.add(delta);
-      destinationCamera.near = Math.max(.045,pose.eye.z-hallExit.z+.015);
-      destinationCamera.updateProjectionMatrix();
-      if (lensScale !== 1) {
-        destinationCamera.projectionMatrix.premultiply(crop);
-        destinationCamera.projectionMatrixInverse.copy(destinationCamera.projectionMatrix).invert();
-      }
+      if (roaming) destinationCamera.quaternion.multiply(cam.quaternion);
       destinationCamera.updateMatrixWorld();
-      renderer.render(roomScene(destination),destinationCamera);
+      const previousClip = renderer.clippingPlanes;
+      renderer.clippingPlanes = gateSlice;
+      try { renderer.render(roomScene(destination),destinationCamera); }
+      finally { renderer.clippingPlanes = previousClip; }
       renderer.clearDepth();
       renderer.autoClear=false;
       try { renderer.render(scene,cam); } finally { renderer.autoClear=true; }
@@ -379,10 +391,11 @@ export function createWorld(host, targets, navigation) {
     else if (view === 'bedroom' && destination && eye.z <= hallExit.z + .07) {
       const start = houseRoomPose(destination, 0, width/height);
       const entryYaw = Math.atan2(start.at.x - start.eye.x, start.eye.z - start.at.z);
+      const arrival = eye.clone().sub(hallExit).applyAxisAngle(upAxis, -entryYaw).add(start.eye);
       const next = roaming.snapshot();
       next.room = destination;
-      next.x = start.eye.x + Math.cos(entryYaw) * (eye.x - hallExit.x);
-      next.z = start.eye.z + Math.sin(entryYaw) * (eye.x - hallExit.x);
+      next.x = arrival.x;
+      next.z = arrival.z;
       next.yaw += entryYaw;
       navigation.enter(destination, 0, false, next);
     }
@@ -455,18 +468,13 @@ export function createWorld(host, targets, navigation) {
       setDoor(T.MathUtils.smoothstep(walked,0,.135));
       gate.update(walked, destination, time);
     }
-    // The cottage has a shallow exterior shell; looking through the open door
-    // must reveal the real vestibule instead of the rear of that shell.
-    const approaching = inHall && pose.eye.z >= 2.12;
-    if (slicingExterior !== approaching) {
-      slicingExterior = approaching;
-      for (const material of exteriorMaterials) material.clippingPlanes = approaching ? thresholdSlice : null;
-    }
     const inside = pose.eye.z < 2.12;
-    interior.visible = inside || doorOpen > .1;
+    interior.visible = inside || doorOpen > 0;
     frameDoorway(pose.eye);
     exterior.visible = !inside;
-    setting.group.visible = Boolean(roaming) || (!inside && !(inHall && pose.eye.z < 2.9));
+    // The sky is opaque. Draw it indoors only when looking back out is possible,
+    // otherwise it paints over the destination rendered behind the hall gate.
+    setting.group.visible = roaming ? !inside || doorOpen > 0 : !inside && !(inHall && pose.eye.z < 2.9);
     scene.fog = haze;
     lamp.visible = interior.visible;
     hallLights.visible = interior.visible;

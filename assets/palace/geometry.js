@@ -2,6 +2,14 @@ import * as T from './vendor/three.module.min.js';
 
 const vector = (values) => new T.Vector3(...values);
 
+// Raycasters see the full mesh, including fragments removed by the renderer.
+export function clippedAt(material, point) {
+  const planes = material.clippingPlanes;
+  if (!planes?.length) return false;
+  const outside = plane => plane.distanceToPoint(point) < 0;
+  return material.clipIntersection ? planes.every(outside) : planes.some(outside);
+}
+
 export function seeded(seed) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;

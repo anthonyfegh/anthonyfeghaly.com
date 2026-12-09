@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import { clippedAt } from './geometry.js';
 import { itemCenter, modelInReach } from './item-reach.js';
 
 function itemOf(node) {
@@ -118,10 +119,7 @@ export function itemInteraction({ surface, renderer, scene, camera, enabled, red
     const source = hit.object.material;
     const mat = Array.isArray(source) ? source[hit.face.materialIndex] : source;
     if (!mat?.visible || (mat.transparent && mat.opacity === 0) || (isBlocker && !mat.depthWrite)) return false;
-    const planes = mat.clippingPlanes;
-    if (!planes?.length) return true;
-    const clipped = plane => plane.distanceToPoint(hit.point) < 0;
-    return !(mat.clipIntersection ? planes.every(clipped) : planes.some(clipped));
+    return !clippedAt(mat, hit.point);
   }
   function itemAtPointer(x, y, point, candidates) {
     const rect = renderer.domElement.getBoundingClientRect();

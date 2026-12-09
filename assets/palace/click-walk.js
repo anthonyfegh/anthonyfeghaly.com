@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { floorRoute, floorHeight, onFloor } from './walk-floor.js';
+import { clippedAt } from './geometry.js';
 import { blendHeading, clampPitch, focusProgress, turnToItem } from './item-focus.js';
 
 const lookRadiansPerPixel = T.MathUtils.degToRad(.075);
@@ -73,7 +74,7 @@ export function clickWalk({ root, camera, canvas, scene, room, enabled, portal, 
     const hit = ray.intersectObjects(solid, false).find(h => {
       const m = Array.isArray(h.object.material) ? h.object.material[h.face.materialIndex] : h.object.material;
       return m.visible && m.depthWrite && (!m.transparent || m.opacity > .15) &&
-        !m.clippingPlanes?.some(p => p.distanceToPoint(h.point) < 0);
+        !clippedAt(m, h.point);
     });
     if (hit && onFloor(room(), hit.point.x, hit.point.z)) {
       const normal = hit.face.normal.clone().applyNormalMatrix(normalMatrix.getNormalMatrix(hit.object.matrixWorld));

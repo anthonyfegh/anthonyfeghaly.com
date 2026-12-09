@@ -1,4 +1,5 @@
 import { buildHouseRoom, houseRoomPose, isHouseRoom } from '../assets/palace/house-rooms.js';
+import { clippedAt } from '../assets/palace/geometry.js';
 // Injected by tools/entrance.py into the standalone HTML only.
 import { Group, PerspectiveCamera, Raycaster, Vector2 } from '../assets/palace/vendor/three.module.min.js';
 import { aimGardenCamera, gardenPose, patioWalkLastFrame } from '../assets/palace/garden-path.js';
@@ -54,7 +55,7 @@ function surfaceAt({ scene, camera }, uv) {
   for (const hit of ray.intersectObjects(solids, false)) {
     const mat = Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material;
     if (!mat.visible || !mat.depthWrite || (mat.transparent && mat.opacity === 0)) continue;
-    if (mat.clippingPlanes?.some(plane => plane.distanceToPoint(hit.point) < 0)) continue;
+    if (clippedAt(mat, hit.point)) continue;
     let item;
     for (let node = hit.object; node; node = node.parent) {
       if (node.userData.palaceItem) { item = node.userData.palaceItem; break; }
