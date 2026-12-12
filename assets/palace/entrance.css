@@ -1,4 +1,5 @@
 @import url('item-inspect.css');
+@import url('walk.css');
 
 #palace {
   position: relative;
@@ -530,18 +531,6 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
 }
 
 /* A brass compass points north even as you turn in place. */
-#palace[data-free-walk] .walk-track { overflow:hidden; touch-action:none }
-#palace[data-looking] .walk-track { cursor:grabbing; user-select:none }
-.walk-hint { display:none }
-#palace[data-free-walk] .walk-hint {
-  display:block;position:absolute;bottom:max(28px,env(safe-area-inset-bottom));left:50%;
-  width:max-content;transform:translateX(-50%);pointer-events:none;
-  color:#fff6e3;font:500 13px/1.35 Inter,system-ui,sans-serif;letter-spacing:.015em;
-  background:linear-gradient(90deg,transparent,#1118269e 20% 80%,transparent);
-  text-shadow:0 1px 5px #090f17,0 1px 2px #090f17;
-  white-space:pre;padding:12px 58px
-}
-#palace:is([data-walk-used], [data-following-oli], :has(.grounds-map[open])) .walk-hint { opacity:0 }
 .grounds-map,.sound-switch {
   position:absolute;bottom:max(22px,env(safe-area-inset-bottom));z-index:5;
   color:#fce5b0;font:500 14px/1.2 Inter,system-ui,sans-serif
@@ -624,7 +613,6 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
   width:11px;height:14px;vertical-align:-2px;margin-right:6px;transform:rotate(22deg)
 }
 @media (max-width:680px) {
-  #palace[data-free-walk] .walk-hint {bottom:83px;font-size:12px}
   .grounds-map {left:max(15px,env(safe-area-inset-left))}
   .sound-switch {right:max(15px,env(safe-area-inset-right))}
   .plan-sheet {width:min(calc(100vw - 30px),calc((100svh - 186px) * 1.4));padding:0 8px 8px}
@@ -640,7 +628,6 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
   .plan-sheet .map-close {width:26px;height:26px;font-size:19px}
   .plan-drawing button {font-size:11px;padding:4px 7px}
   .grounds-map,.sound-switch {bottom:12px}
-  #palace[data-free-walk] .walk-hint {bottom:12px}
 }
 @media (prefers-reduced-motion:no-preference) {
   .grounds-map[open] .plan-sheet {animation:open-plan .29s cubic-bezier(.15,.83,.3,1)}
@@ -648,6 +635,5 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
   .stamp-book:not([hidden]),.plan-drawing:not([hidden]) {animation:unfold .24s ease-out}
   @keyframes unfold {from {opacity:0;transform:translateY(4px)}}
   @keyframes open-plan {from {opacity:0;transform:translateY(12px) scale(.93) rotate(-1.3deg)}}
-  #palace[data-free-walk] .walk-hint {transition:opacity .42s}
   .sound-switch,.grounds-map summary {transition:background .22s,border-color .22s}
 }

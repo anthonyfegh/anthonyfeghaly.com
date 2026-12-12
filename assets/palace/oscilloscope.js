@@ -170,6 +170,7 @@ function keyFace(symbol, word, playing = false) {
 // the moving phosphor trace and the looping audio buffer at the chosen rate.
 export function oscilloscope(parent, kit, open, wake) {
   const root = groupAt(parent, -13.351, 0.088, 15.596, 0.49);
+  root.userData.stop = 'waveform';
   bench(root, kit);
   const scope = display();
   panel(root, scope.tex, -0.357, 1.526, 0.427, 0.88, 0.681, 0, false);

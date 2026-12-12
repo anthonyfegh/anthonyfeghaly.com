@@ -29,6 +29,7 @@ function enamel(text, paper, color, script = false) {
 // from Web Audio, so a change in frame rate doesn't change the beat.
 function jukebox(parent, kit, material, wake) {
   const root = groupAt(parent, 12.1, 0.089, 12.98, -Math.PI / 2);
+  root.userData.stop = 'jammin';
   const wood = solids(),
     neon = solids();
   wood.box(0, 0.851, -0.04, 1.995, 1.69, 0.404, red);

@@ -1,6 +1,7 @@
 import { sites } from './grounds-layout.js';
 import { floorRoute } from './walk-floor.js';
 import { stampBook } from './postage.js';
+import { walkGuide } from './walk-guide.js';
 
 const width = 700,
   height = 500,
@@ -435,6 +436,7 @@ export function groundsMap(element, visit, position, visitPose) {
   const canvas = element.querySelector('canvas'),
     g = canvas.getContext('2d');
   const summary = element.querySelector('summary');
+  const guide = walkGuide(element);
   const pages = element.querySelectorAll('.plan-heading button[aria-controls]');
   const objects = element.querySelector('.stamp-book'),
     plan = element.querySelector('.plan-drawing');
@@ -453,7 +455,7 @@ export function groundsMap(element, visit, position, visitPose) {
     g.drawImage(page, 0, 0);
     g.scale(2, 2);
     if (key && !still) {
-      const route = floorRoute('patio', pos, visitPose(key)) || [];
+      const route = floorRoute('patio', pos, visitPose(key), true) || [];
       g.beginPath();
       g.moveTo(xx(pos.x), zz(pos.z));
       for (const p of route) g.lineTo(xx(p.x), zz(p.z));
@@ -493,25 +495,22 @@ export function groundsMap(element, visit, position, visitPose) {
   function describe(where) {
     if (!objects.hidden) status.textContent = where || '';
   }
-  function showBook(book) {
-    const show = book && palace.hasAttribute('data-free-walk');
-    plan.hidden = show;
-    objects.hidden = !show;
-    element.toggleAttribute('data-objects', show);
-    keyText.textContent = show ? 'Pick a stamp to walk there' : 'You’re here';
+  function showPage(page) {
+    if (!palace.hasAttribute('data-free-walk')) page = plan;
+    for (const leaf of [plan, objects, guide]) leaf.hidden = leaf !== page;
+    element.toggleAttribute('data-objects', page === objects);
+    keyText.parentElement.hidden = page === guide;
+    keyText.textContent = page === objects ? 'Pick a stamp to walk there' : 'You’re here';
     for (const tab of pages)
-      tab.setAttribute(
-        'aria-pressed',
-        String(tab.getAttribute('aria-controls') === (show ? objects : plan).id)
-      );
-    if (show) describe();
+      tab.setAttribute('aria-pressed', String(tab.getAttribute('aria-controls') === page.id));
+    if (page === objects) describe();
     else draw();
   }
-  pages[0].onclick = () => showBook(false);
-  pages[1].onclick = () => showBook(true);
+  for (const tab of pages)
+    tab.onclick = () => showPage(element.querySelector('#' + tab.getAttribute('aria-controls')));
   stampBook(objects, (pose) => enter(null, pose), describe);
   new MutationObserver(() => {
-    if (!objects.hidden) showBook(false);
+    if (plan.hidden) showPage(plan);
   }).observe(palace, { attributes: true, attributeFilter: ['data-free-walk'] });
   for (const button of buttons) {
     const key = button.dataset.place,
@@ -552,8 +551,8 @@ export function groundsMap(element, visit, position, visitPose) {
   };
   element.querySelector('.map-close').onclick = close;
   element.addEventListener('toggle', () => {
-    if (!element.open) return;
-    showBook(!objects.hidden);
+    if (element.open) showPage(!guide.hidden ? guide : objects.hidden ? plan : objects);
+    else if (!guide.hidden) showPage(plan);
   });
   document.addEventListener('keydown', (e) => {
     if (
@@ -568,6 +567,15 @@ export function groundsMap(element, visit, position, visitPose) {
       return;
     if (e.key === 'Escape' && element.open) {
       close();
+      e.preventDefault();
+    }
+    if (e.key === '?' && palace.hasAttribute('data-free-walk')) {
+      if (element.open && !guide.hidden) close();
+      else {
+        element.open = true;
+        showPage(guide);
+        pages[2].focus({ preventScroll: true });
+      }
       e.preventDefault();
     }
     if (e.key.toLowerCase() === 'm' && !e.target.closest('input,textarea,[contenteditable]')) {

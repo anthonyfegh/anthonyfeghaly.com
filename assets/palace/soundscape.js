@@ -184,12 +184,12 @@ export function soundscape(root, redraw) {
         };
       } else if (!id.startsWith('jammin-')) tone(now, 587, 584, 0.03, 0.324);
     },
-    mix(eye, heading, moving) {
+    mix(eye, heading, moving, pace = 3.65) {
       if (!enabled || !visible) return;
       const t = ctx.currentTime;
-      if (moving && t > nextStep) {
+      if (moving && pace > 0.18 && t > nextStep) {
         step(t, eye.z > 13 && eye.z < 18);
-        nextStep = t + 0.416;
+        nextStep = t + 0.66 - 0.066 * Math.min(6, pace);
       }
       if (t < nextMix) return;
       nextMix = t + 0.09;

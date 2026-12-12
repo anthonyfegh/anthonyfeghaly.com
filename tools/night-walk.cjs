@@ -161,6 +161,7 @@ async function enableCamera(route) {
   );
   insert('interaction.draw(time);', '');
   insert('walking.enRoute && !greeting', 'window.stepping && !greeting');
+  insert('walking.pace', '3.65');
   insert(
     'import.meta.palaceReview?.(',
     `

@@ -102,8 +102,15 @@ export const stops = [
   ]
 ];
 
+export function stopPose(id) {
+  const stop = stops.find((s) => s[0] === id);
+  if (!stop) return null;
+  const [, title, , x, z, yaw, pitch] = stop;
+  return { x, z, yaw, pitch, title, room: 'patio' };
+}
+
 export function stampBook(host, walk, describe) {
-  for (const [id, title, where, x, z, yaw, pitch, tint, art] of stops) {
+  for (const [id, title, where, , , , , tint, art] of stops) {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.stop = id;
@@ -115,7 +122,7 @@ export function stampBook(host, walk, describe) {
     button.setAttribute('aria-label', 'Walk to ' + title);
     button.onpointerenter = button.onfocus = () => describe(where);
     button.onblur = button.onpointerleave = () => describe();
-    button.onclick = () => walk({ x, z, yaw, pitch, room: 'patio' });
+    button.onclick = () => walk(stopPose(id));
     host.append(button);
   }
 }

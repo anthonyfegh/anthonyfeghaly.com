@@ -86,8 +86,7 @@ function paint(tick) {
 
 const readerHost = document.getElementById('catalog-reader'),
   track = root.querySelector('.walk-track');
-const map = root.querySelector('.grounds-map'),
-  hint = track.querySelector('.walk-hint');
+const map = root.querySelector('.grounds-map');
 const isCatalog = () => document.documentElement.dataset.experience === 'catalog';
 let world,
   loading,
@@ -112,7 +111,7 @@ const reader = catalogReader(
 );
 
 function visit(key, objectPose) {
-  if (world) world.travel(objectPose || visitPose(key));
+  if (world) world.travel(objectPose || { ...visitPose(key), title: sites[key].name });
   else {
     pendingPose = visitPose(key);
     place(key);
@@ -381,9 +380,6 @@ function visibility() {
   world?.setVisible(show);
   if (show) ensureWorld();
 }
-hint.textContent = matchMedia('(pointer:coarse)').matches
-  ? 'Drag to look  ·  Tap to walk'
-  : 'Move to look  ·  Click the ground to walk';
 new IntersectionObserver(([entry]) => {
   seen = entry.isIntersecting;
   visibility();

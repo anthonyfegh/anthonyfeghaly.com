@@ -23,8 +23,9 @@ const skills = [...html('catalog/skills/index.html').matchAll(/<a id="([^"]+)" h
   (m) => m[1]
 );
 
-function walk(from, to) {
-  const route = floorRoute(room, from, to);
+function walk(from, to, guided = false) {
+  const route = floorRoute(room, from, to, guided);
+  const paved = guided && [from, to].every((p) => onFloor('paving', p.x, p.z));
   const journey = JSON.stringify([from, to]);
   assert.ok(route?.length, 'unreachable ' + journey);
   assert.deepEqual(route.at(-1), to);
@@ -35,6 +36,7 @@ function walk(from, to) {
       const x = p.x + ((q.x - p.x) * i) / steps,
         z = p.z + ((q.z - p.z) * i) / steps;
       assert.ok(onFloor(room, x, z), 'clipping an obstacle ' + journey);
+      if (paved) assert.ok(onFloor('paving', x, z), 'left the guided route ' + journey);
       assert.ok(Number.isFinite(floorHeight(room, x, z)));
     }
     p = q;
@@ -58,7 +60,13 @@ test('all map locations and stamps can be reached from one another and both star
     assert.ok([x, z, yaw, pitch].every(Number.isFinite), id);
     walks.push({ x, z });
   }
-  for (const [i, p] of walks.entries()) for (const q of walks.slice(i + 1)) walk(p, q);
+  for (const [i, p] of walks.entries()) {
+    for (const q of walks.slice(i + 1)) {
+      walk(p, q);
+      walk(p, q, true);
+      walk(q, p, true);
+    }
+  }
 });
 test('the cottage stays closed, even when crossing from the lane to the rear garden', () => {
   const front = visitPose(room);
@@ -83,6 +91,7 @@ test('every project has a print, and every skill and print has an unobstructed r
       const panel = groundPoint(sites[key], slot.x, 0);
       assert.equal(district(pose.x, pose.z), key, id);
       walk(visitPose(key), pose);
+      walk({ x: 0.26, z: 22.82 }, pose, true);
       const dx = panel.x - pose.x,
         dz = panel.z - pose.z;
       assert.ok(Math.abs(dx * Math.cos(pose.yaw) + dz * Math.sin(pose.yaw)) < 0.001, id);

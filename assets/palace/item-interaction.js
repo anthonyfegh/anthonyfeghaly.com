@@ -312,7 +312,7 @@ export function itemInteraction({
       e.pointerType === 'mouse' &&
       !e.buttons &&
       enabled() &&
-      !e.target.closest('a, dialog, iframe, button:not([data-item], .tablet-touch)')
+      !e.target.closest('a, dialog, iframe, .grounds-map, button:not([data-item], .tablet-touch)')
     ) {
       pointer = { clientX: e.clientX, clientY: e.clientY };
       lastPick = -Infinity;

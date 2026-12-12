@@ -105,7 +105,7 @@ export function createWorld(host, navigation) {
     enabled,
     redraw,
     focus: walking.focusOn,
-    canFocus: () => !walking.enRoute,
+    canFocus: () => !walking.enRoute && !walking.manual,
     itemRoot: () => setting.group,
     activate(item, button, point) {
       walking.cancel();
@@ -176,7 +176,7 @@ export function createWorld(host, navigation) {
       compass.style.setProperty('--north', heading + 'rad');
       bearing = heading;
     }
-    ambience.mix(camera.position, -heading, walking.enRoute && !greeting && !inspection.active);
+    ambience.mix(camera.position, -heading, walking.enRoute && !greeting && !inspection.active, walking.pace);
     const next = district(pose.eye.x, pose.eye.z);
     if (next !== area) {
       area = next;
@@ -225,7 +225,7 @@ export function createWorld(host, navigation) {
     else {
       grounds.stop();
       endGreeting();
-      walking.cancel();
+      walking.suspend();
       interaction.reset();
       clearTimeout(timer);
       cancelAnimationFrame(raf);

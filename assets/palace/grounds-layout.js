@@ -70,10 +70,21 @@ export function district(x, z) {
   return 'patio';
 }
 
+// The footpaths have broad grassy verges. Free walking and exact ground
+// clicks can use the grass. The paper plane prefers the limestone paving.
+const lane = [-3.6, 12.7, 3.8, 31],
+  crossing = [-17.2, 17.4, 16.4, 21.3],
+  promenade = [-15.5, 25, 14.4, 31.7];
+const paving = new Map([
+  [lane, [-1.38, 12.7, 1.24, 31]],
+  [crossing, [-17.2, 18.58, 16.4, 20.83]],
+  [promenade, [-15.5, 26.86, 14.4, 29.1]]
+]);
+
 // Floors overlap at junctions. Raised beds, bookcases and work tables have clearance.
 export const groundsPlan = {
   floors: [
-    [-3.6, 12.7, 3.8, 31],
+    lane,
     [-1.23, 31, 1.23, 34.16],
     [-1.4, 11.9, 1.4, 13.2],
     [-7.3, 3.93, 7.3, 12.12],
@@ -82,13 +93,13 @@ export const groundsPlan = {
     [-5.98, -6.99, 5.98, -5.29],
     [-12.05, 7.05, -6.82, 8.94],
     [6.82, 7.05, 11, 8.94],
-    [-17.2, 17.4, 16.4, 21.3],
+    crossing,
     [10, 6.35, 16.8, 24.65],
     [9.18, 12.02, 10.1, 14.4],
     [-17.14, 5.6, -11.2, 21.3],
     [-11.35, 20.78, -8.65, 25.44],
     [9.18, 23.8, 11.8, 27.7],
-    [-15.5, 25, 14.4, 31.7],
+    promenade,
     [-15.5, 24.1, -4.5, 33.15],
     [5.1, 27.2, 13.9, 32.09]
   ],
@@ -98,6 +109,10 @@ export const groundsPlan = {
       [3.47, 11.38].map((z) => [sign * 5.13 - 0.59, z - 0.6, sign * 5.13 + 0.59, z + 0.6])
     ),
     [-3.22, 17.98, -1.98, 19.22],
+    // Poles for the garlands and freestanding lanterns on the verges.
+    ...[[-5, 25.15], [4.4, 25.57], [-5.6, 21.13], [5.6, 21.13],
+      [-9.96, 17.87], [-3.4, 26.74], [1.84, 24.8]]
+      .map(([x, z]) => [x - .27, z - .27, x + .27, z + .27]),
     [2.67, 16.9, 3.04, 17.28],
     [11.48, 11.84, 12.72, 14.11],
     [11.75, 9.45, 13.5, 11.15],
@@ -126,4 +141,9 @@ export const groundsPlan = {
     [-14.94, 27.53, -12.16, 28.8],
     [-7.84, 27.53, -5.06, 28.8]
   ]
+};
+
+export const pavedPlan = {
+  floors: groundsPlan.floors.map(rect => paving.get(rect) || rect),
+  blocks: groundsPlan.blocks
 };

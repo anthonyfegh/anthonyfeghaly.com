@@ -94,7 +94,12 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 
 Serve the checkout with `python3 -m http.server 8000`. The opening credit and pill choice run on the first visit. Red opens the outdoor walk and blue opens the catalog. Use `#replay-intro` to replay the opening.
 
-The limestone cottage stays closed. The lane, open-air cinema, garage, citrus garden, library and sea lookout share one moonlit landscape. Move the mouse or drag to look around. Click or tap the ground to walk. Open the compass with **M** or **Map** to follow a paper plane to a destination. **Objects** shows nine illustrated stamps that take you within reach of individual objects. Escape cancels a walk. With the walk focused, arrow keys move or turn and Enter activates a reachable object at the center of the view.
+The limestone cottage stays closed. The lane, open-air cinema, garage, citrus garden, library and sea lookout share one moonlit landscape.
+
+- **Computer** — Drag to look. Click the ground to walk, use WASD, or hold Shift while moving to run. Scroll forward and back to walk, or sideways to turn. Arrow keys move and turn, Page Up and Page Down tilt, Space levels the horizon, and R turns around. When the walk has focus, Enter activates a reachable object in the center of the view.
+- **Phone** — Swipe to look. Tap to walk or steer with the left thumbstick while swiping with the other thumb. Tap the stick to level the view. On supported phones, the phone icon lets you opt into motion controls. A swipe can still adjust your bearing.
+- **Both** — Select a distant exhibit to walk over, then select it again when it glows. A paper plane leads the way. Looking around during a walk releases automatic steering. Moving manually takes over completely. Press Escape or the × to stop a walk. The curved arrow by the compass turns you around.
+- **Map** or **M** — Choose a location or one of the nine illustrated **Objects** stamps. **Guide** or **?** explains the controls and lets you adjust look speed.
 
 The sound button enables the night ambience. The drum machine and waveform generator have separate play controls and stop when you walk away. Try scattering the chess pieces, watering the sunflower, clicking the fountain, turning the sketchbook pages or spinning the globe. The cat under the window wakes when you get close. A visit to the rug triggers Oli once per tab when motion is enabled.
 
@@ -102,7 +107,8 @@ The catalog pill remembers the visitor’s position. Cinema posters open the pro
 
 ### Maintaining the walk
 
-- `assets/palace/grounds-layout.js` defines destinations, display slots and the walkable floor. `postage.js` holds the object stamps and their arrival poses. Run `node --test tools/grounds.test.mjs` to check routes and catalog coverage.
+- `assets/palace/grounds-layout.js` defines destinations, display slots and the walkable floor. `postage.js` holds the object stamps and their arrival poses. `walk-floor.js` plans routes on paving and handles free movement on the wider grounds. The picker, controls, phone motion and on-screen controls feed the same camera in `click-walk.js`.
+- Run `node --test tools/grounds.test.mjs tools/navigation.test.mjs` to check routes, collision handling, controls and catalog coverage. With Chrome and `playwright-core`, run `node tools/navigation-check.cjs http://localhost:8000/` to exercise real mouse, keyboard and simultaneous touch inputs. Pass the exported HTML path instead of the URL to run the same checks offline.
 - `countryside.js` assembles the landscape, cottage and patio. `grounds.js` assembles the venues and exhibits. Shared geometry, material and lighting helpers live in `village-kit.js`. `film.js` handles ambient occlusion, glow and color. The soundscape and instruments synthesize audio locally.
 - The cinema reads the live project list. After changing share artwork, run `python3 tools/grounds_prints.py` with Pillow to refresh the poster texture. The garage reads the skill names and anchors from `/catalog/skills/`.
 - Serve the site locally, then run `node tools/bake-grounds.cjs http://localhost:8000` to refresh static views. This needs `playwright-core` and Chrome (set `CHROME` to override the macOS default). The optional `node tools/night-walk.cjs http://localhost:8000 ~/Downloads/mental-palace-night-walk.mp4` renders the tour from the same scene using FFmpeg.
@@ -129,9 +135,8 @@ On desktop, holding the pointer on a visible, reachable item for 380 ms starts a
 440 ms progress ring. Leaving the item cancels it. When full, the camera turns
 toward the center of the item. The pointer stays where the visitor left it,
 and clicks inspect or walk to whatever is under it in the new view.
-The next mouse movement turns the view from that heading at the usual sensitivity.
-You can look up to the ceiling or down to the ground and reverse
-immediately at either end.
+A drag takes control from the current heading. Moving the pointer alone leaves
+the view steady. The pitch stops at 62° up and 66° down and reverses immediately.
 
 A desktop click moves closer from the current viewpoint and unfolds the item's
 menu at the same rate. An item can supply an `inspectionPitch` in degrees above the horizontal.

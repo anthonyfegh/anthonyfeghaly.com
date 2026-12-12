@@ -20,6 +20,7 @@ export function bind(mesh, id, action) {
 export function venue(parent, key, kit) {
   const site = sites[key];
   const root = groupAt(parent, site.x, 0.066, site.z, site.yaw);
+  root.userData.place = key;
   const b = solids(),
     lit = solids(),
     across = Math.abs(Math.sin(site.yaw)) > 0.5;

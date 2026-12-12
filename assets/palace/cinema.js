@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import { prints, columns } from './print-index.js';
 import { panel } from './room-surfaces.js';
-import { displaySlot } from './grounds-layout.js';
+import { displayPose, displaySlot } from './grounds-layout.js';
 import { seeded } from './geometry.js';
 import { brass, bronze, ink, groupAt, paintSurface, tau } from './village-kit.js';
 import { bind, labels, cropPanel } from './venue.js';
@@ -167,6 +167,7 @@ function frames(venue, entries, source, open) {
     p.material.color.setScalar(0.91);
     label(group, i, 0, -0.295, 0.002, pitch - 0.085, 0.15);
     bind(group, 'project-' + article.id, () => open('/play/' + article.id + '/'));
+    group.userData.walkTo = { ...displayPose('projects', i, entries.length), title: article.dataset.name };
     group.highlight = (on) => {
       p.material.color.setScalar(on ? 1.39 : 0.91);
       group.position.z = on ? 0.23 : 0.197;

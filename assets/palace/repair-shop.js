@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { solids } from './geometry.js';
-import { displaySlot } from './grounds-layout.js';
+import { displayPose, displaySlot } from './grounds-layout.js';
 import { panel } from './room-surfaces.js';
 import { attach, brass, bronze, groupAt, ink, paintSurface, tau } from './village-kit.js';
 import { bind, labels } from './venue.js';
@@ -204,6 +204,7 @@ async function loadSkills(v, redraw, open) {
     space.userData.inspectionDecoration = true;
     tool.add(space);
     bind(tool, 'skill-' + el.id, () => open('/catalog/skills/#' + el.id));
+    tool.userData.walkTo = { ...displayPose('skills', i, skills.length), title: el.textContent.trim() };
     tool.highlight = (on) => {
       object.position.z = on ? 0.184 : 0.116;
     };
