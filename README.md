@@ -94,13 +94,19 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 
 Serve the checkout with `python3 -m http.server 8000`. The opening credit and pill choice run on the first visit. Red opens the outdoor walk and blue opens the catalog. Use `#replay-intro` to replay the opening.
 
-The limestone cottage stays closed. The print gallery, open garage, citrus garden and library occupy one moonlit scene. Move the mouse or drag to look around, then click or tap the ground to walk. The grounds map can walk a visitor to any destination. With the walking area focused, arrow keys move or turn and Enter activates a reachable object at the center of the view. Browsers without WebGL use photographs of the five locations and the same catalog switch.
+The limestone cottage stays closed. The lane, open-air cinema, garage, citrus garden, library and sea lookout share one moonlit landscape. Move the mouse or drag to look around. Click or tap the ground to walk. Open the compass with **M** or **Map** to follow a paper plane to a destination. **Objects** shows nine illustrated stamps that take you within reach of individual objects. Escape cancels a walk. With the walk focused, arrow keys move or turn and Enter activates a reachable object at the center of the view.
 
-`assets/palace/grounds-layout.js` defines the destinations and walkable floor plan. `grounds.js` builds the architecture, playable drum machine, chessboard and watering table. Gallery prints use the live project list in the page. After changing project share artwork, run `python3 tools/grounds_prints.py` with Pillow to refresh the texture atlas. The garage reads its skill names and anchors from `/catalog/skills/`.
+The sound button enables the night ambience. The drum machine and waveform generator have separate play controls and stop when you walk away. Try scattering the chess pieces, watering the sunflower, clicking the fountain, turning the sketchbook pages or spinning the globe. The cat under the window wakes when you get close. A visit to the rug triggers Oli once per tab when motion is enabled.
 
-The catalog pill remembers the visitor’s position. Project prints open their existing project pages, and tools open the corresponding skill. The garden and library are visual locations. The mailbox and Olivio runner remain on the house approach.
+The catalog pill remembers the visitor’s position. Cinema posters open the project pages and the tools open their corresponding skills. Browsers without WebGL 2 have six still views, the grounds map and the catalog switch.
 
-Run `python3 tools/entrance.py --esbuild /path/to/esbuild` to write the self-contained preview to Downloads. Its right-click location picker is available only in the exported preview.
+### Maintaining the walk
+
+- `assets/palace/grounds-layout.js` defines destinations, display slots and the walkable floor. `postage.js` holds the object stamps and their arrival poses. Run `node --test tools/grounds.test.mjs` to check routes and catalog coverage.
+- `countryside.js` assembles the landscape, cottage and patio. `grounds.js` assembles the venues and exhibits. Shared geometry, material and lighting helpers live in `village-kit.js`. `film.js` handles ambient occlusion, glow and color. The soundscape and instruments synthesize audio locally.
+- The cinema reads the live project list. After changing share artwork, run `python3 tools/grounds_prints.py` with Pillow to refresh the poster texture. The garage reads the skill names and anchors from `/catalog/skills/`.
+- Serve the site locally, then run `node tools/bake-grounds.cjs http://localhost:8000` to refresh static views. This needs `playwright-core` and Chrome (set `CHROME` to override the macOS default). The optional `node tools/night-walk.cjs http://localhost:8000 ~/Downloads/mental-palace-night-walk.mp4` renders the tour from the same scene using FFmpeg.
+- Run `python3 tools/play.py --check` to verify the generated project pages. Run `python3 tools/entrance.py --esbuild /path/to/esbuild` to write the self-contained preview to Downloads. Only the exported preview includes the right-click location picker.
 
 ## Item showroom
 

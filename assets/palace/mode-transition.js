@@ -203,18 +203,23 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, f
   };
   const destination = navigate();
   const duration = toCatalog ? 940 : 820;
+  // When entering directly from a catalog page, the first WebGL frame may
+  // still be in flight. Hold the blink at its seam until the village exists.
+  let canOpen = toCatalog || !destination;
+  if (!canOpen) destination.then(()=>{canOpen=true;});
   let previous, elapsed = 0;
   function paint(now) {
     // Laying out the project wall or creating the 3D world can stall a frame.
     // Keep the reveal visible even on a cold first visit.
     if (previous !== undefined) elapsed += Math.min(50, now - previous);
+    if (!canOpen) elapsed = Math.min(elapsed, duration*.24);
     previous = now;
     const t = Math.min(1, elapsed / duration);
     if (t === 1) return cancelTransition();
     draw(t);
     frame = requestAnimationFrame(paint);
   }
-  // Keep the black frame over the first catalog document until it has loaded.
+  // The pill reveal starts in black and waits for its destination.
   if (fromBlack && destination) destination.then(() => {
     if (curtain.isConnected) frame = requestAnimationFrame(paint);
   });

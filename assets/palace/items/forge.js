@@ -130,6 +130,7 @@ export function makeForge(material) {
 
   const cruise = .132;
   let previous, velocity = cruise, held = false;
+  Object.defineProperty(root, 'spinSpeed', {get: () => velocity});
   root.beginSpin = () => { held = true; velocity = 0; };
   root.spinBy = (pixels, ms) => {
     const angle = pixels * .006;

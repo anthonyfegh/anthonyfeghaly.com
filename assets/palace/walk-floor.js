@@ -11,8 +11,9 @@ export function onFloor(room, x, z) {
   return plan?.floors.some(r => inside(r, x, z, .00001)) && !plan.blocks.some(r => inside(r, x, z, -.00001));
 }
 export function floorHeight(room, x, z) {
-  const onTerrace = Math.abs(x) < 7.65 && z >= 2.31 && z <= 12.51;
-  return onTerrace ? .16 : .065;
+  const ramp=Math.min(7.87-Math.abs(x),z-2.03,12.83-z);
+  const t=Math.max(0,Math.min(1,ramp/.71));
+  return .065+.095*t*t*(3-2*t);
 }
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const charts = new WeakMap();

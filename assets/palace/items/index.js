@@ -16,21 +16,21 @@ export const items = [
       ]
     },
     room: 'Garden path',
-    description: 'The red mailbox on the verge facing the road holds postcards for GitHub and LinkedIn.',
+    description: 'The brass cedar on the mailbox by the lane also appears on the postcards inside.',
     build: makeMailbox,
     palette: [
       ['Oxide red', mailboxColors.metal],
       ['Dark trim', mailboxColors.trim],
       ['Brass', mailboxColors.brass],
-      ['Sage grey', mailboxColors.post]
+      ['Deep teal', mailboxColors.post]
     ],
     sheet: './previews/mailbox.webp'
   },
   {
     id: 'forge',
     name: 'IE Forge',
-    room: 'Showroom',
-    description: 'Eight gold routes connect Madrid to IE entrepreneurs around the world.',
+    room: 'Library',
+    description: 'Spin the globe on the library desk to follow eight gold routes from Madrid to IE entrepreneurs around the world.',
     menu: {
       description: 'A home for IE’s entrepreneurs, one city at a time.',
       links: [{ name: 'IE Forge', detail: 'iealumni.eu', href: 'https://iealumni.eu' }]

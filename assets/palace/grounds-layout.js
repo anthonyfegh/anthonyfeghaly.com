@@ -1,9 +1,10 @@
 // The house faces south (+Z). All destinations and all walking share this plan.
 export const sites = {
   patio: { name: 'The house', x: 0, z: 8, yaw: 0 },
-  projects: { name: 'Project wall', x: 17.2, z: 15.5, yaw: -Math.PI / 2 },
+  projects: { name: 'Project cinema', x: 17.2, z: 15.5, yaw: -Math.PI / 2 },
   skills: { name: 'Open garage', x: -18.4, z: 12, yaw: Math.PI / 2 },
   garden: { name: 'Citrus garden', x: -10, z: 28.5, yaw: Math.PI },
+  lookout: { name: 'Sea lookout', x: 0, z: 35, yaw: Math.PI },
   library: { name: 'Library', x: 9.5, z: 33, yaw: Math.PI }
 };
 
@@ -19,12 +20,34 @@ export function approach(key, distance = 3) {
   return { room: 'patio', ...p, yaw: -site.yaw, pitch: 0 };
 }
 
+const viewingDistance = {
+  patio: 10,
+  projects: 3.95,
+  skills: 3.53,
+  garden: 3.32,
+  library: 5.32,
+  lookout: 1.65
+};
+export function visitPose(key) {
+  const view = approach(key, viewingDistance[key]);
+  view.pitch = { patio: 0, projects: 0.088, skills: 0.036, garden: -0.057, library: -0.083, lookout: -0.018 }[
+    key
+  ];
+  return view;
+}
+
 // The same peg or frame coordinates set the visitor's view on a catalog return.
 export function displaySlot(site, index, count) {
   const cols = Math.ceil(count / 3),
     row = Math.floor(index / cols);
-  const x = ((index % cols) - (cols - 1) / 2) * (site === 'projects' ? 1.24 : 12.1 / cols);
-  return { x, y: site === 'projects' ? 2.57 - row * 0.849 : 2.55 - row * 0.72 };
+  if (site === 'projects') {
+    const wing = Math.ceil(cols / 2),
+      col = index % cols;
+    const sign = col < wing ? -1 : 1;
+    const offset = sign === -1 ? wing - 1 - col : col - wing;
+    return { x: sign * (2.79 + ((offset + 0.5) * 6.63) / wing), y: 2.614 - row * 0.884 };
+  }
+  return { x: (((index % cols) - (cols - 1) / 2) * 12.1) / cols, y: 2.55 - row * 0.72 };
 }
 export function displayPose(key, index, count) {
   if (index < 0 || !count) return approach(key);
@@ -39,6 +62,7 @@ export function displayPose(key, index, count) {
 }
 
 export function district(x, z) {
+  if (z > 29.5 && Math.abs(x) < 3.4) return 'lookout';
   if (x > 8 && z < 25.5) return 'projects';
   if (x < -8 && z < 23) return 'skills';
   if (z > 24 && x < -3.4) return 'garden';
@@ -50,6 +74,7 @@ export function district(x, z) {
 export const groundsPlan = {
   floors: [
     [-3.6, 12.7, 3.8, 31],
+    [-1.23, 31, 1.23, 34.16],
     [-1.4, 11.9, 1.4, 13.2],
     [-7.3, 3.93, 7.3, 12.12],
     [-5.98, -6.99, -4.32, 7.99],
@@ -59,30 +84,46 @@ export const groundsPlan = {
     [6.82, 7.05, 11, 8.94],
     [-17.2, 17.4, 16.4, 21.3],
     [10, 6.35, 16.8, 24.65],
-    [-17.92, 5.6, -11.2, 21.3],
+    [9.18, 12.02, 10.1, 14.4],
+    [-17.14, 5.6, -11.2, 21.3],
     [-11.35, 20.78, -8.65, 25.44],
     [9.18, 23.8, 11.8, 27.7],
     [-15.5, 25, 14.4, 31.7],
     [-15.5, 24.1, -4.5, 33.15],
-    [5.1, 27.2, 13.9, 32.43]
+    [5.1, 27.2, 13.9, 32.09]
   ],
   blocks: [
+    // Paired terracotta planters by the side paths and the patio rail.
+    ...[-1, 1].flatMap((sign) =>
+      [3.47, 11.38].map((z) => [sign * 5.13 - 0.59, z - 0.6, sign * 5.13 + 0.59, z + 0.6])
+    ),
     [-3.22, 17.98, -1.98, 19.22],
     [2.67, 16.9, 3.04, 17.28],
-    [12.15, 14.36, 13.09, 16.64],
+    [11.48, 11.84, 12.72, 14.11],
     [11.75, 9.45, 13.5, 11.15],
     [11.7, 20.65, 13.5, 22.35],
+    [-13.98, 5.13, -12.82, 6.72],
+    [-13.98, 17.27, -12.82, 18.86],
+    [-14.56, 14.49, -12.14, 16.71],
     [-14.95, 29.3, -12.1, 32.7],
     [-7.9, 29.3, -5.05, 32.7],
-    [-11.4, 28.5, -8.6, 31.3],
-    [7.95, 30.13, 11.02, 31.78],
-    [5.46, 30.3, 7.77, 31.25],
-    [11.24, 30.3, 13.5, 31.25],
+    [-11.6, 28.29, -8.4, 31.5],
+    [-15.56, 26.14, -14.67, 27.1],
+    [-5.33, 26.14, -4.44, 27.1],
+    [7.81, 29.99, 11.19, 31.87],
+    [6.91, 26.34, 7.41, 26.84],
+    [7.28, 27.42, 8.19, 28.56],
+    [10.81, 27.42, 11.72, 28.56],
+    [4.52, 27.1, 5.42, 28.42],
+    [13.58, 27.1, 14.48, 28.42],
+    [12.26, 31.28, 13.55, 32.53],
+    [5.33, 30.01, 7.89, 31.42],
+    [11.11, 30.01, 13.67, 31.42],
     [4.67, 28.28, 5.08, 33.2],
     [13.9, 28.28, 14.33, 33.2],
     [-17.96, 5.93, -17.24, 7.85],
     [-17.96, 16.25, -17.24, 18.05],
-    [-14.75, 27.7, -12.43, 28.55],
-    [-7.58, 27.7, -5.22, 28.55]
+    [-14.94, 27.53, -12.16, 28.8],
+    [-7.84, 27.53, -5.06, 28.8]
   ]
 };

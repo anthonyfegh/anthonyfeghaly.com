@@ -62,15 +62,38 @@
       <span class="walk-hint"></span>
     </div>
     <details class="grounds-map" hidden>
-      <summary><span class="map-star" aria-hidden="true">✥</span><span>Grounds map</span></summary>
-      <div class="plan-sheet"><h2>The grounds</h2>
-        <div class="plan-drawing"><canvas width="640" height="420" aria-hidden="true"></canvas>
-          <button data-place="patio">The house</button><button data-place="projects">Project wall</button>
-          <button data-place="skills">Open garage</button><button data-place="garden">Citrus garden</button>
-          <button data-place="library">Library</button>
-        </div><span class="plan-key">● &nbsp; Your position</span>
+      <summary aria-label="Grounds map" title="Grounds map (M)">
+        <svg viewBox="0 0 60 60" aria-hidden="true" class="map-dial">
+          <circle cx="30" cy="30" r="28" fill="#16292c" stroke="#fadb99" stroke-width="1.5"/>
+          <circle cx="30" cy="30" r="24" stroke="#ffda91" stroke-dasharray="1 3.712" stroke-width="3" fill="none"/>
+          <path d="M30 7V11 M7 30H11 M49 30H53 M30 49V53" stroke="#fff1ce" stroke-width="2"/>
+          <g class="needle">
+            <path d="m30 7 6.7 23H23.3Z" fill="#ff7753"/><path d="M30 7v23h-6.7Z" fill="#ffab5d"/>
+            <path d="m30 53 6.7-23H23.3Z" fill="#f3d9a6"/><path d="M30 53V30h-6.7Z" fill="#bb8353"/>
+            <circle cx="30" cy="30" r="3.3" fill="#314041" stroke="#f9de8d" stroke-width="1.65"/>
+          </g>
+        </svg><span>Map</span>
+      </summary>
+      <div class="plan-sheet">
+        <div class="plan-heading">
+          <div role="group" aria-label="Map pages">
+            <button type="button" aria-controls="walk-plan" aria-pressed="true">The grounds</button>
+            <button type="button" aria-controls="walk-objects" aria-pressed="false">Objects</button>
+          </div>
+          <button class="map-close" type="button" aria-label="Close map">×</button>
+        </div>
+        <div class="plan-drawing" id="walk-plan"><canvas width="1400" height="1000" aria-hidden="true"></canvas>
+          <button type="button" data-place="patio">House</button><button type="button" data-place="projects">Cinema</button>
+          <button type="button" data-place="skills">Garage</button><button type="button" data-place="garden">Garden</button>
+          <button type="button" data-place="library">Library</button><button type="button" data-place="lookout">Lookout</button>
+        </div>
+        <div id="walk-objects" class="stamp-book" hidden></div>
+        <div class="plan-key"><span>You’re here</span><span class="map-action">Choose where to walk</span></div>
       </div>
     </details>
+    <button class="sound-switch" type="button" title="Village sounds" aria-label="Village sounds" aria-pressed="false" hidden>
+      <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 13v2 M9 9v10 M14 4v20 M19 8v12 M24 12v4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path class="mute-slash" d="M3 25 25 3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+    </button>
     <noscript><a class="mode-switch mode-pill" href="#catalog" data-mode="catalog" aria-label="Open Catalog"></a></noscript>
   </div>
   <div class="strip" id="catalog" tabindex="-1"><p>I build things. Touch them.</p><nav aria-label="Elsewhere"><a href="/workbooks/">Workbooks</a><a href="https://oliviolabs.com">Olivio Labs</a><a href="https://github.com/anthonyfegh">GitHub</a></nav></div>

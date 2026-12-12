@@ -2,98 +2,59 @@ import * as T from './vendor/three.module.min.js';
 import { clickWalk } from './click-walk.js';
 import { itemInspection } from './item-inspect.js';
 import { itemInteraction } from './item-interaction.js';
-import { seeded, staticMesh } from './geometry.js';
-import { makeHouse } from './model.js';
 import { countryside, lightCountry } from './countryside.js';
-import { gardenPose, aimGardenCamera, patioArrival } from './garden-path.js';
+import { aimGardenCamera } from './garden-path.js';
+import { film } from './film.js';
+import { soundscape } from './soundscape.js';
 import { nightClock } from './night.js';
 import { oliCameraTake, oliCameraLock } from './oli-camera.js';
 import { buildGrounds } from './grounds.js';
 import { district } from './grounds-layout.js';
 
-// Mineral flecks and overlapping coats of limewash. The material uses a second
-// UV channel so the original branded artwork can retain its own mapping.
-function limewash() {
-  const random = seeded(962),
-    paper = document.createElement('canvas');
-  paper.width = paper.height = 192;
-  const ctx = paper.getContext('2d'),
-    im = ctx.createImageData(192, 192);
-  for (let y = 0; y < 192; y++)
-    for (let x = 0; x < 192; x++) {
-      const u = (x * Math.PI) / 96,
-        v = (y * Math.PI) / 96;
-      const wash = 246 + 2.6 * Math.sin(u + 2 * Math.sin(v)) + 2.7 * Math.cos(2 * v + Math.sin(3 * u));
-      const grain = wash + (random() - 0.5) * 8 - (random() < 0.017 ? 11 : 0);
-      const i = 4 * (x + y * 192);
-      im.data[i] = grain;
-      im.data[i + 1] = grain;
-      im.data[i + 2] = grain;
-      im.data[i + 3] = 255;
-    }
-  ctx.putImageData(im, 0, 0);
-  const texture = new T.CanvasTexture(paper);
-  texture.wrapS = texture.wrapT = T.RepeatWrapping;
-  texture.colorSpace = T.SRGBColorSpace;
-  texture.channel = 1;
-  return texture;
-}
-
-function cottage() {
-  const group = new T.Group();
-  const stone = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: T.DoubleSide });
-  const plaster = stone.clone();
-  plaster.map = limewash();
-  for (const [part, surfaces] of makeHouse().entries()) {
-    const weathered = [0, 1, 2, 5, 12].includes(part);
-    const mesh = staticMesh({ surfaces }, weathered ? plaster : stone);
-    if (weathered) {
-      const { position, normal } = mesh.geometry.attributes,
-        uv = [];
-      for (let i = 0; i < position.count; i++) {
-        const x = position.getX(i),
-          y = position.getY(i),
-          z = position.getZ(i);
-        if (Math.abs(normal.getY(i)) > 0.68) uv.push(x * 0.83, z * 0.83);
-        else uv.push((Math.abs(normal.getX(i)) > 0.68 ? z : x) * 0.83, y * 0.83);
-      }
-      mesh.geometry.setAttribute('uv1', new T.Float32BufferAttribute(uv, 2));
-    }
-    mesh.castShadow = true;
-    group.add(mesh);
-  }
-  return group;
-}
-
 export function createWorld(host, navigation) {
-  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
-  renderer.shadowMap.enabled = true;
+  const renderer = new T.WebGLRenderer({
+    alpha: false,
+    antialias: false,
+    powerPreference: 'high-performance'
+  });
+  const gl = renderer.getContext();
+  const details = gl.getExtension('WEBGL_debug_renderer_info');
+  const software =
+    details &&
+    /SwiftShader|llvmpipe|Software Renderer|WARP/i.test(gl.getParameter(details.UNMASKED_RENDERER_WEBGL));
+  const { draw: drawScene, depth } = film(renderer, software);
+  renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   host.append(renderer.domElement);
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(60, 1, 0.045, 260);
-  scene.fog = new T.Fog('#34394a', 32, 145);
-  const hemi = new T.HemisphereLight('#a1b4d7', '#796d70', 0.5);
-  const moon = new T.DirectionalLight('#b6c9eb', 0.8),
-    rim = new T.DirectionalLight('#a5c4dc', 0.72);
+  scene.fog = new T.FogExp2('#47588b', 0.0138);
+  const hemi = new T.HemisphereLight('#99bafb', '#aa788c', 1.0);
+  const moon = new T.DirectionalLight('#b0d7ff', 1.5),
+    rim = new T.DirectionalLight('#ffd1ac', 0.6);
   moon.castShadow = true;
   Object.assign(moon.shadow.camera, { left: -24, right: 24, top: 25, bottom: -25, near: 0.5, far: 78 });
-  moon.shadow.mapSize.set(1024, 1024);
+  moon.shadow.mapSize.set(2048, 2048);
   moon.shadow.normalBias = 0.027;
   moon.shadow.bias = -0.00015;
-  scene.add(hemi, moon, rim, cottage());
-  const setting = countryside();
+  moon.target.position.set(0, 0, 13);
+  moon.position.set(10, 22, -9);
+  rim.position.set(-5, 5, 11);
+  scene.add(hemi, moon, moon.target, rim);
+  const setting = countryside(software);
   scene.add(setting.group);
   const root = host.parentElement,
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
     clock = nightClock();
+  const compass = root.querySelector('.needle');
+  const ambience = soundscape(root, redraw);
+  let bearing;
   let visible = false,
     raf = 0,
     timer = 0,
     last = 0,
-    shadowTime = -10,
+    shadowsReady = false,
     area = null,
     greeting = null,
     pendingItem = null;
@@ -127,8 +88,10 @@ export function createWorld(host, navigation) {
       interaction.reset();
       walking.showMark(false);
       greeting = oliCameraTake(setting.rug);
+      ambience.cue('oli-entrance');
       guard.showModal();
     },
+    ownsDrag: (id) => interaction.ownsDrag(id),
     save: navigation.save,
     redraw,
     calm
@@ -138,12 +101,16 @@ export function createWorld(host, navigation) {
     renderer,
     scene,
     camera,
+    depth,
     enabled,
     redraw,
     focus: walking.focusOn,
+    canFocus: () => !walking.enRoute,
     itemRoot: () => setting.group,
     activate(item, button, point) {
       walking.cancel();
+      root.dataset.walkUsed = '';
+      ambience.cue(item.userData.palaceItem);
       if (item.userData.use) item.userData.use();
       else inspection.open(item, button, point);
       redraw();
@@ -157,16 +124,26 @@ export function createWorld(host, navigation) {
     }
     redraw();
   });
-  const grounds = buildGrounds(setting.group, navigation.catalog, redraw);
+  const grounds = buildGrounds(setting.group, navigation.catalog, redraw, setting.kit);
+  setting.items.push(grounds.globe);
+  setting.kit.flora.finish();
+  setting.kit.finish();
   let pose;
   function resize() {
     const w = Math.max(1, host.clientWidth),
       h = Math.max(1, host.clientHeight);
+    renderer.setPixelRatio(
+      Math.min(1.6, devicePixelRatio || 1, Math.sqrt((software ? 343000 : 2390000) / (w * h)))
+    );
     renderer.setSize(w, h, false);
-    pose = gardenPose(patioArrival, w / h);
-    const desktop = T.MathUtils.smoothstep(w, 700, 1200) * T.MathUtils.smoothstep(h, 440, 620);
-    const wide = T.MathUtils.clamp(T.MathUtils.radToDeg(2 * Math.atan(h / 1280)), 65, 78);
-    pose.fov = T.MathUtils.lerp(pose.fov, Math.max(pose.fov, wide), desktop);
+    const narrow = 1 - T.MathUtils.smoothstep(w / h, 0.55, 1.45);
+    pose = {
+      eye: new T.Vector3(0.26, 1.685, 22.82 + 1.6 * narrow),
+      at: new T.Vector3(-1.11 - narrow * 0.41, 1.845, 12.35),
+      fov: 59 + 25 * narrow,
+      offsetX: 0,
+      offsetY: 0
+    };
     redraw();
   }
   function restore(saved, item) {
@@ -194,6 +171,12 @@ export function createWorld(host, navigation) {
     walking.aim(pose);
     aimGardenCamera(camera, pose, host.clientWidth, host.clientHeight);
     if (greeting && !greeting(camera, time)) endGreeting();
+    const heading = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
+    if (bearing !== heading) {
+      compass.style.setProperty('--north', heading + 'rad');
+      bearing = heading;
+    }
+    ambience.mix(camera.position, -heading, walking.enRoute && !greeting && !inspection.active);
     const next = district(pose.eye.x, pose.eye.z);
     if (next !== area) {
       area = next;
@@ -205,25 +188,39 @@ export function createWorld(host, navigation) {
       if (interaction.inReach(item)) inspection.open(item, root);
     }
     const seconds = calm.matches ? 0 : clock(time);
-    lightCountry(setting, scene, hemi, moon, rim, seconds);
-    setting.setGardenLights(1);
-    if (Math.abs(shadowTime - seconds) > 0.75) {
+    lightCountry(setting, hemi, moon, rim, seconds);
+    if (!shadowsReady) {
       renderer.shadowMap.needsUpdate = true;
-      shadowTime = seconds;
+      shadowsReady = true;
     }
-    const playing = grounds.advance(time, dt, calm.matches, camera.position);
+    const playing = grounds.advance(time, dt, calm.matches, camera);
+    setting.rug.setWeaveDetail(
+      !!greeting ||
+        inspection.id === 'olivio' ||
+        (Math.abs(camera.position.x) < 5.35 && Math.abs(camera.position.z - setting.rug.position.z) < 8.6)
+    );
+    // The globe cruises even when it is on the other side of the village.
+    // Only foreground motion should hold the entire scene at the display rate.
     let moving = false;
-    for (const item of setting.items) if (item.advance?.(time, !calm.matches, camera.position)) moving = true;
-    renderer.render(scene, inspection.frame(time));
+    for (const item of setting.items) {
+      if (
+        item.advance?.(time, !calm.matches, camera.position) &&
+        (item !== grounds.globe || Math.abs(item.spinSpeed) > 0.25)
+      )
+        moving = true;
+    }
+    drawScene(scene, inspection.frame(time));
     interaction.draw(time);
-    if (walking.moving || greeting || inspection.moving || playing) redraw();
-    else if (!calm.matches) timer = setTimeout(redraw, moving ? 32 : 80);
+    if (walking.moving || greeting || inspection.moving || playing || moving) redraw();
+    else if (!calm.matches) timer = setTimeout(redraw, 23);
+    else if (ambience.playing) timer = setTimeout(redraw, 150);
   }
   function redraw() {
     if (visible && !document.hidden && !raf) raf = requestAnimationFrame(draw);
   }
   function setVisible(on) {
     visible = on;
+    ambience.show(on);
     if (on) redraw();
     else {
       grounds.stop();
@@ -261,7 +258,7 @@ export function createWorld(host, navigation) {
       redraw();
     },
     capture(ctx, w, h) {
-      renderer.render(scene, inspection.frame(performance.now()));
+      drawScene(scene, inspection.frame(performance.now()));
       ctx.drawImage(renderer.domElement, 0, 0, w, h);
     }
   };

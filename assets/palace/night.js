@@ -67,6 +67,8 @@ function cloudField() {
   return { map, sample };
 }
 
+// The cloud banks, stars and moon are sampled by direction so there is no seam
+// on a full turn. All colours in this sky shader are authored in display space.
 export function nightSky() {
   const field = cloudField();
   const uniforms = {
@@ -75,85 +77,101 @@ export function nightSky() {
     elapsed: { value: 0 }
   };
   const mesh = new T.Mesh(
-    new T.SphereGeometry(195, 40, 20),
+    new T.SphereGeometry(195, 48, 25),
     new T.ShaderMaterial({
       uniforms,
       side: T.BackSide,
       depthWrite: false,
-      vertexShader: `varying vec3 ray;
-      void main(){ vec4 world=modelMatrix*vec4(position,1.); ray=world.xyz-cameraPosition;
-        gl_Position=projectionMatrix*viewMatrix*world; }`,
-      fragmentShader: `varying vec3 ray; uniform vec3 moon; uniform float elapsed; uniform sampler2D density;
-      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      vertexShader: `
+      varying vec3 ray;
       void main(){
-        vec3 d=normalize(ray); float h=max(0.,d.y);
-        float az=atan(d.x,-d.z)/6.2831853;
-        vec3 col=mix(vec3(.207,.210,.275),vec3(.032,.050,.103),smoothstep(-.05,.64,h));
-        vec2 sky=vec2(az*6.2831853,asin(d.y))*155.;
-        vec2 cell=floor(sky); float seed=hash(cell);
-        float point=1.-smoothstep(.06,.24,length(fract(sky)-vec2(.3+.4*seed,.48)));
-        col+=vec3(.66,.72,.83)*step(.983,seed)*point*smoothstep(.04,.25,h)*(.83+.17*sin(elapsed*.67+seed*283.));
-        float r=length(d-moon), radius=.018;
-        col+=vec3(.23,.26,.30)*exp(-r*22.) + vec3(.13,.14,.12)*exp(-r*76.);
-        float relief=texture2D(density,vec2(d.x,d.y)*12.).r;
-        vec3 lunar=mix(vec3(.72,.79,.84),vec3(1.,.98,.86),smoothstep(.30,.65,relief));
-        col=mix(col,lunar,1.-smoothstep(radius-.0008,radius+.0008,r));
-        vec2 uv=vec2(az*2.+elapsed*.0019,h*.82+.13+elapsed*.00024);
-        float bank=smoothstep(.35,.68,texture2D(density,uv).r);
-        float wisp=smoothstep(.42,.67,texture2D(density,vec2(az*3.-elapsed*.0011,h*2.8+.74)).r);
-        float clouds=(bank+(1.-bank)*wisp*.52)*smoothstep(.0,.09,h);
-        vec3 mist=mix(vec3(.16,.178,.239),vec3(.42,.44,.49),exp(-r*9.));
-        col=mix(col,mist,clouds*.82);
-        gl_FragColor=vec4(col,1.);
+        vec4 world=modelMatrix*vec4(position,1.);
+        ray=world.xyz-cameraPosition;
+        gl_Position=projectionMatrix*viewMatrix*world;
+      }`,
+      fragmentShader: `
+      varying vec3 ray;
+      uniform vec3 moon;
+      uniform float elapsed;
+      uniform sampler2D density;
+      float hash(vec2 p){
+        vec3 h=fract(p.xyx*vec3(.1031,.1030,.0973));
+        h+=dot(h,h.yzx+33.33);
+        return fract((h.x+h.y)*h.z);
+      }
+      float noise(vec2 p){return texture2D(density,p).r;}
+      float stars(vec2 p,float cut,float width){
+        vec2 cell=floor(p);
+        float seed=hash(cell);
+        vec2 local=fract(p)-.18-.64*vec2(hash(cell+8.),hash(cell-2.));
+        float r=length(local);
+        float size=width*(.72+.45*hash(cell+7.));
+        float aa=clamp(length(fwidth(p))*.38,.01,.32);
+        float star=1.-smoothstep(max(0.,size-aa),size+aa,r);
+        float ray=step(.994,seed)*.72*exp(-abs(local.x*local.y)*340.-r*8.);
+        return step(cut,seed)*(ray+star)*(.63+.25*sin(elapsed*(.6+seed)+941.*seed)+.12*sin(459.*seed));
+      }
+      // A streak travels along a short great-circle arc every now and then.
+      float meteor(vec3 d){
+        float age=mod(elapsed+17.,22.);
+        float launch=floor((elapsed+17.)/22.);
+        float az=launch*1.83-2.11;
+        vec2 drift=vec2(dot(d.xz,vec2(cos(az),sin(az))),d.y-.37);
+        drift=mat2(.93,.367,-.367,.93)*drift;
+        float len=age*.57-.34-drift.x;
+        return step(0.,dot(d.xz,vec2(sin(az),-cos(az))))*smoothstep(.0,.13,age)*(1.-smoothstep(.68,1.05,age))
+          *exp(-abs(drift.y)*830.)*smoothstep(-.003,0.,len)*exp(-max(0.,len)*22.);
+      }
+      void main(){
+        vec3 d=normalize(ray);
+        float h=clamp(d.y,0.,1.);
+        float az=atan(d.x,-d.z)/6.283185307;
+        float r=length(d-moon);
+        float east=pow(max(0.,dot(d.xz,vec2(.71,-.70))),4.);
+        vec3 horizon=mix(vec3(.475,.389,.626),vec3(.842,.509,.576),east);
+        vec3 col=mix(horizon,vec3(.134,.254,.489),smoothstep(.0,.285,h));
+        col=mix(col,vec3(.025,.053,.18),smoothstep(.21,.76,h));
+        vec2 polar=d.xz/(1.+h);
+        float band=exp(-pow(abs(dot(d,normalize(vec3(.33,.51,.89))))*4.,2.));
+        float dust=noise(polar*1.81)*noise(polar*3.48);
+        col+=vec3(.147,.134,.275)*band*dust;
+        float sparks=stars(polar*123.,.932,.066)+.58*stars(polar*224.,.927,.078);
+        col+=vec3(.76,.88,1.)*sparks*smoothstep(.04,.31,h);
+        col+=vec3(.8,.95,1.)*meteor(d);
+        float radius=.052;
+        col+=vec3(.21,.34,.47)*exp(-r*6.8)+vec3(.53,.43,.22)*exp(-abs(r-radius)*37.);
+        vec2 m=vec2(dot(d-moon,normalize(vec3(-moon.z,0.,moon.x))),d.y-moon.y)/radius;
+        float seas=noise(m*.44)*.59+noise(m*.9)*.26+noise(m*.125)*.15;
+        vec3 lunar=mix(vec3(.87,.86,.75),vec3(1.,.992,.86),smoothstep(.28,.61,seas));
+        lunar+=.04*vec3(1.,1.,.9)*m.y;
+        col=mix(col,lunar,1.-smoothstep(radius-.00085,radius+.00085,r));
+        vec2 uv=vec2(az*3.+elapsed*.0014,h*2.9+.43+elapsed*.00021);
+        float layer=noise(uv)*.59+noise(uv*2.+vec2(0.,.1))*.30+noise(uv*4.+vec2(.2,0.))*.11;
+        float shadow=noise(uv+vec2(.002,-.038))*.83+noise(uv*2.-vec2(0.,.062))*.17;
+        float cloud=smoothstep(.49,.6,layer)*smoothstep(.0,.14,h)*(1.-smoothstep(.36,.64,h));
+        vec3 tint=mix(vec3(.148,.168,.34),vec3(.47,.52,.76),smoothstep(.0,.16,layer-shadow));
+        tint+=mix(vec3(.36,.21,.23),vec3(.25,.36,.4),h)*exp(-r*8.);
+        tint+=vec3(.44,.185,.16)*(1.-smoothstep(.0,.27,h));
+        col=mix(col,tint,cloud*(.7-.58*exp(-r*8.)));
+        col+=.012*(hash(gl_FragCoord.xy)-.5);
+        gl_FragColor=sRGBTransferEOTF(vec4(col,1.));
       }`
     })
   );
-  mesh.renderOrder = -10;
+  // Run the sky after opaque scenery so obscured stars/clouds skip shading.
+  mesh.renderOrder = 900;
+  mesh.raycast = () => {};
   function advance(t) {
-    const az = 0.23 + 0.2 * Math.sin(t / 154),
-      alt = 0.252 + 0.056 * Math.sin(t / 127);
+    const az = 0.165 + 0.122 * Math.sin(t / 240),
+      alt = 0.315 + 0.045 * Math.sin(t / 187);
     const moon = uniforms.moon.value.set(
       Math.sin(az) * Math.cos(alt),
       Math.sin(alt),
       -Math.cos(az) * Math.cos(alt)
     );
     uniforms.elapsed.value = t;
-    const density = field.sample((az / tau) * 2 + t * 0.0019, moon.y * 0.82 + 0.13 + t * 0.00024);
-    const wisp = field.sample((az / tau) * 3 - t * 0.0011, moon.y * 2.8 + 0.74);
-    return (
-      (1 - T.MathUtils.smoothstep(density, 0.35, 0.68)) *
-      (1 - 0.52 * T.MathUtils.smoothstep(wisp, 0.42, 0.67))
-    );
+    const density = field.sample((az / tau) * 3 + t * 0.0014, moon.y * 2.9 + 0.43 + t * 0.00021);
+    return 1 - 0.32 * T.MathUtils.smoothstep(density, 0.46, 0.69);
   }
   return { mesh, uniforms, advance };
-}
-
-// One travelling gust reaches nearby trees at different times. Both the
-// visible mesh and its shadow bend from the rooted trunk towards the crown.
-export function windThroughTrees(mesh, elevation, elapsed) {
-  const pos = mesh.geometry.attributes.position;
-  const flex = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) {
-    const above = Math.max(0, pos.getY(i) - elevation(pos.getX(i), pos.getZ(i)) - 0.3);
-    flex[i] = Math.min(1.6, above * above * 0.095);
-  }
-  mesh.geometry.setAttribute('branchFlex', new T.BufferAttribute(flex, 1));
-  mesh.material = mesh.material.clone();
-  mesh.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
-  for (const mat of [mesh.material, mesh.customDepthMaterial]) {
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.windTime = elapsed;
-      shader.vertexShader =
-        'uniform float windTime; attribute float branchFlex;\n' +
-        shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          float t=windTime-position.x*.17-position.z*.11;
-          float gust=mod(t+4.+2.8*sin(t*.071),24.);
-          float push=smoothstep(0.,2.8,gust)*(1.-smoothstep(3.2,8.5,gust));
-          float flutter=.65+.22*sin(t*3.1+position.y*1.6)+.13*sin(t*5.2+position.z);
-          transformed.xz+=vec2(.23,.075)*branchFlex*push*flutter;`
-        );
-    };
-  }
 }

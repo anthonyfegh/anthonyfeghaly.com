@@ -12,7 +12,7 @@ import {
 import { changeExperience, cancelTransition } from './mode-transition.js';
 import { enableReloadDetection, listenForHardRefresh, replayRequested, savedChoice } from './visit.js';
 import { playOpening } from './opening.js';
-import { sites, approach, displayPose } from './grounds-layout.js';
+import { sites, visitPose, displayPose } from './grounds-layout.js';
 import { groundsMap } from './grounds-map.js';
 
 const root = document.querySelector('#palace'),
@@ -90,7 +90,7 @@ const map = root.querySelector('.grounds-map'),
   hint = track.querySelector('.walk-hint');
 const isCatalog = () => document.documentElement.dataset.experience === 'catalog';
 let world,
-  loading = false,
+  loading,
   opening,
   booting = true,
   seen = false,
@@ -111,19 +111,15 @@ const reader = catalogReader(
   () => toggleMode()
 );
 
-const viewingDistance = { patio: 10, projects: 2.9, skills: 3, garden: 3.3, library: 5.8 };
-function visitPose(key) {
-  return approach(key, viewingDistance[key]);
-}
-function visit(key) {
-  if (world) world.travel(visitPose(key));
+function visit(key, objectPose) {
+  if (world) world.travel(objectPose || visitPose(key));
   else {
     pendingPose = visitPose(key);
     place(key);
     remember();
   }
 }
-const drawMap = groundsMap(map, visit, () => world?.freePose() || pendingPose);
+const drawMap = groundsMap(map, visit, () => world?.freePose() || pendingPose, visitPose);
 function place(key) {
   area = key;
   root.dataset.view = key;
@@ -134,7 +130,12 @@ function place(key) {
 function remember() {
   if (!isCatalog() && !opening && !booting)
     history.replaceState(
-      { ...history.state, palaceRoom: 'patio', groundsArea: area, freePose: world?.freePose() || pendingPose },
+      {
+        ...history.state,
+        palaceRoom: 'patio',
+        groundsArea: area,
+        freePose: world?.freePose() || pendingPose
+      },
       ''
     );
 }
@@ -183,11 +184,13 @@ function toggleMode() {
     past.fromGrounds === current.path ||
     (past.freePose?.room === 'patio' &&
       ((past.groundsArea === site && !projectId(current.path) && !current.path.includes('#')) ||
-        (current.path === catalogFor('garden') && ['library', 'garden'].includes(past.groundsArea))));
+        (current.path === catalogFor('garden') &&
+          ['library', 'garden', 'lookout'].includes(past.groundsArea))));
   if (returnHere) {
     freePose = past.freePose;
     key = past.groundsArea || site;
-  } else if (where.item === 'mailbox') freePose = { room: 'patio', x: -1.55, z: 20.55, yaw: -0.5, pitch: -0.19 };
+  } else if (where.item === 'mailbox')
+    freePose = { room: 'patio', x: -1.55, z: 20.55, yaw: -0.5, pitch: -0.19 };
   else if (where.item === 'olivio') freePose = { room: 'patio', x: 0.4, z: 11.2, yaw: -0.1, pitch: -0.28 };
   else if (site === 'projects' && projectId(current.path)) {
     const entries = [...document.querySelectorAll('#wall article[data-name]')];
@@ -277,6 +280,7 @@ function sync(fromPill = false) {
       world?.restore(pendingPose, pendingItem);
       world?.setVisible(!document.hidden);
       visibility();
+      return ensureWorld();
     }
   }
   function settle() {
@@ -313,11 +317,48 @@ function still() {
   root.removeAttribute('data-free-walk');
   map.hidden = false;
 }
+// The signs and book pages are painted once. Load their lettering while the
+// red pill rises so a cold visit gets the same textures as a catalog return.
+let lettering;
+async function prepareWorld() {
+  const scene = import('./world.js');
+  if (document.fonts && !lettering) {
+    const type = [
+      '48px ISerif',
+      'italic 48px ISerif',
+      '700 48px Caveat',
+      '580 48px Inter',
+      '800 48px Bricolage'
+    ];
+    lettering = Promise.race([
+      Promise.allSettled(type.map((face) => document.fonts.load(face))),
+      new Promise((resolve) => setTimeout(resolve, 280))
+    ]);
+  }
+  const [module] = await Promise.all([scene, lettering]);
+  return module;
+}
+for (const button of [root.querySelector('[data-pill="immersive"]'), modeSwitch]) {
+  button.addEventListener(
+    'pointerdown',
+    () => {
+      if (!world)
+        prepareWorld().catch(() => {
+          /* load() will switch to the still views */
+        });
+    },
+    { once: true }
+  );
+}
+function ensureWorld() {
+  if (world || root.classList.contains('still')) return;
+  return (loading ??= load().finally(() => {
+    loading = null;
+  }));
+}
 async function load() {
-  if (loading || world || root.classList.contains('still')) return;
-  loading = true;
   try {
-    const { createWorld } = await import('./world.js');
+    const { createWorld } = await prepareWorld();
     world = createWorld(stage, { save: remember, catalog: goCatalog, place });
     stage.querySelector('canvas').addEventListener(
       'webglcontextlost',
@@ -329,21 +370,20 @@ async function load() {
     );
     world.restore(pendingPose, pendingItem);
     world.setVisible(!isCatalog() && !document.hidden && seen);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
   } catch (error) {
     console.warn('Using still views of the grounds.', error);
     still();
-  } finally {
-    loading = false;
   }
 }
 function visibility() {
   const show = !booting && !opening && !isCatalog() && seen && !document.hidden;
   world?.setVisible(show);
-  if (show) load();
+  if (show) ensureWorld();
 }
 hint.textContent = matchMedia('(pointer:coarse)').matches
-  ? 'Drag to look around. Tap the ground to walk.'
-  : 'Look around with the mouse. Click the ground to walk.';
+  ? 'Drag to look  ·  Tap to walk'
+  : 'Move to look  ·  Click the ground to walk';
 new IntersectionObserver(([entry]) => {
   seen = entry.isIntersecting;
   visibility();

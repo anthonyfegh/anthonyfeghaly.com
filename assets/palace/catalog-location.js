@@ -2,8 +2,9 @@
 const patio = '/catalog/', directory = patio + 'contents/', skills = patio + 'skills/';
 const wall = '/#catalog';
 const counterparts = { mailbox: patio + '#find', olivio: '/play/olivio/' };
-const roomCatalog = { patio, bedroom: directory, skills, projects: wall, garden: patio, library: patio };
+const roomCatalog = { patio, bedroom: directory, skills, projects: wall, garden: patio, library: patio, lookout: patio };
 export function catalogFor(room, item) {
+  if (item === 'forge') return '/play/forge/';
   return counterparts[item] || roomCatalog[room];
 }
 export function palaceFor(path) {

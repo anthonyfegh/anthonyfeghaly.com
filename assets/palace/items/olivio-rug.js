@@ -324,6 +324,7 @@ function bindings(shared) {
       }
     }
   }
+  const fringeCount = indices.length;
   for (const v of [0, 1]) {
     for (const phase of [0, Math.PI]) {
       const points = Array.from({ length: 1001 }, (_, i) => {
@@ -345,6 +346,7 @@ function bindings(shared) {
   g.computeVertexNormals();
   const mesh = new T.Mesh(g, shared);
   mesh.castShadow = mesh.receiveShadow = true;
+  mesh.userData.fringeCount = fringeCount;
   return mesh;
 }
 
@@ -494,13 +496,17 @@ export function makeOlivioRug(shared) {
   runner.name = 'Woven runner';
   root.reachGeometry = runner;
   runner.rotation.y = Math.PI / 2;
-  runner.add(
-    cloth,
-    new T.Mesh(under, backing),
-    new T.Mesh(seam, backing),
-    bindings(shared),
-    looseWool(shared, pixels)
-  );
+  const bound = bindings(shared), fibres = looseWool(shared,pixels);
+  const underside = new T.Mesh(under, backing);
+  runner.add(cloth, underside, new T.Mesh(seam, backing), bound, fibres);
+  // From across the village the binding and the stray fibres are subpixel.
+  // Keep the continuous cloth and the fringe. The standalone showroom gets
+  // every layer, and the same detailed geometry returns for inspection.
+  root.setWeaveDetail = (close) => {
+    fibres.visible = close;
+    underside.visible = close;
+    bound.geometry.setDrawRange(0,close ? Infinity : bound.userData.fringeCount);
+  };
   root.add(runner, entrance.group);
   root.poseEntrance = entrance.stage;
   root.resetEntrance = entrance.reset;

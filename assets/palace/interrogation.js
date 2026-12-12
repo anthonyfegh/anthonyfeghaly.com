@@ -79,7 +79,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     steel = wornSurface(true),
     environment = reflectionMap();
   scene.environment = environment;
-  scene.environmentIntensity = 0.13;
+  scene.environmentIntensity = 0.195;
   function paint(color, props = {}) {
     return new T.MeshStandardMaterial({ color, ...props });
   }
@@ -241,16 +241,104 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
         void main() {
           float core = pow(max(dot(normalize(surface), normalize(eye)), 0.), 1.9);
           float fade = smoothstep(0., .14, rise) * (1. - smoothstep(.44, .96, rise));
-          gl_FragColor = vec4(tint, .045 * core * fade * density);
+          gl_FragColor = vec4(tint, .086 * core * fade * density);
           #include <colorspace_fragment>
         }`
     });
     const shaft = new T.Mesh(new T.ConeGeometry(1, 1, 48, 1, true), haze);
     scene.add(shaft);
-    return { light, shaft };
+    // Slow airborne dust is local to each cone. Turning off that projector
+    // also extinguishes its particles, even midway through the lift.
+    const grain = new T.BufferGeometry(),
+      random = seeded(color);
+    const seeds = Float32Array.from({ length: 3 * 135 }, random);
+    grain.setAttribute('position', new T.BufferAttribute(seeds, 3));
+    const specks = new T.Points(
+      grain,
+      new T.ShaderMaterial({
+        uniforms: {
+          time: { value: 0 },
+          glow: haze.uniforms.density,
+          tint: haze.uniforms.tint,
+          scale: { value: 1 }
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        vertexShader: `
+        uniform float time, scale;
+        varying float spark;
+        void main(){
+          float a=position.x*6.283+sin(time*.24+position.z*58.)*.31;
+          float y=fract(position.y-time*(.017+.012*position.z));
+          float r=(1.-y)*sqrt(position.z)*.84;
+          vec3 p=vec3(r*cos(a), y-.5, r*sin(a));
+          spark=smoothstep(.04,.18,y)*(1.-smoothstep(.48,.84,y))*(.36+.3*sin(1.7*time+52.*position.x));
+          gl_PointSize=scale*(1.15+1.6*pow(position.z,3.));
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        }`,
+        fragmentShader: `
+        uniform float glow;
+        uniform vec3 tint;
+        varying float spark;
+        void main(){
+          gl_FragColor=vec4(tint,glow*spark*(1.-smoothstep(.02,.5,length(gl_PointCoord-.5)))*.74);
+          #include <colorspace_fragment>
+        }`
+      })
+    );
+    specks.frustumCulled = false;
+    shaft.add(specks);
+    return { light, shaft, specks };
   }
   const trayMetal = paint(0xa6afa6, { metalness: 0.84, roughness: 0.29 });
-  const trayFloor = paint(0xaeb5a8, { map: steel, metalness: 0.58, roughness: 0.42 });
+  // Soft reflection of the real capsule on the brushed steel. The tray
+  // samples the closest point on its axis along the reflected viewing ray.
+  function traySurface(index) {
+    const material = paint(0xaeb5a8, { map: steel, metalness: 0.58, roughness: 0.42 });
+    const uniforms = {
+      start: { value: new T.Vector3() },
+      span: { value: new T.Vector3() },
+      capColor: { value: new T.Color(index ? 0x1042ed : 0xd10912) },
+      baseColor: { value: new T.Color(index ? 0x459def : 0xff4c25) },
+      gloss: { value: 1 },
+      radius: { value: 0.065 }
+    };
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader =
+        'varying vec3 trayPosition;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\ntrayPosition=(modelMatrix*vec4(position,1.)).xyz;'
+        );
+      shader.fragmentShader =
+        'varying vec3 trayPosition; uniform vec3 start,span,capColor,baseColor; uniform float radius,gloss;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+        vec3 ray=reflect(normalize(trayPosition-cameraPosition),vec3(0.,1.,0.));
+        vec3 across=span-dot(span,ray)*ray;
+        vec3 a=start-trayPosition;
+        float u=clamp(-dot(a,across)/max(dot(across,across),.00001),0.,1.);
+        a+=span*u;
+        float travel=dot(ray,a);
+        float d=length(a-max(travel,0.)*ray)/radius;
+        vec3 reflection=mix(capColor,baseColor,smoothstep(.31,.67,u));
+        outgoingLight+=reflection*gloss*exp(-1.25*d*d)*(.055+.48*max(ray.y,.05))*smoothstep(-.05,.05,travel);
+        #include <opaque_fragment>
+      `
+        );
+    };
+    function reflectPill({ capsule, tray, light }) {
+      const { start, span, gloss, radius } = uniforms;
+      capsule.localToWorld(start.value.set(0, -0.074, 0));
+      capsule.localToWorld(span.value.set(0, 0.074, 0)).sub(start.value);
+      radius.value = 0.066 * tray.scale.x;
+      gloss.value = (light.intensity / 18) * (1 - T.MathUtils.smoothstep(capsule.position.y, 0.1, 0.36));
+    }
+    return { material, reflectPill };
+  }
   function turned(profile, material, parent) {
     return mesh(
       new T.LatheGeometry(
@@ -286,7 +374,8 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
       tray
     );
     dish.scale.set(0.36, 1, 0.237);
-    const bed = mesh(new T.CylinderGeometry(1, 1, 0.002, 64), trayFloor, 0, 0.023, 0, tray);
+    const { material, reflectPill } = traySurface(index);
+    const bed = mesh(new T.CylinderGeometry(1, 1, 0.002, 64), material, 0, 0.023, 0, tray);
     bed.scale.set(0.298, 1, 0.195);
     const capsule = new T.Group();
     tray.add(capsule);
@@ -304,11 +393,19 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
         const theta = (j * Math.PI) / 32;
         profile.push([radius * Math.cos(theta), 0.075 + radius * Math.sin(theta)]);
       }
-      const shell = turned(profile, paint(colors[half], { roughness: 0.2, metalness: 0.11 }), capsule);
+      const shell = turned(
+        profile,
+        paint(colors[half], {
+          roughness: 0.235,
+          metalness: 0.085,
+          envMapIntensity: 0.34
+        }),
+        capsule
+      );
       if (!half) shell.rotation.z = Math.PI;
       shell.position.y = half ? -0.004 : 0;
     }
-    return { tray, capsule, ...projector(index ? 0xdfedff : 0xffe6c6) };
+    return { tray, capsule, reflectPill, ...projector(index ? 0xc3e6ff : 0xffe0b0) };
   }
   const doses = buttons.map((_, i) => makeDose(i));
   let active = false,
@@ -331,7 +428,8 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     renderer.setSize(width, height, false);
-    doses.forEach(({ tray, light, shaft }, i) => {
+    doses.forEach(({ tray, light, shaft, specks }, i) => {
+      specks.material.uniforms.scale.value = renderer.getPixelRatio() * Math.min(1.4, height / 665);
       const scale = 1 - compact * 0.49;
       const spread = Math.min(0.54, aspect * (0.4 + compact * 0.19));
       tray.position.set((i ? 1 : -1) * spread, 0.788, 0.34);
@@ -394,6 +492,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
   }
   function draw() {
     if (lost || document.hidden) return;
+    for (const dose of doses) dose.reflectPill(dose);
     renderer.render(scene, camera);
     needsDraw = false;
   }
@@ -405,7 +504,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     const strength = motion.matches
       ? 1
       : 1 - 0.22 * Math.exp(-((beat / 0.115) ** 2)) - 0.065 * Math.exp(-(((beat - 0.41) / 0.16) ** 2));
-    doses.forEach(({ capsule, light, shaft }, i) => {
+    doses.forEach(({ capsule, light, shaft, specks }, i) => {
       const selected = highlighted === buttons[i].dataset.pill;
       const lit = !highlighted || selected;
       const power = lit ? 18 * strength : 0;
@@ -414,6 +513,11 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
         needsDraw = true;
       }
       shaft.visible = lit;
+      const dust = specks.material.uniforms.time;
+      if (!motion.matches && lit && t - dust.value > 1 / 24) {
+        dust.value = t;
+        needsDraw = true;
+      }
       const y = selected ? 0.113 : 0.089;
       if (Math.abs(capsule.position.y - y) > 0.0005) {
         capsule.position.y = motion.matches ? y : T.MathUtils.lerp(capsule.position.y, y, 0.16);
@@ -470,7 +574,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
       watcher.disconnect();
       const materials = new Set();
       scene.traverse((obj) => {
-        if (obj.isMesh) {
+        if (obj.isMesh || obj.isPoints) {
           obj.geometry.dispose();
           materials.add(obj.material);
         }
