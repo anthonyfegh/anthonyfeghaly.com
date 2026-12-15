@@ -4,6 +4,7 @@
 <!-- written by tools/play.py from index.html: edit that, not this -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="palace-now-playing" content="">
 <title>Dream Home | Anthony Feghaly</title>
 <meta name="description" content="House hunting for people who don’t know what they want.">
 <link rel="canonical" href="https://anthonyfeghaly.com/play/house/">
@@ -28,6 +29,7 @@
 </script>
 <link rel="stylesheet" href="/assets/home.css">
 <link rel="stylesheet" href="/assets/palace/entrance.css">
+<script src="/assets/catalog/masthead.js" defer></script>
 <script type="module" src="/assets/palace/entrance.js"></script>
 <script src="/assets/edges.js" defer></script>
 <script src="/assets/more.js" defer></script>
@@ -35,7 +37,6 @@
 <script src="/assets/stories.js" defer></script>
 <script src="/assets/home.js" defer></script>
 <link rel="stylesheet" href="/assets/catalog/masthead.css">
-<script src="/assets/catalog/masthead.js" defer></script>
 </head>
 <body>
 <nav class="catalog-masthead" aria-label="Site navigation">
@@ -77,11 +78,13 @@
       <div class="plan-sheet">
         <div class="plan-heading">
           <div role="group" aria-label="Map pages">
-            <button type="button" aria-controls="walk-plan" aria-pressed="true">The grounds</button>
+            <button type="button" aria-controls="walk-room" aria-pressed="false">Room</button>
+            <button type="button" aria-controls="walk-plan" aria-pressed="true">Village</button>
             <button type="button" aria-controls="walk-objects" aria-pressed="false">Objects</button>
           </div>
           <button class="map-close" type="button" aria-label="Close map">×</button>
         </div>
+        <div class="room-drawing" id="walk-room" hidden></div>
         <div class="plan-drawing" id="walk-plan"><canvas width="1400" height="1000" aria-hidden="true"></canvas>
           <button type="button" data-place="patio">House</button><button type="button" data-place="projects">Cinema</button>
           <button type="button" data-place="skills">Garage</button><button type="button" data-place="garden">Garden</button>

@@ -1,20 +1,23 @@
+import { sittingRoomItems } from './sitting-room.js';
 import { makeMailbox, mailboxColors } from './mailbox.js';
 
 import { makeForge, forgeColors } from './forge.js';
 import { makeOlivioRug, dyes } from './olivio-rug.js';
+
+const socials = {
+  appearance: 'postcard',
+  links: [
+    { name: 'GitHub', detail: '@anthonyfegh', stamp: 'GH', href: 'https://github.com/anthonyfegh' },
+    { name: 'LinkedIn', detail: 'Anthony El Feghaly', stamp: 'in', href: 'https://www.linkedin.com/in/anthony-el-feghaly-897638295' }
+  ]
+};
 
 export const items = [
   {
     id: 'mailbox',
     name: 'Mailbox',
     itemLabel: 'Socials',
-    menu: {
-      appearance: 'postcard',
-      links: [
-        { name: 'GitHub', detail: '@anthonyfegh', stamp: 'GH', href: 'https://github.com/anthonyfegh' },
-        { name: 'LinkedIn', detail: 'Anthony El Feghaly', stamp: 'in', href: 'https://www.linkedin.com/in/anthony-el-feghaly-897638295' }
-      ]
-    },
+    menu: socials,
     room: 'Garden path',
     description: 'The brass cedar on the mailbox by the lane also appears on the postcards inside.',
     build: makeMailbox,
@@ -58,7 +61,8 @@ export const items = [
       { label: 'Fringe', yaw: 0, pitch: .60, zoom: 3.8, focusZ: .90 }
     ],
     sheet: './previews/olivio.webp'
-  }
+  },
+  ...sittingRoomItems.map(item => item.id === 'telephone' ? { ...item, menu: socials } : item)
 ];
 
 // The root identifies one item even when its model contains several meshes.

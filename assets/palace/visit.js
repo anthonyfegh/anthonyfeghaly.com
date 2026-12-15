@@ -23,7 +23,8 @@ export function listenForHardRefresh(view = window) {
 }
 
 function workers() {
-  return /^https?:$/.test(location.protocol) && navigator.serviceWorker;
+  // The self-contained HTML can also run on the private Spotify launcher.
+  return /^https?:$/.test(location.protocol) && !document.getElementById('offline-patio') && navigator.serviceWorker;
 }
 
 export async function replayRequested() {

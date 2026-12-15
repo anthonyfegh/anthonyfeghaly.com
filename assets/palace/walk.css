@@ -148,9 +148,9 @@ body:has(.item-inspection[open], .oli-camera-lock[open]) #palace :is(.walk-tools
 /* The map folds out into a compact illustrated field guide. */
 #palace:not([data-free-walk]) [aria-controls=walk-guide] {display:none}
 #palace .plan-sheet { container-type:inline-size }
-#palace .plan-heading [role=group] {gap:clamp(7px,3cqw,14px)}
-#palace .plan-heading [aria-controls]+[aria-controls] { padding-left:clamp(7px,3cqw,14px) }
-#palace .plan-heading [aria-controls] { font-size:clamp(18px,7.2cqw,32px);white-space:nowrap; }
+#palace .plan-heading [role=group] {gap:clamp(5px,2.1cqw,12px)}
+#palace .plan-heading [aria-controls]+[aria-controls] { padding-left:clamp(5px,2.1cqw,12px) }
+#palace .plan-heading [aria-controls] { font-size:clamp(16px,6.45cqw,31px);white-space:nowrap; }
 #palace .plan-heading .map-close { flex-shrink:0 }
 #walk-guide {
   padding:0 3% 2%;
@@ -174,7 +174,7 @@ body:has(.item-inspection[open], .oli-camera-lock[open]) #palace :is(.walk-tools
 .turn-dial output {font:600 clamp(12px,3cqw,16px)/1 Inter,system-ui,sans-serif;text-align:right;min-width:4ch}
 .turn-dial input {flex:1;min-width:52px;cursor:pointer;accent-color:#1e5149;height:38px;margin:0}
 @media (max-height:490px) {
-  #palace .plan-heading [aria-controls]{font-size:clamp(17px,7cqw,23px)}
+  #palace .plan-heading [aria-controls]{font-size:clamp(15px,6cqw,23px)}
   #walk-guide{max-height:calc(100svh - 135px - env(safe-area-inset-bottom))}
   .guide-lesson {padding-block:7px;line-height:1.28}
 }
@@ -203,4 +203,38 @@ body:has(.item-inspection[open], .oli-camera-lock[open]) #palace :is(.walk-tools
   .guide-lesson {font-size:12px}
   .guide-lesson svg {width:25px}
   .guide-lesson strong {font-size:18px;min-height:25px;padding-left:30px}
+}
+
+/* The cutaway of the sitting room fits the village map's paper size. */
+.room-drawing {
+  position:relative; aspect-ratio:7/5;container-type:size; border-radius:5px;
+  overflow:hidden; background:repeating-linear-gradient(90deg,transparent 0 6%,#93553414 6% 6.3%), #ebd2a4;
+}
+.room-drawing>svg {position:absolute;width:100%;height:100%;inset:0}
+.room-drawing button {
+  position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:1.6cqh;transform:translate(-50%,-50%);height:31%;width:30%;cursor:pointer;color:#4f2c20;
+  font:500 clamp(13px,4.35cqw,24px)/1 ISerif,Georgia,serif;
+}
+.room-drawing button svg {width:52%;height:54%;overflow:visible}
+.room-drawing span {text-shadow:0 0 4px #f4e3ba}
+.room-drawing button:is(:hover,:focus-visible) {color:#96392e}
+.room-drawing .room-passage {left:50%;top:90%;height:19%;color:#fbefc6;letter-spacing:.02em}
+.room-drawing .room-passage:is(:hover,:focus-visible) {color:#ffcb61}
+.room-drawing i {
+  position:absolute;width:6%;aspect-ratio:1;pointer-events:none;
+  filter:drop-shadow(0 1px 3px #4c241b99);
+}
+.room-drawing i::after {
+  content:"";display:block;width:100%;height:100%;
+  clip-path:polygon(50% 0,95% 100%,50% 81%,5% 100%); background:#fae3aa;
+}
+.room-drawing i::before {
+  content:"";position:absolute;inset:16%;z-index:1;
+  clip-path:polygon(50% 0,95% 100%,50% 81%,5% 100%);background:#a03227;
+}
+@media (prefers-reduced-motion:no-preference) {
+ .room-drawing button svg {transition:transform .19s}
+ .room-drawing button:is(:hover,:focus-visible) svg {transform:scale(1.09) rotate(-5deg)}
+ .room-drawing:not([hidden]) {animation:unfold .24s ease-out}
 }

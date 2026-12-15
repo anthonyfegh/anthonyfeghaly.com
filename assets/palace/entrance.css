@@ -76,24 +76,6 @@
 #palace:is([data-phase='letters'], [data-phase='credit-out']) #name {
   visibility: visible;
 }
-#name .letter {
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  container-type: size;
-  background: var(--b);
-  color: var(--f);
-}
-#name .letter > span {
-  font-size: min(118cqw, 84cqh);
-  line-height: 0.8;
-}
-#name .letter > svg {
-  width: min(73cqw, 57cqh);
-  height: auto;
-  display: block;
-}
 .sequence {
   position: absolute;
   z-index: 3;
@@ -165,6 +147,7 @@ html:is([data-experience='catalog'], [data-blink]) .strip {
 html[data-experience] #palace:not([data-phase='ready']) .palace-stage {
   visibility: hidden;
 }
+#palace[data-view='cottage'] .palace-stage:empty { background-image:url('./grounds-cottage.webp'); }
 #palace[data-view='patio'] .palace-stage:empty { background-image:url('./grounds-patio.webp'); }
 #palace[data-view='projects'] .palace-stage:empty { background-image:url('./grounds-projects.webp'); }
 #palace[data-view='skills'] .palace-stage:empty { background-image:url('./grounds-skills.webp'); }
@@ -487,6 +470,7 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
 }
 #palace #pill-question:focus { outline: none; }
 .pill-choice {
+  -webkit-tap-highlight-color: transparent;
   --pin-x: calc(50% - var(--frame-width) * var(--gap));
   --pin-y: calc(50% + var(--frame-height) * var(--drop));
   --hit-width: calc(var(--frame-width) * var(--tray-width));
@@ -512,7 +496,7 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
 .choice-room:has(.choice-set:empty) .taken-pill { display: block; aspect-ratio: 2; }
 [data-lit-pill='immersive'] .taken-pill { background-image: url('./pill-red.webp'); }
 [data-lit-pill='catalog'] .taken-pill { background-image: url('./pill-blue.webp'); }
-#palace[data-phase='choice-out'] .choice-room { opacity: 0; transition: opacity .35s ease-in; }
+#palace[data-phase='choice-out'] .choice-room { opacity: 0; transition: opacity .10s ease-in; }
 @media (prefers-reduced-motion: reduce) {
   #palace[data-phase='waking'] .choice-room { animation: none; }
 }

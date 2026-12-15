@@ -37,9 +37,9 @@ fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a 
 
 ## The landing page (`/catalog/`)
 
-`catalog/index.html` is the patio. The introduction leads into the social stickers, then Olivio Labs, then the section index. The stickers and featured project use `assets/catalog/catalog.css` and `catalog.js`. Switching to Immersive there opens the bedroom.
+`catalog/index.html` is the patio. The introduction leads into the social stickers, then Olivio Labs, then the section index. The stickers and featured project use `assets/catalog/catalog.css` and `catalog.js`. Switching to Immersive at the top opens the sitting room.
 
-- **Site navigation.** The shared masthead pairs the fourteen project letters with Landing, Index and the experience switch.
+- **Site navigation.** The opening credit and the catalog share one fourteen-letter logo. Its last frame stays still. The letters have no links. Use Landing, Index or the experience switch to navigate.
   Landing opens `/catalog/` and Index opens `/catalog/contents/`. The unlabeled red pill opens Immersive and the blue pill opens Catalog. Each follows the current room or item.
   The links work as ordinary anchors on standalone pages. `assets/catalog/masthead.js` and `masthead.css` handle the letters,
   the folding overview and the compact phone layout. Use the same nav markup on new pages.
@@ -92,27 +92,37 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 
 ## The mental palace entrance
 
-Serve the checkout with `python3 -m http.server 8000`. The opening credit and pill choice run on the first visit. Red opens the outdoor walk and blue opens the catalog. Use `#replay-intro` to replay the opening.
+Serve the checkout with `python3 -m http.server 8000 --bind 127.0.0.1`. The opening credit and pill choice run on the first visit. Blue spells the name in pixels, then reveals the catalog with the same animated logo. Red opens into sparks, then the visitor wakes by the fire. Use `#replay-intro` to see the choice again. A regular refresh keeps the current experience.
 
-The limestone cottage stays closed. The lane, open-air cinema, garage, citrus garden, library and sea lookout share one moonlit landscape.
+The sitting room opens onto the moonlit village. The rotary phone holds social links, the cup holds milestones and the pinboard opens current projects. Look on the bookshelves for the pocket console and by the door for the sports shelf. The gramophone follows Spotify when connected. Turn around to use the green doors, or choose **Map → Room → Outside**. Both routes lead to the original lane, open-air cinema, garage, citrus garden, library and sea lookout.
 
 - **Computer** — Drag to look. Click the ground to walk, use WASD, or hold Shift while moving to run. Scroll forward and back to walk, or sideways to turn. Arrow keys move and turn, Page Up and Page Down tilt, Space levels the horizon, and R turns around. When the walk has focus, Enter activates a reachable object in the center of the view.
 - **Phone** — Swipe to look. Tap to walk or steer with the left thumbstick while swiping with the other thumb. Tap the stick to level the view. On supported phones, the phone icon lets you opt into motion controls. A swipe can still adjust your bearing.
 - **Both** — Select a distant exhibit to walk over, then select it again when it glows. A paper plane leads the way. Looking around during a walk releases automatic steering. Moving manually takes over completely. Press Escape or the × to stop a walk. The curved arrow by the compass turns you around.
-- **Map** or **M** — Choose a location or one of the nine illustrated **Objects** stamps. **Guide** or **?** explains the controls and lets you adjust look speed.
+- **Map** or **M** — Choose an object in **Room**, a destination in **Village**, or one of the nine **Objects** stamps. **Guide** or **?** explains the controls and lets you adjust look speed.
 
 The sound button enables the night ambience. The drum machine and waveform generator have separate play controls and stop when you walk away. Try scattering the chess pieces, watering the sunflower, clicking the fountain, turning the sketchbook pages or spinning the globe. The cat under the window wakes when you get close. A visit to the rug triggers Oli once per tab when motion is enabled.
 
-The catalog pill remembers the visitor’s position. Cinema posters open the project pages and the tools open their corresponding skills. Browsers without WebGL 2 have six still views, the grounds map and the catalog switch.
+The catalog pill remembers the visitor’s position. Cinema posters open the project pages and the tools open their corresponding skills. Browsers without WebGL 2 have seven still views, the room cards, the grounds map and the catalog switch.
+
+### The gramophone
+
+The normal HTML is self-contained and keeps the record still when disconnected. No keys, song names or listening history are bundled. The player displays the current title, artist and a link to the track. Closing the room stops the checks. The room sound button controls synthesized ambience only.
+
+- **Mac preview** — Place `tools/spotify-preview.command` beside `mental-palace-entrance.html` in Downloads. Open the launcher with Spotify running on this Mac. macOS may ask for permission to read Spotify. The launcher serves the preview on a random loopback port using Python 3. Closing its Terminal window stops it.
+- **Optional website connection** — The site is static. Run `tools/spotify-relay.mjs` separately on a private host with Node 20 or newer. Register `http://127.0.0.1:8768/callback` for the [Spotify app](https://developer.spotify.com/dashboard) and set `SPOTIFY_CLIENT_ID` in the environment. Run `node tools/spotify-relay.mjs connect` and open the printed link as the owner. For a remote server, forward the callback port over SSH. The [PKCE flow](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow) asks for `user-read-currently-playing`. The grant lives in `~/.config/anthony-playing/grant.json`, outside the checkout. Run `connect` again if it expires.
+- **Going live** — With the same system user, `node tools/spotify-relay.mjs serve` listens on `127.0.0.1:8769`. Only expose `GET /now-playing` through HTTPS when current listening is meant to be public. Put the full HTTPS address in the `palace-now-playing` meta tag in `index.html` and regenerate project pages with `python3 tools/play.py`. The endpoint returns only the [current track](https://developer.spotify.com/documentation/web-api/reference/get-the-users-currently-playing-track) fields the gramophone needs. Pauses, podcasts and local files yield `{"playing":false}`. A disconnection returns 503. Leave the meta tag empty to disable website requests.
 
 ### Maintaining the walk
 
+- `assets/palace/cottage.js` assembles the sitting room. Edit `items/sitting-room.js` for object models and text, `cottage-items.js` for placement, `cottage-plan.js` for collisions and arrival points, and `cottage-map.js` for the matching map. `threshold.js` shows the destination through the hinged doors.
 - `assets/palace/grounds-layout.js` defines destinations, display slots and the walkable floor. `postage.js` holds the object stamps and their arrival poses. `walk-floor.js` plans routes on paving and handles free movement on the wider grounds. The picker, controls, phone motion and on-screen controls feed the same camera in `click-walk.js`.
-- Run `node --test tools/grounds.test.mjs tools/navigation.test.mjs` to check routes, collision handling, controls and catalog coverage. With Chrome and `playwright-core`, run `node tools/navigation-check.cjs http://localhost:8000/` to exercise real mouse, keyboard and simultaneous touch inputs. Pass the exported HTML path instead of the URL to run the same checks offline.
+- Run `node --test tools/*.test.mjs` to check routes, collision handling, controls and catalog coverage. With Chrome and `playwright-core`, run `node tools/navigation-check.cjs http://localhost:8000/` to exercise real mouse, keyboard and simultaneous touch inputs. Use `node tools/intro-check.cjs http://localhost:8000/` for the logo, both pills, object cards and both doors. Set `WEBKIT=1` for the WebKit intro test. Both scripts accept an exported HTML path for offline checks.
 - `countryside.js` assembles the landscape, cottage and patio. `grounds.js` assembles the venues and exhibits. Shared geometry, material and lighting helpers live in `village-kit.js`. `film.js` handles ambient occlusion, glow and color. The soundscape and instruments synthesize audio locally.
 - The cinema reads the live project list. After changing share artwork, run `python3 tools/grounds_prints.py` with Pillow to refresh the poster texture. The garage reads the skill names and anchors from `/catalog/skills/`.
 - Serve the site locally, then run `node tools/bake-grounds.cjs http://localhost:8000` to refresh static views. This needs `playwright-core` and Chrome (set `CHROME` to override the macOS default). The optional `node tools/night-walk.cjs http://localhost:8000 ~/Downloads/mental-palace-night-walk.mp4` renders the tour from the same scene using FFmpeg.
-- Run `python3 tools/play.py --check` to verify the generated project pages. Run `python3 tools/entrance.py --esbuild /path/to/esbuild` to write the self-contained preview to Downloads. Only the exported preview includes the right-click location picker.
+- Run `python3 tools/play.py --check` to verify the generated project pages. Run `python3 tools/entrance.py --esbuild /path/to/esbuild` to write the self-contained preview to Downloads. Only the exported preview includes the right-click location picker and **Shift + I** to replay the opening.
+- `node tools/wordmark.cjs http://localhost:8000/` exports the settled logo as SVG and PNG in Downloads with Chrome, Playwright and `pdftocairo`. Use `node tools/intro-film.cjs http://localhost:8000/ ~/Downloads/mental-palace-intro.mp4` to record both choices with FFmpeg.
 
 ## Item showroom
 

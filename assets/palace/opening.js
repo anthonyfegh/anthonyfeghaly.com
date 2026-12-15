@@ -17,6 +17,7 @@ export function playOpening(root, paint, motion, choose) {
     root.dataset.phase = value;
   }
   function wake() {
+    paint();
     clearTimeout(timer);
     cancelAnimationFrame(frame);
     skip.hidden = true;
@@ -94,9 +95,12 @@ export function playOpening(root, paint, motion, choose) {
       // Cap long frames so the center pose is painted before the fade starts.
       if (previous !== undefined) elapsed += Math.min(60, now - previous);
       previous = now;
-      const progress = Math.min(1, elapsed / 780);
+      const progress = Math.min(1, elapsed / 765);
+      // Allow the blue pixels to hold in register for one beat.
+      const duration = mode === 'catalog' ? 1125 : 935;
+      const opening = Math.max(0, Math.min(1, (elapsed - 710) / duration));
       const t = progress * progress * (3 - 2 * progress);
-      renderRoom?.lift(mode, t);
+      renderRoom?.lift(mode, t, opening);
       if (!stage.querySelector('canvas')) {
         const area = room.getBoundingClientRect(),
           hit = button.getBoundingClientRect();
@@ -104,14 +108,17 @@ export function playOpening(root, paint, motion, choose) {
         const y = hit.y + hit.height * 0.4 - area.y - area.height * 0.017;
         sprite.style.left = x + (area.width / 2 - x) * t + 'px';
         sprite.style.top = y + (area.height / 2 - y) * t - Math.sin(Math.PI * t) * area.height * 0.055 + 'px';
-        sprite.style.width = hit.width * 0.39 * (1 + 0.68 * t) + 'px';
+        sprite.style.width = hit.width * 0.39 * (1 + 1.24 * t + 5.2 * opening ** 3) + 'px';
+        sprite.style.opacity = 1 - opening;
+        sprite.style.filter =
+          'drop-shadow(0 0 ' + opening * 50 + 'px ' + (mode === 'immersive' ? '#ff8b38' : '#4baeff') + ')';
         sprite.style.transform =
-          'translate(-50%, -50%) rotate(' + (mode === 'immersive' ? 1 : -1) * 8 * t + 'deg)';
+          'translate(-50%, -50%) rotate(' + (mode === 'immersive' ? 1 : -1) * 195 * t + 'deg)';
       }
-      if (elapsed < 905 && !motion.matches) frame = requestAnimationFrame(advance);
+      if (opening < 1 && !motion.matches) frame = requestAnimationFrame(advance);
       else {
         phase('choice-out');
-        timer = setTimeout(() => choose(mode), motion.matches ? 0 : 410);
+        timer = setTimeout(() => choose(mode), motion.matches ? 0 : 115);
       }
     }
     frame = requestAnimationFrame(advance);
@@ -127,7 +134,7 @@ export function playOpening(root, paint, motion, choose) {
   );
 
   phase('letters');
-  paint(motion.matches ? 25 : 0);
+  paint(motion.matches ? Infinity : 0);
   skip.hidden = motion.matches;
   if (motion.matches) wake();
   else {
@@ -135,7 +142,7 @@ export function playOpening(root, paint, motion, choose) {
     const credit = (now) => {
       start ??= now;
       const elapsed = now - start;
-      paint(Math.min(25, Math.floor(elapsed / 49)));
+      paint(elapsed);
       if (elapsed < 1720) frame = requestAnimationFrame(credit);
       else blackout();
     };

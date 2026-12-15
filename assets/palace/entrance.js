@@ -13,6 +13,7 @@ import { changeExperience, cancelTransition } from './mode-transition.js';
 import { enableReloadDetection, listenForHardRefresh, replayRequested, savedChoice } from './visit.js';
 import { playOpening } from './opening.js';
 import { sites, visitPose, displayPose } from './grounds-layout.js';
+import { cottageStart } from './cottage-plan.js';
 import { groundsMap } from './grounds-map.js';
 
 const root = document.querySelector('#palace'),
@@ -21,68 +22,7 @@ const namePlate = root.querySelector('#name');
 const modeSwitch = document.querySelector('#mode-switch');
 const sequence = root.querySelector('.sequence');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const letters = [...'ANTHONYFEGHALY'];
-const brands = [
-  'jammin',
-  'co',
-  'hedit',
-  'observatory',
-  'olivio',
-  'quiz',
-  'robot',
-  'forge',
-  'studio',
-  'harmonize',
-  'brain',
-  'founders',
-  'clones',
-  'femme'
-];
-const ink = {
-  A: '7C1211127C',
-  N: '7F0408107F',
-  T: '03017F0103',
-  H: '7F0808087F',
-  O: '3E4141413E',
-  Y: '0304780403',
-  F: '7F09090901',
-  E: '7F49494941',
-  G: '3E41415173',
-  L: '7F40404040'
-};
-const olive = document.querySelector('#olivio .oli').outerHTML;
-function glyph(ch, color) {
-  let cells = '';
-  for (let col = 0; col < 5; col++) {
-    const bits = parseInt(ink[ch].slice(col * 2, col * 2 + 2), 16);
-    for (let row = 0; row < 7; row++)
-      if (bits & (1 << row))
-        cells += '<rect x="' + (col + 0.04) + '" y="' + (row + 0.04) + '" width=".92" height=".92"/>';
-  }
-  return '<svg viewBox="0 0 5 7" fill="' + color + '">' + cells + '</svg>';
-}
-const tiles = letters.map((ch) => {
-  const tile = document.createElement('div');
-  tile.dataset.letter = ch;
-  namePlate.append(tile);
-  return tile;
-});
-function paint(tick) {
-  tiles.forEach((tile, i) => {
-    const brand = brands[(i + Math.max(0, 12 + i - tick) * 5) % brands.length];
-    if (tile.dataset.brand === brand) return;
-    const ch = letters[i];
-    tile.dataset.brand = brand;
-    tile.className = 'letter b-' + brand;
-    if (brand === 'robot') tile.innerHTML = glyph(ch, '#eeff00');
-    else if (brand === 'olivio' && ch === 'O') tile.innerHTML = olive;
-    else {
-      const span = document.createElement('span');
-      span.textContent = brand === 'co' ? ch.toLowerCase() : ch;
-      tile.replaceChildren(span);
-    }
-  });
-}
+const paint = window.createAnthonyMark(namePlate);
 
 const readerHost = document.getElementById('catalog-reader'),
   track = root.querySelector('.walk-track');
@@ -95,7 +35,8 @@ let world,
   seen = false,
   area = 'patio',
   pendingPose,
-  pendingItem;
+  pendingItem,
+  stillCards;
 const reader = catalogReader(
   readerHost,
   (path) => {
@@ -111,18 +52,21 @@ const reader = catalogReader(
 );
 
 function visit(key, objectPose) {
-  if (world) world.travel(objectPose || { ...visitPose(key), title: sites[key].name });
+  const target =
+    objectPose || (key === 'cottage' ? cottageStart : { ...visitPose(key), title: sites[key].name });
+  if (world) world.travel(target);
   else {
-    pendingPose = visitPose(key);
+    pendingPose = target;
     place(key);
     remember();
+    if (target.furnishing && root.classList.contains('still')) openStillCard(target);
   }
 }
 const drawMap = groundsMap(map, visit, () => world?.freePose() || pendingPose, visitPose);
 function place(key) {
   area = key;
   root.dataset.view = key;
-  root.setAttribute('aria-label', sites[key].name);
+  root.setAttribute('aria-label', key === 'cottage' ? 'The sitting room' : sites[key].name);
   modeSwitch.href = address(catalogFor(key));
   if (map.open) drawMap();
 }
@@ -131,7 +75,7 @@ function remember() {
     history.replaceState(
       {
         ...history.state,
-        palaceRoom: 'patio',
+        palaceRoom: area === 'cottage' ? 'cottage' : 'patio',
         groundsArea: area,
         freePose: world?.freePose() || pendingPose
       },
@@ -188,6 +132,9 @@ function toggleMode() {
   if (returnHere) {
     freePose = past.freePose;
     key = past.groundsArea || site;
+  } else if (site === 'patio' && !index && !where.item) {
+    key = 'cottage';
+    freePose = cottageStart;
   } else if (where.item === 'mailbox')
     freePose = { room: 'patio', x: -1.55, z: 20.55, yaw: -0.5, pitch: -0.19 };
   else if (where.item === 'olivio') freePose = { room: 'patio', x: 0.4, z: 11.2, yaw: -0.1, pitch: -0.28 };
@@ -210,7 +157,7 @@ function toggleMode() {
   history.replaceState({ ...past, catalogY: current.y }, '', address(current.path));
   history.pushState(
     {
-      palaceRoom: 'patio',
+      palaceRoom: key === 'cottage' ? 'cottage' : 'patio',
       groundsArea: key,
       freePose,
       groundsMap: index,
@@ -237,7 +184,7 @@ function sync(fromPill = false) {
   const original = currentPath(),
     path = catalogAlias(original),
     state = history.state || {};
-  // Old indoor bookmarks and saved poses now arrive outside.
+  // Preserve old bookmarks for the retired index walk.
   const legacyHall = state.walkIndex && path === catalogFor('bedroom');
   const catalog = !!path && !legacyHall,
     changed = catalog !== isCatalog();
@@ -247,6 +194,7 @@ function sync(fromPill = false) {
     document.documentElement.dataset.experience = catalog ? 'catalog' : 'palace';
     showControls(catalog);
     world?.resetInspection();
+    stillCards?.reset();
     map.open = false;
     if (catalog) {
       world?.setVisible(false);
@@ -264,13 +212,24 @@ function sync(fromPill = false) {
         else document.getElementById('catalog')?.scrollIntoView();
       }
     } else {
-      const key = Object.hasOwn(sites, state.groundsArea)
-        ? state.groundsArea
-        : ['skills', 'projects'].includes(state.palaceRoom)
-          ? state.palaceRoom
-          : 'patio';
+      const key =
+        state.palaceRoom === 'cottage'
+          ? 'cottage'
+          : Object.hasOwn(sites, state.groundsArea)
+            ? state.groundsArea
+            : ['skills', 'projects'].includes(state.palaceRoom)
+              ? state.palaceRoom
+              : 'patio';
       pendingPose =
-        state.freePose?.room === 'patio' ? state.freePose : key !== 'patio' ? visitPose(key) : undefined;
+        key === 'cottage'
+          ? state.freePose?.room === 'cottage'
+            ? state.freePose
+            : cottageStart
+          : state.freePose?.room === 'patio'
+            ? state.freePose
+            : key !== 'patio'
+              ? visitPose(key)
+              : undefined;
       pendingItem = state.palaceItem;
       place(key);
       map.open = Boolean(state.groundsMap || legacyHall);
@@ -283,7 +242,10 @@ function sync(fromPill = false) {
     }
   }
   function settle() {
-    if (catalog) return;
+    if (catalog) {
+      if (fromPill) reader.startMark();
+      return;
+    }
     reader.unload();
     readerHost.hidden = true;
     document.documentElement.removeAttribute('data-catalog-reader');
@@ -308,7 +270,18 @@ function sync(fromPill = false) {
     settle();
   }
 }
+async function openStillCard(target) {
+  // Keep the first map click even if a slow connection is still loading
+  // the cards. A newer pin or a switch to the catalog supersedes it.
+  if (!stillCards) {
+    const { stillItems } = await import('./still-cards.js');
+    stillCards ??= stillItems(stage, goCatalog);
+  }
+  if (pendingPose === target && !isCatalog()) stillCards.open(target.furnishing);
+}
 function still() {
+  world?.resetInspection();
+  if (world) pendingPose = world.freePose();
   world?.setVisible(false);
   world = null;
   stage.replaceChildren();
@@ -429,7 +402,9 @@ async function start() {
     document.documentElement.classList.remove('direct');
     window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
   } else if (!currentPath() && new URLSearchParams(location.search).get('mode') === 'immersive') {
-    history.replaceState({ palaceRoom: 'patio' }, '', address(null));
+    history.replaceState({ palaceRoom: 'cottage' }, '', address(null));
+  } else if (!currentPath() && !history.state?.palaceRoom && choice === 'immersive') {
+    history.replaceState({ palaceRoom: 'cottage' }, '', address(null));
   } else if (!currentPath() && !history.state?.palaceRoom && choice === 'catalog') {
     history.replaceState({}, '', address(catalogFor('patio')));
   }
@@ -437,7 +412,7 @@ async function start() {
   else
     opening = playOpening(root, paint, motion, (mode) => {
       history.replaceState(
-        { palaceRoom: 'patio', pillChoice: mode },
+        { palaceRoom: 'cottage', pillChoice: mode },
         '',
         address(mode === 'catalog' ? catalogFor('patio') : null)
       );

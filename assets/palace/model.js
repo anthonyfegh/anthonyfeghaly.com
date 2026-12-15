@@ -224,6 +224,42 @@ function windows(parent, kit, back = false) {
   attach(parent, b, kit.material);
 }
 
+// Both views use the same carved cedar leaves, with the pivot at each hinge.
+export function cottageDoors(parent, material, z, offsetY = 0) {
+  const door = groupAt(parent, 0, offsetY, z);
+  const leaves = [];
+  for (const d of [-1, 1]) {
+    const hinge = groupAt(door, d * 0.68, 0, 0);
+    const b = solids(),
+      x = -d * 0.335,
+      z = 0;
+    b.box(x, 1.38, z + 0.01, 0.668, 2.018, 0.085, green);
+    for (const dx of [-0.275, 0.275]) b.box(x + dx, 1.41, z + 0.067, 0.077, 1.97, 0.055, sea);
+    for (const [y, h] of [
+      [0.84, 0.49],
+      [1.808, 0.79]
+    ]) {
+      b.box(x, y, z + 0.068, 0.48, h, 0.049, '#11565b');
+      b.box(x, y, z + 0.102, 0.42, h - 0.071, 0.033, '#218b82');
+      b.box(x, y, z + 0.123, 0.198, 0.198, 0.033, '#296760', [0, 0, Math.PI / 4]);
+      b.box(x, y, z + 0.148, 0.118, 0.118, 0.019, '#209d8d', [0, 0, Math.PI / 4]);
+    }
+    for (const y of [0.49, 1.25, 2.3]) b.box(x, y, z + 0.085, 0.66, 0.082, 0.063, sea);
+    b.box(x - d * 0.19, 1.41, z + 0.12, 0.081, 0.203, 0.033, brass);
+    b.lump(x - d * 0.19, 1.43, z + 0.16, 0.047, 0.045, 0.049, brass, 0, 1);
+    b.place(new T.TorusGeometry(0.056, 0.013, 6, 14), brass, x - d * 0.19, 1.38, z + 0.185);
+
+    if (d < 0) b.box(0.672, 1.379, 0.071, 0.044, 2.014, 0.042, sea);
+    attach(hinge, b, material);
+    leaves.push(hinge);
+  }
+  door.swing = (openness) => {
+    leaves[0].rotation.y = -openness * 1.55;
+    leaves[1].rotation.y = openness * 1.55;
+  };
+  return door;
+}
+
 function doorway(parent, b, kit) {
   const z = 2.58,
     spring = 2.39;
@@ -243,25 +279,10 @@ function doorway(parent, b, kit) {
   }
   for (const r of [0.22, 0.52, 0.672]) molding(b, 0, spring, z + 0.067, r, 0.034, 0.073, [green], 15);
   for (const d of [-1, 1]) {
-    const x = d * 0.345;
     for (let i = 0; i < 7; i++)
       b.box(d * 0.815, 0.44 + (i + 0.5) * 0.28, z + 0.04, 0.195, 0.275, 0.205, limestone[(i + 3) % 5]);
-    b.box(x, 1.38, z + 0.01, 0.668, 2.018, 0.085, green);
-    for (const dx of [-0.275, 0.275]) b.box(x + dx, 1.41, z + 0.067, 0.077, 1.97, 0.055, sea);
-    for (const [y, h] of [
-      [0.84, 0.49],
-      [1.808, 0.79]
-    ]) {
-      b.box(x, y, z + 0.068, 0.48, h, 0.049, '#11565b');
-      b.box(x, y, z + 0.102, 0.42, h - 0.071, 0.033, '#218b82');
-      b.box(x, y, z + 0.123, 0.198, 0.198, 0.033, '#296760', [0, 0, Math.PI / 4]);
-      b.box(x, y, z + 0.148, 0.118, 0.118, 0.019, '#209d8d', [0, 0, Math.PI / 4]);
-    }
-    for (const y of [0.49, 1.25, 2.3]) b.box(x, y, z + 0.085, 0.66, 0.082, 0.063, sea);
-    b.box(x - d * 0.19, 1.41, z + 0.12, 0.081, 0.203, 0.033, brass);
-    b.lump(x - d * 0.19, 1.43, z + 0.16, 0.047, 0.045, 0.049, brass, 0, 1);
-    b.place(new T.TorusGeometry(0.056, 0.013, 6, 14), brass, x - d * 0.19, 1.38, z + 0.185);
   }
+  const door = cottageDoors(parent, kit.material, z);
   b.box(0, spring - 0.012, z + 0.04, 1.44, 0.102, 0.136, green);
   for (let i = 0; i < 3; i++)
     slab(b, 0, 0.202 + i * 0.112, 3.22 - i * 0.23, 2.16 - i * 0.18, 0.13, 0.66, 0.07, limestone[i]);
@@ -273,6 +294,7 @@ function doorway(parent, b, kit) {
     lantern(b, kit.lamps, x, 2.32, z + 0.267, 1.06);
     kit.glow(x, 2.33, z + 0.267, 2.64, '#ff933a', 0.91);
   }
+  return door;
 }
 
 function chimney(parent, elapsed) {
@@ -360,7 +382,7 @@ export function makeHouse(parent, kit) {
   roof(b, rand);
   windows(parent, kit);
   windows(groupAt(parent, 0, 0, 0, Math.PI), kit, true);
-  doorway(parent, b, kit);
+  const door = doorway(parent, b, kit);
   for (const x of [-3.15, -1.23, 3.32, 1.12, -4.24, 4.29]) {
     const z = Math.abs(x) > 4 ? 3.72 : 3.08 + rand() * 0.24;
     const r = 0.155 + rand() * 0.205;
@@ -397,4 +419,5 @@ export function makeHouse(parent, kit) {
   parent.add(sign);
   attach(parent, b, kit.material);
   chimney(parent, kit.elapsed);
+  return door;
 }

@@ -9,6 +9,10 @@ import { soundscape } from './soundscape.js';
 import { nightClock } from './night.js';
 import { oliCameraTake, oliCameraLock } from './oli-camera.js';
 import { buildGrounds } from './grounds.js';
+import { buildCottage } from './cottage.js';
+import { cottageStart, outsideStep, roomStop } from './cottage-plan.js';
+import { throughDoor } from './threshold.js';
+import { bind } from './venue.js';
 import { district } from './grounds-layout.js';
 
 export function createWorld(host, navigation) {
@@ -29,7 +33,14 @@ export function createWorld(host, navigation) {
   host.append(renderer.domElement);
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(60, 1, 0.045, 260);
-  scene.fog = new T.FogExp2('#47588b', 0.0138);
+  const mist = new T.FogExp2('#47588b', 0.0138);
+  const outdoors = new T.Group();
+  scene.add(outdoors);
+  let cottage,
+    setting,
+    grounds,
+    indoors = false,
+    passage;
   const hemi = new T.HemisphereLight('#99bafb', '#aa788c', 1.0);
   const moon = new T.DirectionalLight('#b0d7ff', 1.5),
     rim = new T.DirectionalLight('#ffd1ac', 0.6);
@@ -41,9 +52,7 @@ export function createWorld(host, navigation) {
   moon.target.position.set(0, 0, 13);
   moon.position.set(10, 22, -9);
   rim.position.set(-5, 5, 11);
-  scene.add(hemi, moon, moon.target, rim);
-  const setting = countryside(software);
-  scene.add(setting.group);
+  outdoors.add(hemi, moon, moon.target, rim);
   const root = host.parentElement,
     calm = matchMedia('(prefers-reduced-motion: reduce)'),
     clock = nightClock();
@@ -68,6 +77,7 @@ export function createWorld(host, navigation) {
     visible &&
     !document.hidden &&
     !greeting &&
+    !passage &&
     !inspection.active &&
     root.dataset.phase === 'ready' &&
     !document.querySelector('dialog[open],.mode-curtain') &&
@@ -77,10 +87,11 @@ export function createWorld(host, navigation) {
     camera,
     canvas: renderer.domElement,
     scene: () => scene,
-    room: () => 'patio',
+    room: () => (indoors ? 'cottage' : 'patio'),
     enabled,
     changed(eye) {
-      if (greeted || calm.matches || eye.z <= 12.5 || eye.z >= 14.4 || Math.abs(eye.x) >= 1.55) return;
+      if (indoors || greeted || calm.matches || eye.z <= 12.5 || eye.z >= 14.4 || Math.abs(eye.x) >= 1.55)
+        return;
       greeted = true;
       try {
         sessionStorage.setItem('palace.oliEntrance.seen', '1');
@@ -89,6 +100,7 @@ export function createWorld(host, navigation) {
       walking.showMark(false);
       greeting = oliCameraTake(setting.rug);
       ambience.cue('oli-entrance');
+      guard.setAttribute('aria-label', 'Oli on the patio');
       guard.showModal();
     },
     ownsDrag: (id) => interaction.ownsDrag(id),
@@ -106,7 +118,7 @@ export function createWorld(host, navigation) {
     redraw,
     focus: walking.focusOn,
     canFocus: () => !walking.enRoute && !walking.manual,
-    itemRoot: () => setting.group,
+    itemRoot: () => (indoors ? cottage.group : setting.group),
     activate(item, button, point) {
       walking.cancel();
       root.dataset.walkUsed = '';
@@ -124,10 +136,85 @@ export function createWorld(host, navigation) {
     }
     redraw();
   });
-  const grounds = buildGrounds(setting.group, navigation.catalog, redraw, setting.kit);
-  setting.items.push(grounds.globe);
-  setting.kit.flora.finish();
-  setting.kit.finish();
+  function prepare(inside) {
+    if (inside && !cottage) {
+      cottage = buildCottage(redraw, navigation.catalog);
+      scene.add(cottage.group);
+      const door = bind(cottage.door, 'outside', () => cross(false));
+      door.userData.walkTo = roomStop('outside');
+      door.userData.itemLabel = 'The village';
+    } else if (!inside && !setting) {
+      setting = countryside(software);
+      outdoors.add(setting.group);
+      grounds = buildGrounds(setting.group, navigation.catalog, redraw, setting.kit);
+      setting.items.push(grounds.globe);
+      setting.kit.flora.finish();
+      setting.kit.finish();
+      const door = bind(setting.door, 'inside', () => cross(true));
+      door.userData.walkTo = { ...outsideStep, yaw: 0, pitch: -0.11, title: 'The sitting room' };
+      door.userData.itemLabel = 'The sitting room';
+    }
+  }
+  function chooseScene(inside) {
+    prepare(inside);
+    if (inside) grounds?.stop();
+    indoors = inside;
+    scene.fog = indoors ? null : mist;
+    outdoors.visible = !indoors;
+    if (cottage) {
+      cottage.group.visible = indoors;
+      cottage.visible(visible && indoors);
+    }
+    shadowsReady = false;
+  }
+  function endPassage() {
+    if (!passage) return;
+    passage.dispose();
+    passage = null;
+    if (guard.open) guard.close();
+  }
+  function cross(inside, onward) {
+    walking.cancel();
+    interaction.reset();
+    const destination = inside ? cottageStart : outsideStep;
+    const enter = () => {
+      endPassage();
+      restore(destination);
+      if (onward) walking.travel(onward);
+      navigation.place(inside ? 'cottage' : 'patio');
+      navigation.save();
+    };
+    if (calm.matches || !visible) return enter();
+    const door = indoors ? cottage.door : setting.door;
+    prepare(inside);
+    const frame = throughDoor(
+      renderer,
+      scene,
+      camera,
+      door,
+      destination,
+      fieldOfView(inside),
+      (preview, nextCamera) => {
+        const showRoom = preview ? inside : indoors;
+        outdoors.visible = !showRoom;
+        cottage.group.visible = showRoom;
+        scene.fog = showRoom ? null : mist;
+        renderer.shadowMap.needsUpdate = true;
+        if (!preview) return;
+        const time = performance.now();
+        if (inside) cottage.advance(time, false);
+        else updateGrounds(time, 0, nextCamera);
+      }
+    );
+    passage = { ...frame, enter };
+    guard.setAttribute('aria-label', inside ? 'Entering the sitting room' : 'Stepping outside');
+    guard.showModal();
+    redraw();
+  }
+  function fieldOfView(inside) {
+    const aspect = host.clientWidth / Math.max(1, host.clientHeight);
+    return 59 + (inside ? 22 : 25) * (1 - T.MathUtils.smoothstep(aspect, 0.55, 1.45));
+  }
   let pose;
   function resize() {
     const w = Math.max(1, host.clientWidth),
@@ -137,18 +224,29 @@ export function createWorld(host, navigation) {
     );
     renderer.setSize(w, h, false);
     const narrow = 1 - T.MathUtils.smoothstep(w / h, 0.55, 1.45);
-    pose = {
-      eye: new T.Vector3(0.26, 1.685, 22.82 + 1.6 * narrow),
-      at: new T.Vector3(-1.11 - narrow * 0.41, 1.845, 12.35),
-      fov: 59 + 25 * narrow,
-      offsetX: 0,
-      offsetY: 0
-    };
+    pose = indoors
+      ? {
+          eye: new T.Vector3(0, 1.62, 2.16),
+          at: new T.Vector3(-0.2, 1.04, -2.5),
+          fov: fieldOfView(true),
+          offsetX: 0,
+          offsetY: 0
+        }
+      : {
+          eye: new T.Vector3(0.26, 1.685, 22.82 + 1.6 * narrow),
+          at: new T.Vector3(-1.11 - narrow * 0.41, 1.845, 12.35),
+          fov: fieldOfView(false),
+          offsetX: 0,
+          offsetY: 0
+        };
     redraw();
   }
   function restore(saved, item) {
+    endPassage();
     inspection.reset();
     interaction.reset();
+    endGreeting();
+    chooseScene(saved?.room === 'cottage');
     resize();
     walking.setPose(pose, saved);
     pendingItem = item;
@@ -167,53 +265,65 @@ export function createWorld(host, navigation) {
     if (!visible || document.hidden) return;
     const dt = Math.min(100, time - last);
     last = time;
-    if (!greeting && !inspection.active) walking.update(time);
+    if (!greeting && !passage && !inspection.active) walking.update(time);
     walking.aim(pose);
     aimGardenCamera(camera, pose, host.clientWidth, host.clientHeight);
     if (greeting && !greeting(camera, time)) endGreeting();
+    if (passage?.step(dt)) return passage.enter();
     const heading = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     if (bearing !== heading) {
       compass.style.setProperty('--north', heading + 'rad');
       bearing = heading;
     }
-    ambience.mix(camera.position, -heading, walking.enRoute && !greeting && !inspection.active, walking.pace);
-    const next = district(pose.eye.x, pose.eye.z);
+    ambience.mix(
+      camera.position,
+      -heading,
+      walking.enRoute && !greeting && !inspection.active,
+      walking.pace,
+      indoors
+    );
+    const next = indoors ? 'cottage' : district(pose.eye.x, pose.eye.z);
     if (next !== area) {
       area = next;
       navigation.place(next);
     }
     if (pendingItem) {
-      const item = setting.items.find((i) => i.userData.palaceItem === pendingItem);
+      const item = (indoors ? cottage : setting).items.find((i) => i.userData.palaceItem === pendingItem);
       pendingItem = null;
       if (interaction.inReach(item)) inspection.open(item, root);
     }
-    const seconds = calm.matches ? 0 : clock(time);
-    lightCountry(setting, hemi, moon, rim, seconds);
     if (!shadowsReady) {
       renderer.shadowMap.needsUpdate = true;
       shadowsReady = true;
     }
-    const playing = grounds.advance(time, dt, calm.matches, camera);
+    const playing = indoors ? false : updateGrounds(time, dt);
+    if (indoors) cottage.advance(time, calm.matches);
+    drawScene(scene, inspection.frame(time));
+    interaction.draw(time);
+    if (passage || walking.moving || greeting || inspection.moving || playing) redraw();
+    else if (!calm.matches) timer = setTimeout(redraw, 23);
+    else if (ambience.playing) timer = setTimeout(redraw, 150);
+  }
+  function updateGrounds(time, dt, view = camera) {
+    const seconds = calm.matches ? 0 : clock(time);
+    lightCountry(setting, hemi, moon, rim, seconds);
+    const playing = grounds.advance(time, dt, calm.matches, view);
     setting.rug.setWeaveDetail(
       !!greeting ||
         inspection.id === 'olivio' ||
-        (Math.abs(camera.position.x) < 5.35 && Math.abs(camera.position.z - setting.rug.position.z) < 8.6)
+        (Math.abs(view.position.x) < 5.35 && Math.abs(view.position.z - setting.rug.position.z) < 8.6)
     );
     // The globe cruises even when it is on the other side of the village.
     // Only foreground motion should hold the entire scene at the display rate.
     let moving = false;
     for (const item of setting.items) {
       if (
-        item.advance?.(time, !calm.matches, camera.position) &&
+        item.advance?.(time, !calm.matches, view.position) &&
         (item !== grounds.globe || Math.abs(item.spinSpeed) > 0.25)
       )
         moving = true;
     }
-    drawScene(scene, inspection.frame(time));
-    interaction.draw(time);
-    if (walking.moving || greeting || inspection.moving || playing || moving) redraw();
-    else if (!calm.matches) timer = setTimeout(redraw, 23);
-    else if (ambience.playing) timer = setTimeout(redraw, 150);
+    return playing || moving;
   }
   function redraw() {
     if (visible && !document.hidden && !raf) raf = requestAnimationFrame(draw);
@@ -221,9 +331,11 @@ export function createWorld(host, navigation) {
   function setVisible(on) {
     visible = on;
     ambience.show(on);
+    cottage?.visible(on && indoors);
     if (on) redraw();
     else {
-      grounds.stop();
+      grounds?.stop();
+      endPassage();
       endGreeting();
       walking.suspend();
       interaction.reset();
@@ -238,7 +350,7 @@ export function createWorld(host, navigation) {
   new ResizeObserver(resize).observe(host);
   calm.addEventListener('change', redraw);
   import.meta.palaceReview?.(() =>
-    visible && !inspection.active && !greeting ? { scene, camera, room: area } : null
+    visible && !inspection.active && !greeting && !passage ? { scene, camera, room: area } : null
   );
   return {
     restore,
@@ -254,6 +366,12 @@ export function createWorld(host, navigation) {
     travel(p) {
       inspection.reset();
       interaction.reset();
+      if ((p.room === 'cottage') !== indoors) {
+        const door = indoors ? cottage.door : setting.door;
+        const enter = () => cross(!indoors, p.title ? p : undefined);
+        if (calm.matches) return enter();
+        return walking.travel(door.userData.walkTo, enter);
+      }
       walking.travel(p);
       redraw();
     },

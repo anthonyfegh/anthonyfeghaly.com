@@ -1,3 +1,5 @@
+import { roomLeaf } from './cottage-map.js';
+import { outsideStep } from './cottage-plan.js';
 import { sites } from './grounds-layout.js';
 import { floorRoute } from './walk-floor.js';
 import { stampBook } from './postage.js';
@@ -440,15 +442,24 @@ export function groundsMap(element, visit, position, visitPose) {
   const pages = element.querySelectorAll('.plan-heading button[aria-controls]');
   const objects = element.querySelector('.stamp-book'),
     plan = element.querySelector('.plan-drawing');
+  const room = element.querySelector('#walk-room'),
+    drawRoom = roomLeaf(element, enter);
   const keyText = element.querySelector('.plan-key span');
   const palace = element.closest('#palace');
   const status = element.querySelector('.map-action');
   const buttons = [...element.querySelectorAll('[data-place]')];
   let page;
   function draw(key) {
-    if (!element.open || plan.hidden) return;
+    if (!element.open) return;
+    const here = position();
+    if (!room.hidden) {
+      drawRoom(here);
+      status.textContent = here?.room === 'cottage' ? 'Choose an object' : 'Visit the sitting room';
+      return;
+    }
+    if (plan.hidden) return;
     page ??= artwork();
-    const pos = position() || { x: 0.26, z: 22.82, yaw: -0.13 };
+    const pos = here?.room === 'cottage' ? outsideStep : here || { x: 0.26, z: 22.82, yaw: -0.13 };
     const still = element.closest('.still');
     status.textContent = key ? 'Visit ' + sites[key].name : still ? 'Choose a view' : 'Choose where to walk';
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -496,11 +507,19 @@ export function groundsMap(element, visit, position, visitPose) {
     if (!objects.hidden) status.textContent = where || '';
   }
   function showPage(page) {
-    if (!palace.hasAttribute('data-free-walk')) page = plan;
-    for (const leaf of [plan, objects, guide]) leaf.hidden = leaf !== page;
-    element.toggleAttribute('data-objects', page === objects);
+    if (!palace.hasAttribute('data-free-walk') && page !== room) page = plan;
+    for (const leaf of [plan, objects, guide, room]) leaf.hidden = leaf !== page;
+    element.toggleAttribute(
+      'data-objects',
+      page === objects || (page === room && position()?.room !== 'cottage')
+    );
     keyText.parentElement.hidden = page === guide;
-    keyText.textContent = page === objects ? 'Pick a stamp to walk there' : 'You’re here';
+    keyText.textContent =
+      page === objects
+        ? 'Pick a stamp to walk there'
+        : page === room && position()?.room !== 'cottage'
+          ? 'Inside the house'
+          : 'You’re here';
     for (const tab of pages)
       tab.setAttribute('aria-pressed', String(tab.getAttribute('aria-controls') === page.id));
     if (page === objects) describe();
@@ -551,7 +570,10 @@ export function groundsMap(element, visit, position, visitPose) {
   };
   element.querySelector('.map-close').onclick = close;
   element.addEventListener('toggle', () => {
-    if (element.open) showPage(!guide.hidden ? guide : objects.hidden ? plan : objects);
+    if (element.open)
+      showPage(
+        !guide.hidden ? guide : position()?.room === 'cottage' ? room : objects.hidden ? plan : objects
+      );
     else if (!guide.hidden) showPage(plan);
   });
   document.addEventListener('keydown', (e) => {
@@ -574,7 +596,7 @@ export function groundsMap(element, visit, position, visitPose) {
       else {
         element.open = true;
         showPage(guide);
-        pages[2].focus({ preventScroll: true });
+        element.querySelector('[aria-controls="walk-guide"]').focus({ preventScroll: true });
       }
       e.preventDefault();
     }

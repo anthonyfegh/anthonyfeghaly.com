@@ -17,7 +17,8 @@ export function soundscape(root, redraw) {
     nextStep = 0,
     nextMix = -Infinity,
     foot = 1,
-    nextPurr = 0;
+    nextPurr = 0,
+    nextEmber = 0;
   function channel(hz, q = 1) {
     const src = ctx.createBufferSource(),
       filter = ctx.createBiquadFilter(),
@@ -90,6 +91,24 @@ export function soundscape(root, redraw) {
       p.disconnect();
     };
     tone(now, 143, 81, 0.034, 0.14, foot * 0.15);
+  }
+  // A soft pop followed by shorter, brighter ticks. There are no recorded
+  // samples and it only runs while the visitor has switched sound on.
+  function ember(at, volume, side) {
+    const { src, gain } = channel(660 + Math.random() * 1900, 1.08);
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.value = side;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(volume, at + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.00001, at + 0.058);
+    gain.connect(stereo);
+    stereo.connect(bus);
+    src.start(at, Math.random() * 4, 0.065);
+    src.onended = () => {
+      src.disconnect();
+      gain.disconnect();
+      stereo.disconnect();
+    };
   }
   function purr(now) {
     if (now < nextPurr) return;
@@ -167,6 +186,14 @@ export function soundscape(root, redraw) {
         tone(now + 2.123, 604, 977, 0.023, 0.228);
         tone(now + 2.416, 866, 185, 0.023, 0.361);
         tone(now + 3.103, 219, 65, 0.038, 0.182);
+      } else if (id === 'telephone') {
+        for (const offset of [0, 0.148]) {
+          tone(now + offset, 517, 515, 0.018, 0.108);
+          tone(now + offset, 791, 789, 0.008, 0.163);
+        }
+      } else if (id === 'outside' || id === 'inside') {
+        tone(now, 164, 92, 0.044, 0.162);
+        tone(now + 0.069, 337, 205, 0.011, 0.201);
       } else if (id === 'cat') purr(now);
       else if (id === 'fountain') {
         for (const [i, hz] of [587.33, 739.99, 880, 1174.66, 1479.98].entries())
@@ -184,7 +211,7 @@ export function soundscape(root, redraw) {
         };
       } else if (!id.startsWith('jammin-')) tone(now, 587, 584, 0.03, 0.324);
     },
-    mix(eye, heading, moving, pace = 3.65) {
+    mix(eye, heading, moving, pace = 3.65, indoors = false) {
       if (!enabled || !visible) return;
       const t = ctx.currentTime;
       if (moving && pace > 0.18 && t > nextStep) {
@@ -193,6 +220,23 @@ export function soundscape(root, redraw) {
       }
       if (t < nextMix) return;
       nextMix = t + 0.09;
+      if (indoors) {
+        const dx = 2.48 - eye.x,
+          dz = -2.46 - eye.z,
+          d = Math.max(0.65, Math.hypot(dx, dz));
+        const warmth = 1 / (1 + 0.38 * d);
+        air.setTargetAtTime(0.014 + warmth * (0.099 + 0.018 * Math.sin(2.27 * t)), t, 0.15);
+        water.setTargetAtTime(0, t, 0.11);
+        waves.setTargetAtTime(0.029 * warmth, t, 0.2);
+        if (t >= nextEmber) {
+          const side = (0.73 * (dx * Math.cos(heading) + dz * Math.sin(heading))) / d;
+          const volume = (0.056 + 0.079 * Math.random()) * warmth;
+          ember(t, volume, side);
+          if (Math.random() < 0.54) ember(t + 0.024 + Math.random() * 0.107, volume * 0.56, side);
+          nextEmber = t + 0.105 + Math.random() ** 2 * 0.74;
+        }
+        return;
+      }
       const dx = -10 - eye.x,
         dz = 29.896 - eye.z;
       const spring = Math.max(0, 1 - Math.hypot(dx, dz) / 12);

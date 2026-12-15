@@ -2,7 +2,9 @@
 // One connected outdoor plan serves every part of the grounds.
 import { groundsPlan, pavedPlan } from './grounds-layout.js';
 
-const plans = { patio: groundsPlan, paving: pavedPlan };
+import { cottagePlan } from './cottage-plan.js';
+
+const plans = { patio: groundsPlan, paving: pavedPlan, cottage: cottagePlan };
 function inside([l, n, r, s], x, z, pad) {
   return x >= l - pad && x <= r + pad && z >= n - pad && z <= s + pad;
 }
@@ -13,6 +15,7 @@ export function onFloor(room, x, z) {
   );
 }
 export function floorHeight(room, x, z) {
+  if (room === 'cottage') return 0;
   const ramp = Math.min(7.87 - Math.abs(x), z - 2.03, 12.83 - z);
   const t = Math.max(0, Math.min(1, ramp / 0.71));
   return 0.065 + 0.095 * t * t * (3 - 2 * t);

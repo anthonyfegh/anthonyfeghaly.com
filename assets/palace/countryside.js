@@ -302,13 +302,13 @@ export function countryside(economy = false) {
   const cottage = new T.Group();
   cottage.userData.place = 'patio';
   group.add(cottage);
-  makeHouse(cottage, kit);
+  const door = makeHouse(cottage, kit);
   const patio = buildPatio(group, kit);
   const lamp = new T.PointLight('#ffbb78', 10, 9, 2);
   lamp.position.set(-0.58, 2.53, 4.09);
   group.add(lamp);
   fireflies(group, kit);
-  return { group, sky, kit, drift, ...patio };
+  return { group, sky, kit, drift, door, ...patio };
 }
 
 export function lightCountry(setting, hemi, key, fill, seconds) {

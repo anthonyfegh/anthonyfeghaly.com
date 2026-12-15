@@ -14,21 +14,22 @@ function save(dir, name, url) {
   console.log(name, bytes.length);
 }
 
-async function grounds(browser) {
+async function grounds(browser, onlyRoom = false) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   await page.addInitScript(() => {
-    if (self === top) history.replaceState({ palaceRoom: 'patio' }, '');
+    if (self === top) history.replaceState({ palaceRoom: 'cottage' }, '');
   });
   await page.goto(base.href);
   await page.waitForSelector('#palace[data-free-walk] .palace-stage canvas');
   await page.addStyleTag({
     content:
-      '#palace :is(.grounds-map,.walk-hint,.sound-switch,.world-control),.catalog-masthead,#mode-switch {visibility:hidden!important}'
+      '#palace :is(.grounds-map,.walk-hint,.walk-tools,.sound-switch,.world-control),.catalog-masthead,#mode-switch {visibility:hidden!important}'
   });
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
   const views = {
+    cottage: [],
     patio: [],
     projects: [10.08, 17.4, 1.4, 0.05],
     skills: [-10.12, 18.64, -0.94, 0.04],
@@ -37,13 +38,18 @@ async function grounds(browser) {
     lookout: [0, 33.35, Math.PI, -0.018]
   };
   for (const [name, view] of Object.entries(views)) {
-    await page.evaluate(async ([x, z, yaw, pitch]) => {
-      if (x != null) {
-        history.replaceState({ palaceRoom: 'patio', freePose: { room: 'patio', x, z, yaw, pitch } }, '', '');
-        window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
-      }
-      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
-    }, view);
+    if (onlyRoom && name !== 'cottage') continue;
+    await page.evaluate(
+      async ([area, x, z, yaw, pitch]) => {
+        if (area !== 'cottage') {
+          const freePose = x == null ? undefined : { room: 'patio', x, z, yaw, pitch };
+          history.replaceState({ palaceRoom: 'patio', freePose }, '', '');
+          window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+        }
+        for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+      },
+      [name, ...view]
+    );
     const png = await page.screenshot({ type: 'png' });
     const webp = await page.evaluate(async (data) => {
       const img = new Image();
@@ -114,9 +120,9 @@ async function choices(browser) {
   }
 }
 
-async function mailbox(browser) {
+async function itemSheet(browser, id) {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
-  await page.goto(new URL('/showroom/#mailbox', base).href);
+  await page.goto(new URL('/showroom/#' + id, base).href);
   await page.waitForFunction(() =>
     document.querySelector('.contact-sheet .thumb')?.style.backgroundImage.includes('data:image')
   );
@@ -126,7 +132,7 @@ async function mailbox(browser) {
     c.height = 256;
     const ctx = c.getContext('2d');
     const thumbs = document.querySelectorAll('.contact-sheet .thumb');
-    if (thumbs.length !== 4) throw new Error('Expected four mailbox views');
+    if (thumbs.length !== 4) throw new Error('Expected four views of this object');
     for (const [i, t] of thumbs.entries()) {
       const img = new Image();
       img.src = t.style.backgroundImage.split('"')[1];
@@ -135,7 +141,7 @@ async function mailbox(browser) {
     }
     return c.toDataURL('image/webp', 0.91);
   });
-  save(join(__dirname, '../showroom/previews'), 'mailbox', sheet);
+  save(join(__dirname, '../showroom/previews'), id, sheet);
   await page.close();
 }
 
@@ -144,9 +150,13 @@ async function mailbox(browser) {
     executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
   });
   try {
-    await grounds(browser);
+    const onlyRoom = process.argv.includes('--cottage');
+    await grounds(browser, onlyRoom);
+    for (const id of ['telephone', 'gramophone', 'cup', 'drafting', 'handheld', 'sports'])
+      await itemSheet(browser, id);
+    if (onlyRoom) return;
     await choices(browser);
-    await mailbox(browser);
+    await itemSheet(browser, 'mailbox');
   } finally {
     await browser.close();
   }

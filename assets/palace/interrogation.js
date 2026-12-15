@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.min.js';
+import { capsuleLight } from './capsule.js';
 import { seeded } from './geometry.js';
 
 function texture(size, draw) {
@@ -408,6 +409,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
     return { tray, capsule, reflectPill, ...projector(index ? 0xc3e6ff : 0xffe0b0) };
   }
   const doses = buttons.map((_, i) => makeDose(i));
+  const spill = capsuleLight(scene, camera, renderer);
   let active = false,
     raf,
     highlighted,
@@ -456,7 +458,7 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
   }
   const center = new T.Vector3(),
     pillWorld = new T.Vector3();
-  function lift(mode, t) {
+  function lift(mode, t, opening) {
     if (lost) return;
     if (!lifting) {
       const i = buttons.findIndex((button) => button.dataset.pill === mode);
@@ -465,26 +467,55 @@ export function interrogationRoom(root, host, buttons, motion, signal) {
         ...dose,
         side: i ? 1 : -1,
         from: dose.capsule.position.clone(),
-        roll: dose.capsule.rotation.z
+        roll: dose.capsule.rotation.z,
+        yaw: dose.capsule.rotation.y
       };
+      // Draw the two real shells above the blackout, so a nearby edge of the
+      // desk can never cut through the image on a portrait screen.
+      for (const shell of dose.capsule.children) {
+        shell.material.transparent = true;
+        shell.renderOrder = 2;
+      }
       for (const other of doses) {
         other.light.intensity = other === dose ? 18 : 0;
         other.shaft.visible = other === dose;
       }
     }
     const { capsule, tray, light, shaft, from, roll, side } = lifting;
-    // A point on the optical axis stays at the center on every aspect ratio.
-    center.set(0, 0, -1.11).applyMatrix4(camera.matrixWorld);
+    // Lift off the tray on an arc, turn broadside and let the two shells
+    // peel away in depth. The gap stays on the optical axis on narrow screens.
+    const red = mode === 'immersive';
+    const curve = Math.sin(Math.PI * t);
+    const crack = T.MathUtils.smoothstep(opening, 0.025, 0.28);
+    const fly = opening ** 3;
+    const spread = 0.034 * crack + (red ? 1.9 : 4.3) * fly;
+    const front = 0.93 - 0.38 * opening * opening;
+    center.set(0, 0, -front).applyMatrix4(camera.matrixWorld);
     tray.worldToLocal(center);
     capsule.position.lerpVectors(from, center, t);
-    capsule.position.y += 0.1 * Math.sin(Math.PI * t);
-    capsule.rotation.z = roll + side * (0.28 * Math.sin(Math.PI * t) + 0.13 * t);
+    capsule.position.y += 0.24 * curve;
+    capsule.position.x += 0.093 * side * curve;
+    capsule.rotation.z =
+      T.MathUtils.lerp(roll, Math.PI / 2, t) + side * (3.46 * t + 0.24 * curve + 0.48 * opening);
+    capsule.rotation.y = lifting.yaw * (1 - t) + 0.62 * side * curve;
+    capsule.rotation.x = 0.16 + 0.34 * curve;
+    capsule.scale.setScalar(1 + t * 0.18);
+    capsule.children.forEach((shell, i) => {
+      const sign = i ? 1 : -1;
+      shell.position.y = (i ? -0.004 : 0) + sign * spread;
+      shell.rotation.x = -sign * (crack * 0.21 + 1.8 * fly);
+      shell.rotation.y = sign * opening;
+      shell.material.emissive.setHex(red ? 0xff4711 : 0x155dff);
+      shell.material.emissiveIntensity = crack * 0.17 + t * 0.075;
+    });
+    spill(t, opening, red);
     capsule.getWorldPosition(pillWorld);
+    light.intensity = 18 - 12 * t;
     light.target.position.copy(pillWorld);
     light.target.position.y -= from.y * tray.scale.y * (1 - t);
     light.position.x = T.MathUtils.lerp(tray.position.x + side * 0.52, side * 0.12, t);
     light.position.z = 0.67 + 1.15 * t;
-    const pool = T.MathUtils.lerp(0.49, 0.22, t) * tray.scale.x;
+    const pool = T.MathUtils.lerp(0.49, 0.38, t) * tray.scale.x;
     light.angle = Math.atan2(pool, light.position.distanceTo(light.target.position));
     shaft.material.uniforms.density.value = Math.max(0, 1 - 4 * t);
     renderer.shadowMap.needsUpdate = true;

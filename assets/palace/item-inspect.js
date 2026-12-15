@@ -12,7 +12,7 @@ function element(tag, className, text) {
 // The scene keeps its normal camera. A temporary copy holds the close-up,
 // so dismissal can return the original framing on the very next draw.
 export function itemInspection(canvas, camera, redraw) {
-  const closeUp = camera.clone(), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const closeUp = camera?.clone(), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const dialog = element('dialog', 'item-inspection');
   const exitPlane = element('div', 'inspect-exit-plane');
   const panel = element('section', 'inspect-paper');
@@ -29,10 +29,14 @@ export function itemInspection(canvas, camera, redraw) {
   let model = null, menu, origin, trigger, since = 0, departure = null, exitFrom = null;
   let moving = false;
   const bounds = new Box3(), measured = new Box3(), matrix = new Matrix4();
+  let unsubscribe;
   function showContents() {
+    unsubscribe?.();
+    unsubscribe = undefined;
     title.textContent = model.userData.itemLabel;
     dialog.setAttribute('aria-label', title.textContent);
     contents.replaceChildren();
+    if (menu.subscribe) unsubscribe = menu.subscribe(contents, redraw);
     if (menu.description) contents.append(element('p', 'inspect-description', menu.description));
     for (const [index, link] of (menu.links || []).entries()) {
       const row = element('button', 'inspect-link');
@@ -49,6 +53,10 @@ export function itemInspection(canvas, camera, redraw) {
       arrow.setAttribute('aria-hidden', 'true');
       row.append(address, arrow);
       row.onclick = () => {
+        if (link.path && model.openCatalog) {
+          model.openCatalog(link.path);
+          return;
+        }
         title.textContent = 'Leave for ' + link.name + '?';
         dialog.setAttribute('aria-label', title.textContent);
         const stay = element('button', 'inspect-stay', 'Stay here');
@@ -72,6 +80,16 @@ export function itemInspection(canvas, camera, redraw) {
     finishDeparture();
     model = item;
     trigger = opener;
+    menu = item.userData.itemMenu;
+    panel.dataset.appearance = menu.appearance || '';
+    showContents();
+    if (!camera) {
+      // The map also reaches these same cards on machines without WebGL.
+      dialog.classList.add('still-inspection');
+      dialog.showModal();
+      cross.focus({ preventScroll: true });
+      return;
+    }
     origin = point && item.worldToLocal(point.clone());
     // Measure the closed model once, in its own coordinates. Opening a lid
     // or sliding out a postcard must not move the framing during the approach.
@@ -83,9 +101,6 @@ export function itemInspection(canvas, camera, redraw) {
       if (!shape.boundingBox) shape.computeBoundingBox();
       bounds.union(measured.copy(shape.boundingBox).applyMatrix4(matrix.multiplyMatrices(inverse, mesh.matrixWorld)));
     });
-    menu = item.userData.itemMenu;
-    panel.dataset.appearance = menu.appearance || '';
-    showContents();
     panel.style.opacity = '0';
     panel.style.pointerEvents = 'none';
     since = performance.now();
@@ -107,6 +122,8 @@ export function itemInspection(canvas, camera, redraw) {
     panel.inert = false;
   }
   function reset() {
+    unsubscribe?.();
+    unsubscribe = undefined;
     finishDeparture();
     if (!model) return;
     model.setInspection?.(0);
@@ -118,7 +135,7 @@ export function itemInspection(canvas, camera, redraw) {
   }
   function close() {
     if (!model) return;
-    const animate = !calm.matches && Number(panel.style.opacity) > .01;
+    const animate = camera && !calm.matches && Number(panel.style.opacity) > .01;
     const rect = canvas.getBoundingClientRect();
     let from;
     if (animate) {

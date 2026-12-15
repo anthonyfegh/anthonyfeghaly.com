@@ -137,3 +137,20 @@ document.addEventListener('scroll', event => { if (event.target.matches?.('.walk
 window.addEventListener('resize', () => dismiss());
 window.addEventListener('popstate', () => dismiss());
 new MutationObserver(() => dismiss()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-experience'] });
+
+// Shift+I auditions either pill again in the exported preview only. Apply
+// the shortcut to the same-origin catalog sheet when it has keyboard focus.
+function replayOpening(event) {
+  if (!event.shiftKey || event.metaKey || event.altKey || event.ctrlKey ||
+      event.key.toLowerCase() !== 'i' || event.repeat ||
+      event.target?.closest?.('textarea,input,select,[contenteditable=true]')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  location.hash = 'replay-intro';
+}
+window.addEventListener('keydown', replayOpening, true);
+document.getElementById('catalog-reader')?.addEventListener('load', event => {
+  if (event.target.tagName === 'IFRAME') {
+    event.target.contentWindow.addEventListener('keydown', replayOpening, true);
+  }
+}, true);

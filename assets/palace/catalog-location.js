@@ -2,8 +2,9 @@
 const patio = '/catalog/', directory = patio + 'contents/', skills = patio + 'skills/';
 const wall = '/#catalog';
 const counterparts = { mailbox: patio + '#find', olivio: '/play/olivio/' };
-const roomCatalog = { patio, bedroom: directory, skills, projects: wall, garden: patio, library: patio, lookout: patio };
+const roomCatalog = { patio, cottage: patio, bedroom: directory, skills, projects: wall, garden: patio, library: patio, lookout: patio };
 export function catalogFor(room, item) {
+  if (item === 'telephone') return patio + '#find';
   if (item === 'forge') return '/play/forge/';
   return counterparts[item] || roomCatalog[room];
 }
@@ -89,7 +90,7 @@ export function catalogReader(host, navigate, select, immersive) {
     const key = page === skills ? 'skills' : page === directory ? 'contents' : 'patio';
     next.title = { skills: 'Skills catalog', contents: 'Catalog index', patio: 'Catalog overview' }[key];
     next.catalogPage = {
-      path: page, anchor, savedY: y,
+      path: page, anchor, savedY: y, intro: waitForLoad,
       offline: location.protocol === 'file:' ? location.pathname : null,
       immersive() {
         if (next === frame && document.documentElement.dataset.experience === 'catalog') immersive();
@@ -149,5 +150,5 @@ export function catalogReader(host, navigate, select, immersive) {
     route = null;
     host.replaceChildren();
   }
-  return { show, position, unload };
+  return { show, position, unload, startMark: () => frame?.catalogPage?.startMark?.() };
 }

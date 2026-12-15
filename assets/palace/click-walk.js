@@ -187,13 +187,18 @@ export function clickWalk({
   }
   // A tiny adjustment after a walk and a half-turn at a dead end share
   // the same interruptible easing. A longer turn gets more time.
-  function turnBy(angle, toPitch, start) {
+  function turnBy(angle, toPitch, start, reached) {
     const fromYaw = yaw,
       fromPitch = pitch;
     const duration = Math.max(300, Math.abs(angle) * 420, Math.abs(toPitch - pitch) * 500);
     cameraTurn = (_, time) => {
       const t = calm.matches ? 1 : T.MathUtils.smoothstep(time - start, 0, duration);
-      return { yaw: fromYaw + angle * t, pitch: T.MathUtils.lerp(fromPitch, toPitch, t), done: t === 1 };
+      return {
+        yaw: fromYaw + angle * t,
+        pitch: T.MathUtils.lerp(fromPitch, toPitch, t),
+        done: t === 1,
+        reached
+      };
     };
   }
   function walkTo({ point, normal }, title) {
@@ -308,7 +313,7 @@ export function clickWalk({
         guide.hide();
         ui.journey();
         guided = false;
-        if (arrival && followRoute) turnBy(shortest(arrival.yaw - yaw), arrival.pitch, time);
+        if (arrival && followRoute) turnBy(shortest(arrival.yaw - yaw), arrival.pitch, time, arrival.reached);
         arrival = null;
         followRoute = false;
         speed = gait = 0;
@@ -325,6 +330,7 @@ export function clickWalk({
         if (next.done) {
           cameraTurn = null;
           save();
+          next.reached?.();
         }
       }
     }
@@ -342,10 +348,10 @@ export function clickWalk({
   function foot(pose) {
     return new T.Vector3(pose.x, floorHeight(room(), pose.x, pose.z) + 0.053, pose.z);
   }
-  function travel(pose) {
+  function travel(pose, reached) {
     const point = foot(pose);
     if (walkTo({ point, normal: up }, pose.title)) {
-      arrival = pose;
+      arrival = { ...pose, reached };
       guided = true;
       cameraTurn = null;
       ahead(eye, route, 4.65, target);
@@ -353,7 +359,7 @@ export function clickWalk({
       initialTurn = calm.matches ? 0 : Math.min(0.65, Math.abs(shortest(a)) * 0.225);
     } else if (eye.distanceTo(point) < 2) {
       cancel();
-      turnBy(shortest(pose.yaw - yaw), pose.pitch, performance.now());
+      turnBy(shortest(pose.yaw - yaw), pose.pitch, performance.now(), reached);
       redraw();
     }
   }
