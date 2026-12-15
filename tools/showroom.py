@@ -26,6 +26,7 @@ def inline_css(path):
 
 def export(output, esbuild, item=None):
     html = (SHOWROOM / "index.html").read_text()
+    html = re.sub(r'(src|href)="(/assets/[^"?]+)\?v=[a-f0-9]+"', r'\1="\2"', html)
     if item:
         html = html.replace("<body>", f'<body data-start-item="{markup.escape(item, quote=True)}">', 1)
     mast = ROOT / "assets/catalog"

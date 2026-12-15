@@ -1,6 +1,7 @@
 // The same catalog documents work as static pages and inside the palace.
 (() => {
   if (self === top) {
+    if (new URLSearchParams(location.search).has('plain')) return;
     if (/^https?:$/.test(location.protocol)) {
       const page = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
       const destination = '/#entry=' + encodeURIComponent(page + location.hash);

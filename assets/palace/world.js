@@ -16,12 +16,18 @@ import { bind } from './venue.js';
 import { district } from './grounds-layout.js';
 
 export function createWorld(host, navigation) {
-  const renderer = new T.WebGLRenderer({
+  let firstDraw;
+  const firstFrame = new Promise((resolve) => {
+    firstDraw = resolve;
+  });
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2', {
     alpha: false,
     antialias: false,
     powerPreference: 'high-performance'
   });
-  const gl = renderer.getContext();
+  if (!gl) return;
+  const renderer = new T.WebGLRenderer({ canvas, context: gl });
   const details = gl.getExtension('WEBGL_debug_renderer_info');
   const software =
     details &&
@@ -299,6 +305,10 @@ export function createWorld(host, navigation) {
     const playing = indoors ? false : updateGrounds(time, dt);
     if (indoors) cottage.advance(time, calm.matches);
     drawScene(scene, inspection.frame(time));
+    if (firstDraw) {
+      firstDraw();
+      firstDraw = null;
+    }
     interaction.draw(time);
     if (passage || walking.moving || greeting || inspection.moving || playing) redraw();
     else if (!calm.matches) timer = setTimeout(redraw, 23);
@@ -353,6 +363,7 @@ export function createWorld(host, navigation) {
     visible && !inspection.active && !greeting && !passage ? { scene, camera, room: area } : null
   );
   return {
+    firstFrame,
     restore,
     setVisible,
     freePose: walking.snapshot,

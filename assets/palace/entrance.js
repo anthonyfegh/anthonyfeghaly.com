@@ -12,6 +12,7 @@ import {
 import { changeExperience, cancelTransition } from './mode-transition.js';
 import { enableReloadDetection, listenForHardRefresh, replayRequested, savedChoice } from './visit.js';
 import { playOpening } from './opening.js';
+import { bounded, lettering, present } from './arrival.js';
 import { sites, visitPose, displayPose } from './grounds-layout.js';
 import { cottageStart } from './cottage-plan.js';
 import { groundsMap } from './grounds-map.js';
@@ -211,6 +212,16 @@ function sync(fromPill = false) {
         if (state.catalogY != null) scrollTo(0, state.catalogY);
         else document.getElementById('catalog')?.scrollIntoView();
       }
+      // On a direct link all deferred toy scripts must run before exposing
+      // the selected project. A cold browser can finish the shell first.
+      if (booting && !document.querySelector('#wall .tile')) {
+        return new Promise((resolve) => {
+          const ready = () =>
+            resolve(Boolean(document.querySelector(id ? '#wall .tile.open' : '#wall .tile')));
+          if (document.readyState === 'complete') ready();
+          else document.addEventListener('DOMContentLoaded', ready, { once: true });
+        });
+      }
     } else {
       const key =
         state.palaceRoom === 'cottage'
@@ -252,6 +263,7 @@ function sync(fromPill = false) {
     window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
     if (changed || fromPill) track.focus({ preventScroll: true });
   }
+  const arrive = () => present(apply());
   if (changed || fromPill)
     changeExperience(
       catalog,
@@ -260,13 +272,13 @@ function sync(fromPill = false) {
         world.capture(ctx, w, h);
         return true;
       },
-      apply,
+      arrive,
       motion.matches || document.hidden || (wasOpening && !fromPill),
       settle,
       fromPill
     );
   else {
-    apply();
+    arrive();
     settle();
   }
 }
@@ -288,39 +300,25 @@ function still() {
   root.classList.add('still');
   root.removeAttribute('data-free-walk');
   map.hidden = false;
+  const background = getComputedStyle(stage).backgroundImage.match(/^url\(["']?(.*?)["']?\)$/);
+  if (!background || document.hidden) return;
+  const image = new Image();
+  image.src = background[1];
+  return bounded(
+    image.decode().catch(() => false),
+    6000
+  );
 }
-// The signs and book pages are painted once. Load their lettering while the
-// red pill rises so a cold visit gets the same textures as a catalog return.
-let lettering;
+// Compiling the module does not construct either 3D scene.
 async function prepareWorld() {
-  const scene = import('./world.js');
-  if (document.fonts && !lettering) {
-    const type = [
-      '48px ISerif',
-      'italic 48px ISerif',
-      '700 48px Caveat',
-      '580 48px Inter',
-      '800 48px Bricolage'
-    ];
-    lettering = Promise.race([
-      Promise.allSettled(type.map((face) => document.fonts.load(face))),
-      new Promise((resolve) => setTimeout(resolve, 280))
-    ]);
-  }
-  const [module] = await Promise.all([scene, lettering]);
+  const [module] = await Promise.all([import('./world.js'), lettering()]);
   return module;
 }
+function warmWorld() {
+  if (!world && !root.classList.contains('still')) prepareWorld().catch(() => {});
+}
 for (const button of [root.querySelector('[data-pill="immersive"]'), modeSwitch]) {
-  button.addEventListener(
-    'pointerdown',
-    () => {
-      if (!world)
-        prepareWorld().catch(() => {
-          /* load() will switch to the still views */
-        });
-    },
-    { once: true }
-  );
+  button.addEventListener('pointerdown', warmWorld, { once: true });
 }
 function ensureWorld() {
   if (world || root.classList.contains('still')) return;
@@ -330,8 +328,11 @@ function ensureWorld() {
 }
 async function load() {
   try {
-    const { createWorld } = await prepareWorld();
+    const scene = await bounded(prepareWorld(), 8600);
+    if (!scene) throw Error('The room took too long to download.');
+    const { createWorld } = scene;
     world = createWorld(stage, { save: remember, catalog: goCatalog, place });
+    if (!world) return still();
     stage.querySelector('canvas').addEventListener(
       'webglcontextlost',
       (e) => {
@@ -342,10 +343,12 @@ async function load() {
     );
     world.restore(pendingPose, pendingItem);
     world.setVisible(!isCatalog() && !document.hidden && seen);
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    if ((await bounded(world.firstFrame, 6000, false)) === false && !document.hidden && !isCatalog()) {
+      return still();
+    }
   } catch (error) {
     console.warn('Using still views of the grounds.', error);
-    still();
+    return still();
   }
 }
 function visibility() {
@@ -409,16 +412,35 @@ async function start() {
     history.replaceState({}, '', address(catalogFor('patio')));
   }
   if (!replay && (currentPath() || history.state?.palaceRoom || choice)) sync();
-  else
-    opening = playOpening(root, paint, motion, (mode) => {
-      history.replaceState(
-        { palaceRoom: 'cottage', pillChoice: mode },
-        '',
-        address(mode === 'catalog' ? catalogFor('patio') : null)
-      );
-      sync(true);
-    });
+  else {
+    // Let type and geometry travel together. The first title then has all
+    // fourteen treatments from frame one, even with an empty browser cache.
+    const desk = import('./interrogation.js').catch(() => null);
+    await lettering();
+    present();
+    opening = playOpening(
+      root,
+      paint,
+      motion,
+      desk,
+      (mode) => {
+        if (mode === 'catalog') reader.show(catalogFor('patio'), undefined, true);
+        else if (mode === 'immersive' || !navigator.connection?.saveData) warmWorld();
+      },
+      (mode) => {
+        history.replaceState(
+          { palaceRoom: 'cottage', pillChoice: mode },
+          '',
+          address(mode === 'catalog' ? catalogFor('patio') : null)
+        );
+        sync(true);
+      }
+    );
+  }
   booting = false;
   visibility();
 }
-start();
+start().catch((error) => {
+  document.documentElement.dataset.launch = 'error';
+  console.error(error);
+});

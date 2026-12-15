@@ -205,7 +205,7 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, f
   const duration = toCatalog ? 940 : 820;
   // When entering directly from a catalog page, the first WebGL frame may
   // still be in flight. Hold the blink at its seam until the village exists.
-  let canOpen = toCatalog || !destination;
+  let canOpen = !destination;
   if (!canOpen) destination.then(()=>{canOpen=true;});
   let previous, elapsed = 0;
   function paint(now) {
@@ -219,8 +219,9 @@ export function changeExperience(toCatalog, snapshot, navigate, reducedMotion, f
     draw(t);
     frame = requestAnimationFrame(paint);
   }
-  // The pill reveal starts in black and waits for its destination.
-  if (fromBlack && destination) destination.then(() => {
+  // Hold the original image until the reader is ready, including a slow
+  // first trip from the village. Never dissolve to an empty iframe.
+  if ((fromBlack || toCatalog) && destination) destination.then(() => {
     if (curtain.isConnected) frame = requestAnimationFrame(paint);
   });
   else frame = requestAnimationFrame(paint);

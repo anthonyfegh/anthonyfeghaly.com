@@ -1,3 +1,4 @@
+import { bounded } from './arrival.js';
 // Catalog addresses are shared by the standalone preview and the hosted site.
 const patio = '/catalog/', directory = patio + 'contents/', skills = patio + 'skills/';
 const wall = '/#catalog';
@@ -76,12 +77,14 @@ export function loadCatalogFrame(frame, path, key) {
 
 // A separate document keeps each catalog page's styles, artwork and controls intact.
 export function catalogReader(host, navigate, select, immersive) {
-  let frame, route;
+  let frame, route, loaded;
   function show(path, y, waitForLoad = false) {
     host.hidden = false;
-    if (route === path && frame?.contentDocument?.readyState === 'complete') {
+    // The blue capsule starts the real overview iframe during its flight.
+    // Do not mistake its initial about:blank document for the finished page.
+    if (route === path && frame) {
       if (y != null) frame.contentWindow.scrollTo(0, y);
-      return;
+      return loaded;
     }
     route = path;
     const [page, anchor = ''] = path.split('#');
@@ -106,19 +109,20 @@ export function catalogReader(host, navigate, select, immersive) {
         select(route);
       }
     };
-    next.addEventListener('load', async () => {
-      if (frame !== next) return;
-      const doc = next.contentDocument;
-      document.title = doc.title;
-      if (movedFromReader && page === directory) doc.querySelector('h1')?.focus({ preventScroll: true });
-      await doc.fonts.ready;
-      if (frame !== next) return;
-      if (y != null) next.contentWindow.scrollTo(0, y);
-      else if (anchor && page !== skills) doc.getElementById(anchor)?.scrollIntoView();
-    }, { once: true });
-    const loaded = waitForLoad && new Promise(resolve => {
-      next.addEventListener('load', resolve, { once: true });
-      next.addEventListener('error', resolve, { once: true });
+    loaded = new Promise(resolve => {
+      next.addEventListener('load', async () => {
+        if (frame !== next) return resolve();
+        const doc = next.contentDocument;
+        if (!doc?.querySelector('.catalog-masthead')) return resolve(false);
+        document.title = doc.title;
+        if (movedFromReader && page === directory) doc.querySelector('h1')?.focus({ preventScroll: true });
+        if (doc.fonts) await bounded(doc.fonts.ready, 1800);
+        if (frame !== next) return resolve();
+        if (y != null) next.contentWindow.scrollTo(0, y);
+        else if (anchor && page !== skills) doc.getElementById(anchor)?.scrollIntoView();
+        resolve();
+      }, { once: true });
+      next.addEventListener('error', () => resolve(false), { once: true });
     });
     loadCatalogFrame(next, path, key);
     frame = next;
@@ -147,6 +151,7 @@ export function catalogReader(host, navigate, select, immersive) {
   }
   function unload() {
     frame = null;
+    loaded = null;
     route = null;
     host.replaceChildren();
   }

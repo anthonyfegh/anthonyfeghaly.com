@@ -1,7 +1,7 @@
 import { saveChoice } from './visit.js';
 
 // The opening belongs to a fresh landing, independently of the outdoor renderer.
-export function playOpening(root, paint, motion, choose) {
+export function playOpening(root, paint, motion, desk, prepare, choose) {
   const room = root.querySelector('.choice-room');
   const stage = room.querySelector('.choice-set');
   const skip = root.querySelector('.sequence');
@@ -23,6 +23,7 @@ export function playOpening(root, paint, motion, choose) {
     skip.hidden = true;
     room.hidden = false;
     phase('waking');
+    prepare();
     const ready = () => {
       phase('choice');
       room.inert = false;
@@ -77,6 +78,7 @@ export function playOpening(root, paint, motion, choose) {
     if (root.dataset.phase !== 'choice') return;
     const button = event.currentTarget;
     const mode = button.dataset.pill;
+    prepare(mode);
     saveChoice(mode);
     highlight(button);
     room.inert = true;
@@ -134,6 +136,9 @@ export function playOpening(root, paint, motion, choose) {
   );
 
   phase('letters');
+  // Let the responsive tray image load under the title. Even on a phone
+  // that cannot create a WebGL context, both pills will be there on wake.
+  room.hidden = false;
   paint(motion.matches ? Infinity : 0);
   skip.hidden = motion.matches;
   if (motion.matches) wake();
@@ -149,10 +154,10 @@ export function playOpening(root, paint, motion, choose) {
     frame = requestAnimationFrame(credit);
   }
   // The photographed room is also the first frame while the GPU warms up.
-  import('./interrogation.js')
-    .then(({ interrogationRoom }) => {
-      if (disposed || ['taking', 'choice-out'].includes(root.dataset.phase)) return;
-      renderRoom = interrogationRoom(root, stage, controls, motion, events.signal);
+  desk
+    .then((scene) => {
+      if (!scene || disposed || ['taking', 'choice-out'].includes(root.dataset.phase)) return;
+      renderRoom = scene.interrogationRoom(root, stage, controls, motion, events.signal);
       if (root.dataset.phase === 'choice') {
         renderRoom?.setHighlight(room.dataset.litPill);
         renderRoom?.start();

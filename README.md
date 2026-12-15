@@ -2,7 +2,7 @@
 
 `index.html` is the front page: the name (fourteen letters, each in one project's brand) and a wall of small live toys,
 one per project (42), in eight categories: Products, AI, Teaching, Design, Sound and Hardware first, then Just for fun
-and Games, because Anthony wants the serious work seen before anything that looks like a game. Plain HTML, CSS and JavaScript, no build step except `play/` (below): `assets/home.css`, `assets/home.js`, `assets/more.js`, `assets/titles.js`, `assets/stories.js`,
+and Games, because Anthony wants the serious work seen before anything that looks like a game. The wall uses plain HTML, CSS and JavaScript in `assets/home.css`, `assets/home.js`, `assets/more.js`, `assets/titles.js`, `assets/stories.js`,
 fonts, images and the globe's dots in `assets/`. Pages publishes `main` about a minute after a push.
 
 - **Add a project:** one `<article>` in `index.html` (`id`, `data-name`, a size class `s11` to `s32` = columns by rows, and an
@@ -91,6 +91,16 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 - `revive/`: Revive Wrapped 2026 demos for Revive (23 Oct 2026): after the password, a chooser between the member Wrapped and the coach Wrapped. Both pages (and the chooser labels) are one AES-GCM encrypted bundle (PBKDF2-SHA256, 600k rounds); the plain pages never enter this repo. Not linked from anywhere; `noindex`.
 
 ## The mental palace entrance
+
+### Preparing a release
+
+GitHub Pages serves the files on `main` directly. After editing the palace, the shared masthead, or their styles, run `python3 tools/build_palace.py --esbuild /path/to/esbuild` with esbuild 0.28.2, then serve the checkout. The command packages the modules in `assets/palace/packed/`, versions the shared files, updates the script in `index.html` and regenerates the 42 project pages. Commit those files together. Use `--check` to check for stale files without writing. The standalone preview still builds directly from source.
+
+The fourteen lights in the initial HTML cover cold starts. The opening waits briefly for the lettering, the blue pill prepares the catalog frame and the red pill waits for the first drawn room. Direct project links skip the 3D download. The fallback link at `/catalog/?plain` opens the catalog without the immersive shell.
+
+Before publishing, run the tests below and `node tools/loading-check.cjs http://127.0.0.1:8000/` to exercise late fonts, recovery links and navigation without WebGL. After publishing, check the deployed commit in Pages, try both pills at `/#replay-intro`, and verify a direct project, the catalog and the teaching pages. If the root or both routes are unavailable, restore the previous working tree in a new commit on top of the release.
+
+### Using the site
 
 Serve the checkout with `python3 -m http.server 8000 --bind 127.0.0.1`. The opening credit and pill choice run on the first visit. Blue spells the name in pixels, then reveals the catalog with the same animated logo. Red opens into sparks, then the visitor wakes by the fire. Use `#replay-intro` to see the choice again. A regular refresh keeps the current experience.
 

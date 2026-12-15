@@ -27,6 +27,7 @@ async function check(browser, touch) {
   }, start);
   await page.goto(url.href);
   await page.waitForSelector('#palace[data-phase=ready][data-free-walk]');
+  await page.locator('#launch').waitFor({ state: 'hidden' });
   const act = (selector) => (touch ? page.locator(selector).tap() : page.locator(selector).click());
   const pose = () => page.evaluate(() => history.state.freePose);
   const waitForSave = async (prior) => {
@@ -83,7 +84,7 @@ async function check(browser, touch) {
     await mouse.move(670, 350, { steps: 7 });
     await mouse.up();
     const turned = await waitForSave(start);
-    assert.ok(turned.yaw > 0.6 && turned.yaw < 0.8 && turned.pitch > 0);
+    assert.ok(turned.yaw > 0.6 && turned.yaw < 0.8 && turned.pitch > 0, JSON.stringify(turned));
     await keyboard.down('w');
     await page.waitForTimeout(425);
     await keyboard.up('w');
@@ -123,9 +124,11 @@ async function check(browser, touch) {
   if (touch) await catalog.tap();
   else await catalog.click();
   await page.locator('#palace[data-phase=ready][data-free-walk]').waitFor();
+  await page.locator('.mode-curtain').waitFor({ state: 'detached' });
   assert.deepEqual(await pose(), saved);
   assert.deepEqual(errors, []);
   console.log((touch ? 'Two thumbs' : 'Mouse and keyboard') + ' · stop, map, mailbox, catalog return OK');
+  await page.goto('about:blank');
   await page.close();
 }
 

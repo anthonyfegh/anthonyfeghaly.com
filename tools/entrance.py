@@ -36,6 +36,11 @@ def bundle(path, esbuild):
     # The fonts are already in the embedded CSS. A crossorigin preload from a
     # local catalog frame asks WebKit to fetch the same font across file origins.
     page = re.sub(r'<link rel="preload"[^>]+as="font"[^>]*>', '', path.read_text())
+    # The file keeps the location picker. Build it from source, never from
+    # the network-optimized, split modules served by Pages.
+    page = re.sub(r'<!-- palace:assets -->.*?<!-- /palace:assets -->',
+                  '<script type="module" src="/assets/palace/entrance.js"></script>', page, flags=re.S)
+    page = re.sub(r'(src|href)="(/assets/[^"?]+)\?v=[a-f0-9]+"', r'\1="\2"', page)
     page = re.sub(r'<link rel="stylesheet" href="([^"]+)">',
                   lambda m: '<style>' + inline_css(ROOT / m[1].lstrip('/')) + '</style>', page)
     page = re.sub(r'<script (?:type="module" )?src="([^"]+)"(?: defer)?></script>', script, page)

@@ -1,6 +1,3 @@
-@import url('item-inspect.css');
-@import url('walk.css');
-
 #palace {
   position: relative;
   isolation: isolate;
@@ -147,13 +144,13 @@ html:is([data-experience='catalog'], [data-blink]) .strip {
 html[data-experience] #palace:not([data-phase='ready']) .palace-stage {
   visibility: hidden;
 }
-#palace[data-view='cottage'] .palace-stage:empty { background-image:url('./grounds-cottage.webp'); }
-#palace[data-view='patio'] .palace-stage:empty { background-image:url('./grounds-patio.webp'); }
-#palace[data-view='projects'] .palace-stage:empty { background-image:url('./grounds-projects.webp'); }
-#palace[data-view='skills'] .palace-stage:empty { background-image:url('./grounds-skills.webp'); }
-#palace[data-view='garden'] .palace-stage:empty { background-image:url('./grounds-garden.webp'); }
-#palace[data-view='lookout'] .palace-stage:empty { background-image:url('./grounds-lookout.webp'); }
-#palace[data-view='library'] .palace-stage:empty { background-image:url('./grounds-library.webp'); }
+#palace.still[data-view='cottage'] .palace-stage:empty { background-image:url('./grounds-cottage.webp'); }
+#palace.still[data-view='patio'] .palace-stage:empty { background-image:url('./grounds-patio.webp'); }
+#palace.still[data-view='projects'] .palace-stage:empty { background-image:url('./grounds-projects.webp'); }
+#palace.still[data-view='skills'] .palace-stage:empty { background-image:url('./grounds-skills.webp'); }
+#palace.still[data-view='garden'] .palace-stage:empty { background-image:url('./grounds-garden.webp'); }
+#palace.still[data-view='lookout'] .palace-stage:empty { background-image:url('./grounds-lookout.webp'); }
+#palace.still[data-view='library'] .palace-stage:empty { background-image:url('./grounds-library.webp'); }
 /* Only the selected experience participates in layout or keyboard navigation. */
 html[data-experience='palace'],
 html[data-experience='palace'] body {
@@ -423,6 +420,7 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
 /* The studio credit fades completely before the visitor opens their eyes. */
 #palace:not([data-phase='ready']) { min-height: 0; background: #060706; }
 #palace[data-phase='credit-out'] #name { opacity: 0; transition: opacity .32s ease-in; }
+#palace:is([data-phase='letters'], [data-phase='credit-out']) .choice-room { visibility: hidden; }
 .choice-room, .choice-set, .choice-set canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .choice-room { z-index: 4; isolation: isolate; container-type: size; overflow: hidden; color: #fff9e8; }
 /* Poster dimensions and tray centers are taken from the same three camera views.
@@ -453,8 +451,18 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
 .choice-room { --poster-index: 0; }
 .choice-room[data-lit-pill='immersive'] { --poster-index: 1; }
 .choice-room[data-lit-pill='catalog'] { --poster-index: 2; }
+.choice-room::before {
+  content: ''; position: absolute; inset: 0;
+  --center-y: calc(50% + var(--frame-height) * var(--drop));
+  --center-x: calc(var(--frame-width) * var(--gap));
+  --stub: clamp(29px, 5vw, 65px);
+  background:
+    radial-gradient(ellipse var(--stub) calc(.45 * var(--stub)) at calc(50% - var(--center-x)) var(--center-y),#ff7373,#c4000b 93%, transparent),
+    radial-gradient(ellipse var(--stub) calc(.45 * var(--stub)) at calc(50% + var(--center-x)) var(--center-y),#91dcff,#1244ce 93%, transparent),
+    #080c0f;
+}
 .choice-set {
-  background: #080c0f var(--poster) no-repeat;
+  background: var(--poster) no-repeat;
   background-size: calc(5 * var(--frame-width)) var(--frame-height);
   background-position: calc((100cqw - var(--frame-width)) / 2 - var(--poster-index) * var(--frame-width)) center;
 }

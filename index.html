@@ -12,6 +12,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <script>
+  document.documentElement.dataset.launch = 'boot';
+  document.addEventListener('error', event => {
+    if (event.target.matches?.('script[type=module], script[src*="/masthead.js"]')) {
+      document.documentElement.dataset.launch = 'error';
+    }
+  }, true);
   // Native catalog entry points hand their address to the shared experience shell.
   if (/^#entry=/.test(location.hash)) {
     const destination = decodeURIComponent(location.hash.slice(7));
@@ -19,18 +25,65 @@
   }
   document.documentElement.dataset.experience = location.hash || /^\/(play|catalog)\//.test(location.pathname) ? 'catalog' : 'palace';
 </script>
-<link rel="stylesheet" href="/assets/home.css">
-<link rel="stylesheet" href="/assets/palace/entrance.css">
-<script src="/assets/catalog/masthead.js" defer></script>
-<script type="module" src="/assets/palace/entrance.js"></script>
+<style>
+  /* The first fourteen lights need no script, font or image request. */
+  html[data-launch] { background:#080909 }
+  #launch { display:none }
+  html[data-launch] #launch {
+    display:grid;place-items:center;position:fixed;inset:0;z-index:200;
+    background:#080909;color:#f8eed9;text-align:center;isolation:isolate;
+  }
+  #launch .lights {
+    display:grid;grid-template-columns:repeat(7,1fr);gap:3px;width:clamp(100px,9vw,152px);
+    animation:light-field .2s .15s both
+  }
+  #launch i { aspect-ratio:1;border-radius:1px;background:currentColor;animation:kindle 1.36s ease-in-out infinite alternate }
+  #launch i:nth-child(7n+1){animation-delay:-.1s}
+  #launch i:nth-child(7n+2){animation-delay:-.28s}
+  #launch i:nth-child(7n+3){animation-delay:-.46s}
+  #launch i:nth-child(7n+4){animation-delay:-.64s}
+  #launch i:nth-child(7n+5){animation-delay:-.82s}
+  #launch i:nth-child(7n+6){animation-delay:-1s}
+  #launch i:nth-child(7n){animation-delay:-1.18s}
+  #launch i:nth-child(n+8){animation-direction:alternate-reverse}
+  @keyframes light-field {from{opacity:0}}
+  @keyframes kindle {0%,15%{transform:scale(.48);opacity:.2}82%,100%{transform:scale(1);opacity:1;box-shadow:0 0 13px -4px currentColor}}
+  @keyframes late-options { from {opacity:0;visibility:hidden} to {opacity:1;visibility:visible} }
+  #launch p { position:absolute;top:calc(50% + 50px);font:500 14px/1.5 system-ui;animation:late-options .28s 9s both }
+  #launch a { display:inline-block;padding:12px 10px;color:inherit;text-underline-offset:4px }
+  #launch p:focus-within, html[data-launch=error] #launch p {animation:none}
+  @media(prefers-reduced-motion:reduce){#launch .lights,#launch i {animation:none}}
+</style>
+<link rel="preload" href="/assets/fonts/Inter-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/InstrumentSerif-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/InstrumentSerif-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/BricolageGrotesque-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Manrope-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Caveat-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/assets/catalog/masthead.js?v=df5d184bd486" defer></script>
+<!-- palace:assets -->
+<link rel="modulepreload" href="/assets/palace/packed/part-UVFPYJDZ.js">
+<script type="module" src="/assets/palace/packed/entrance-JKY2576J.js"></script>
+<!-- /palace:assets -->
 <script src="/assets/edges.js" defer></script>
 <script src="/assets/more.js" defer></script>
 <script src="/assets/titles.js" defer></script>
 <script src="/assets/stories.js" defer></script>
 <script src="/assets/home.js" defer></script>
-<link rel="stylesheet" href="/assets/catalog/masthead.css">
 </head>
 <body>
+<div id="launch">
+  <div class="lights" role="status" aria-label="Loading Anthony Feghaly">
+    <i style="color:#e0608a"></i><i style="color:#6dd5b6"></i><i style="color:#ff3d8b"></i><i style="color:#f0c060"></i><i style="color:#a6be39"></i><i style="color:#766fff"></i><i style="color:#eeff00"></i>
+    <i style="color:#6463ff"></i><i style="color:#eb593b"></i><i style="color:#f59e0b"></i><i style="color:#56e1f0"></i><i style="color:#e64625"></i><i style="color:#3e8fe8"></i><i style="color:#ff94a6"></i>
+  </div>
+  <p>Taking a while?<br><a href="" onclick="location.reload();return false">Try again</a><a href="/catalog/?plain">Open catalog</a></p>
+</div>
+<link rel="stylesheet" href="/assets/home.css?v=8b88f22b9d37">
+<link rel="stylesheet" href="/assets/palace/item-inspect.css?v=b49bf33c9948">
+<link rel="stylesheet" href="/assets/palace/walk.css?v=c7bc507586fa">
+<link rel="stylesheet" href="/assets/palace/entrance.css?v=02e2e5f22b37">
+<link rel="stylesheet" href="/assets/catalog/masthead.css?v=1e9b8c93c179">
 <nav class="catalog-masthead" aria-label="Site navigation">
   <span class="mast-actions">
     <a class="mast-link" href="/catalog/">Landing</a>
@@ -300,7 +353,7 @@
 <div class="wall">
 
 <article class="s22" id="jammin" data-name="Jammin'">
-  <div class="toy"><div class="jhead"><img src="/assets/img/jammin.png" alt="" width="460" height="168"><button class="play act" aria-pressed="false">Play</button></div><div class="stems"></div></div>
+  <div class="toy"><div class="jhead"><img loading="lazy" src="/assets/img/jammin.png" alt="" width="460" height="168"><button class="play act" aria-pressed="false">Play</button></div><div class="stems"></div></div>
   <div class="about">
     <p class="lead">Describe a song and it builds the tracks. Then you can pull it apart.</p>
     <dl><div><dt>Inside</dt><dd>38 AI tools, seven specialist agents, and a splitter that turns any song into six tracks.</dd></div><div><dt>Names</dt><dd>MusicGPT, then MuseGPT, then Jammin'. All in two weeks.</dd></div><div><dt>When</dt><dd>January and February 2026. It got as far as an advanced prototype.</dd></div></dl>
