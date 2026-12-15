@@ -49,6 +49,41 @@ async function check(browser) {
   await release();
   console.log('Late font, still room, social card and Olivio passed');
 
+  // With reduced motion there is no dissolve to cover the iframe's initial
+  // white page. Hold its first deferred script while observing every paint.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let sendCatalog;
+  const pending = new Promise((resolve) => (sendCatalog = resolve));
+  await page.route('**/assets/catalog/catalog.js', async (route) => {
+    await pending;
+    await route.continue();
+  });
+  await page.goto(url('#replay-intro'));
+  await page.locator('#palace[data-phase=choice]').waitFor();
+  await page.evaluate(() => {
+    window.uncovered = false;
+    function checkFrame() {
+      const doc = document.querySelector('#catalog-reader iframe')?.contentDocument;
+      if (doc?.querySelector('.catalog-letters .letter')) return;
+      if (document.documentElement.dataset.experience === 'catalog' &&
+          !document.querySelector('#launch').getClientRects().length) window.uncovered = true;
+      requestAnimationFrame(checkFrame);
+    }
+    requestAnimationFrame(checkFrame);
+  });
+  try {
+    await pick('catalog');
+    await page.frameLocator('#catalog-reader iframe').locator('.catalog-letters').waitFor({ state: 'attached' });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.evaluate(() => window.uncovered), false, 'uncovered catalog frame');
+  } finally {
+    sendCatalog();
+  }
+  await release();
+  assert.equal(await page.frameLocator('#catalog-reader iframe').locator('.catalog-letters .letter').count(), 14);
+  console.log('Reduced-motion catalog stayed covered until ready');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
   // A 404 must never turn into a blank white catalog behind the curtain.
   await page.route(url('/catalog/'), (route) =>
     route.fulfill({ status: 404, contentType: 'text/html', body: 'Missing document' })

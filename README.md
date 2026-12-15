@@ -96,7 +96,9 @@ changed a lot, commit, push. Pages rebuilds in about a minute.
 
 GitHub Pages serves the files on `main` directly. After editing the palace, the shared masthead, or their styles, run `python3 tools/build_palace.py --esbuild /path/to/esbuild` with esbuild 0.28.2, then serve the checkout. The command packages the modules in `assets/palace/packed/`, versions the shared files, updates the script in `index.html` and regenerates the 42 project pages. Commit those files together. Use `--check` to check for stale files without writing. The standalone preview still builds directly from source.
 
-The fourteen lights in the initial HTML cover cold starts. The opening waits briefly for the lettering, the blue pill prepares the catalog frame and the red pill waits for the first drawn room. Direct project links skip the 3D download. The fallback link at `/catalog/?plain` opens the catalog without the immersive shell.
+The fourteen lights in the initial HTML cover cold starts. The opening waits briefly for the lettering, the blue pill prepares the catalog frame and the red pill waits for the first drawn room. With reduced motion, the lights cover the first frame until the destination is ready. Direct project links skip the 3D download. The fallback link at `/catalog/?plain` opens the catalog without the immersive shell.
+
+The packager keeps the previous set of scripts alongside the current one for browsers with cached HTML. Include `assets/palace/packed/bundles.json` in the same commit as the generated files.
 
 Before publishing, run the tests below and `node tools/loading-check.cjs http://127.0.0.1:8000/` to exercise late fonts, recovery links and navigation without WebGL. After publishing, check the deployed commit in Pages, try both pills at `/#replay-intro`, and verify a direct project, the catalog and the teaching pages. If the root or both routes are unavailable, restore the previous working tree in a new commit on top of the release.
 

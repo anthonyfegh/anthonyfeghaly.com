@@ -9,10 +9,12 @@ export function present(destination) {
     delete page.dataset.launch;
     return;
   }
-  // On a warm visit the outgoing image is all the cover we need.
-  const timer = setTimeout(() => {
+  // An animated switch already covers the new page. Without a curtain
+  // (notably reduced motion) an iframe starts white, even on a fast visit.
+  function cover() {
     if (turn === revision && !page.dataset.launch) page.dataset.launch = 'wait';
-  }, 360);
+  }
+  const timer = document.querySelector('.mode-curtain') ? setTimeout(cover, 360) : cover();
   function finish(ok) {
     clearTimeout(timer);
     if (turn !== revision) return;

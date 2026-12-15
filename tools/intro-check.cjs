@@ -33,6 +33,7 @@ async function check(browser, touch) {
   const hit = async (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   const ready = async () => {
     await page.locator('#palace[data-view=cottage][data-phase=ready][data-free-walk]').waitFor();
+    await page.locator('#launch').waitFor({ state: 'hidden' });
     await page.locator('.mode-curtain').waitFor({ state: 'detached' });
   };
   const choose = async (mode) => {
@@ -50,8 +51,11 @@ async function check(browser, touch) {
   assert.equal(await page.locator('#name .letter').count(), 14);
   await choose('catalog');
   const reader = page.frameLocator('#catalog-reader iframe');
-  const mark = reader.locator('.catalog-letters');
+  const mark = reader.locator('.catalog-letters.af-mark');
   await mark.waitFor();
+  // The text node exists before deferred scripts have built the mark. Test
+  // the actual first exposed frame when motion is reduced.
+  await page.locator('#launch').waitFor({ state: 'hidden' });
   assert.equal(await mark.getAttribute('aria-label'), 'Anthony Feghaly');
   if (!touch) assert.notEqual(await mark.innerHTML(), logo, 'the catalog must play the credit');
   await page.locator('.mode-curtain').waitFor({ state: 'detached' });
@@ -72,6 +76,7 @@ async function check(browser, touch) {
   }
   await page.reload();
   await mark.waitFor();
+  await page.locator('#launch').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#palace').getAttribute('data-phase'), 'ready');
   await act(reader.locator('.mast-mode'));
   await ready();
