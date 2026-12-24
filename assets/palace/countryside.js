@@ -16,7 +16,8 @@ import {
   slab,
   stoneFinish,
   tau,
-  villageLights
+  villageLights,
+  villageMood
 } from './village-kit.js';
 
 function land(parent, kit) {
@@ -291,7 +292,13 @@ function greenery(kit) {
 export function countryside(economy = false) {
   const group = new T.Group(),
     sky = nightSky();
-  const kit = { ...stoneFinish(economy), ...villageLights(group), elapsed: sky.uniforms.elapsed };
+  const mood = villageMood();
+  const kit = {
+    mood,
+    ...stoneFinish(economy, mood),
+    ...villageLights(group, mood),
+    elapsed: sky.uniforms.elapsed
+  };
   kit.flora = orchard(group, kit);
   group.add(sky.mesh);
   valley(group, kit);

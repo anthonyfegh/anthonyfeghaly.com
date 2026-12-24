@@ -116,6 +116,7 @@ function court(parent, kit) {
   walls(parent, kit);
   // A soft spill across the wool comes from two lanterns at the gate.
   const runnerLight = new T.PointLight('#ffca8a', 9, 8, 2);
+  runnerLight.name = 'runner'; // the night shift borrows this one for its lantern
   runnerLight.position.set(0.13, 2.66, 8.48);
   parent.add(runnerLight);
   const rug = buildItem(

@@ -8,8 +8,9 @@ import { cinema } from './cinema.js';
 import { venue } from './venue.js';
 import { verandaCat } from './veranda-cat.js';
 import { oscilloscope } from './oscilloscope.js';
+import { oilPortal } from './oil-portal.js';
 
-export function buildGrounds(parent, open, redraw, kit) {
+export function buildGrounds(parent, open, redraw, kit, hear = () => {}) {
   const show = cinema(venue(parent, 'projects', kit), open, redraw);
   const vent = repairShop(venue(parent, 'skills', kit), open, redraw);
   const water = citrusGarden(venue(parent, 'garden', kit), redraw);
@@ -29,8 +30,10 @@ export function buildGrounds(parent, open, redraw, kit) {
   const toys = arcade(parent, kit, redraw);
   const cat = verandaCat(parent, kit, redraw);
   const scope = oscilloscope(parent, kit, open, redraw);
+  const portal = oilPortal(parent, kit, hear);
   return {
     globe: library.globe,
+    portal,
     stop() {
       toys.stop();
       scope.stop();
@@ -43,6 +46,7 @@ export function buildGrounds(parent, open, redraw, kit) {
       const wishing = water(time, calm, eye);
       const purring = cat(time, dt, calm, eye);
       const tracing = scope.tick(time, eye, calm);
+      portal.tick(time, eye, calm);
       return toys.tick(time, dt, calm, eye) || wishing || turning || purring || tracing;
     }
   };

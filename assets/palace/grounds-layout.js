@@ -8,6 +8,11 @@ export const sites = {
   library: { name: 'Library', x: 9.5, z: 33, yaw: Math.PI }
 };
 
+// The spill on the garage floor, which is also where the night shift starts,
+// and the best spot to look into it.
+export const oil = { x: -14, z: 8.6 };
+export const oilside = { room: 'patio', x: oil.x, z: oil.z + 3.6, yaw: 0, pitch: -0.15, title: 'Ship by Dawn' };
+
 export function groundPoint(site, x, z) {
   const c = Math.cos(site.yaw),
     s = Math.sin(site.yaw);
@@ -120,6 +125,8 @@ export const groundsPlan = {
     [-13.98, 5.13, -12.82, 6.72],
     [-13.98, 17.27, -12.82, 18.86],
     [-14.56, 14.49, -12.14, 16.71],
+    // Nobody walks into the oil by accident.
+    [oil.x - 0.84, oil.z - 0.84, oil.x + 0.84, oil.z + 0.84],
     [-14.95, 29.3, -12.1, 32.7],
     [-7.9, 29.3, -5.05, 32.7],
     [-11.6, 28.29, -8.4, 31.5],

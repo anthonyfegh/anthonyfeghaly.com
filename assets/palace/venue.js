@@ -37,7 +37,7 @@ export function venue(parent, key, kit) {
   const shade = (...args) => floorStamp(kit.shade, ...args);
   function finish() {
     attach(root, b, kit.material);
-    if (lit.surfaces.length) attach(root, lit, new T.MeshBasicMaterial({ vertexColors: true }), false);
+    if (lit.surfaces.length) attach(root, lit, kit.lampMaterial, false);
   }
   function floor(w, d, center, colors = ['#ccaa9a', '#cda692', '#bda18e', '#d7b59d'], size = 0.79) {
     const m = Math.round(w / size),

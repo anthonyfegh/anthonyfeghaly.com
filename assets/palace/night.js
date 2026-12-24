@@ -74,7 +74,8 @@ export function nightSky() {
   const uniforms = {
     density: { value: field.map },
     moon: { value: new T.Vector3() },
-    elapsed: { value: 0 }
+    elapsed: { value: 0 },
+    dawn: { value: 0 } // always 0 in the village; the night shift ends with a sunrise
   };
   const mesh = new T.Mesh(
     new T.SphereGeometry(195, 48, 25),
@@ -93,6 +94,7 @@ export function nightSky() {
       varying vec3 ray;
       uniform vec3 moon;
       uniform float elapsed;
+      uniform float dawn;
       uniform sampler2D density;
       float hash(vec2 p){
         vec3 h=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -153,6 +155,16 @@ export function nightSky() {
         tint+=mix(vec3(.36,.21,.23),vec3(.25,.36,.4),h)*exp(-r*8.);
         tint+=vec3(.44,.185,.16)*(1.-smoothstep(.0,.27,h));
         col=mix(col,tint,cloud*(.7-.58*exp(-r*8.)));
+        if(dawn>0.){
+          float side=.5+.5*dot(normalize(d.xz+1e-4),vec2(.71,-.70));
+          vec3 day=mix(mix(vec3(.93,.60,.62),vec3(1.,.77,.42),side*side),mix(vec3(.55,.52,.77),vec3(.98,.60,.55),pow(side,3.)),smoothstep(.0,.2,h));
+          day=mix(day,vec3(.33,.44,.74),smoothstep(.15,.72,h));
+          day=mix(day,mix(vec3(.93,.62,.70),vec3(1.,.84,.62),side),cloud*.62);
+          float s=max(0.,dot(d,normalize(vec3(.71,mix(-.09,.125,dawn),-.70))));
+          day+=vec3(1.,.52,.2)*pow(s,14.)*.34+vec3(1.,.78,.45)*pow(s,190.)*.55;
+          day=mix(day,vec3(2.6,2.3,1.7),smoothstep(.99905,.9994,s));
+          col=mix(col,day,dawn);
+        }
         col+=.012*(hash(gl_FragCoord.xy)-.5);
         gl_FragColor=sRGBTransferEOTF(vec4(col,1.));
       }`

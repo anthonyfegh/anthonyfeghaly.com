@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { seeded, solids } from './geometry.js';
-import { attach, decoration, paintSurface, tau } from './village-kit.js';
+import { attach, decoration, moodPars, paintSurface, tau } from './village-kit.js';
 
 // A fan of olive leaves on every spray. The twigs below these fans really
 // branch out in space, so the crown opens up as you walk underneath.
@@ -21,7 +21,7 @@ function leafBrush() {
   });
 }
 
-function windMaterial(elapsed, brush) {
+function windMaterial(elapsed, brush, mood) {
   const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   if (brush) {
     mat.map = brush;
@@ -41,6 +41,26 @@ function windMaterial(elapsed, brush) {
         float push=smoothstep(.0,2.4,gust)*(1.-smoothstep(2.4,6.6,gust));
         float bend=.14*sin(1.7*t)+push*(.76+.15*sin(t*4.3+position.y*1.6)+.09*sin(t*6.2));
         transformed.xz+=sway*vec2(bend,bend*.47);
+        ${brush ? 'leafSite=position;' : ''}
+      `
+      );
+    if (!brush) return;
+    // Bugs eat the crowns first. Low shrubs and flowers stay in the ground.
+    Object.assign(shader.uniforms, mood);
+    shader.vertexShader = 'varying vec3 leafSite;\n' + shader.vertexShader;
+    shader.fragmentShader =
+      'varying vec3 leafSite;\n' +
+      moodPars +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+        openRoof(leafSite.y);
+        float held=villagePower(leafSite.xz).g+1.-smoothstep(.7,1.25,leafSite.y);
+        if(held<1.){
+          vec3 bite=floor(leafSite*4.6);
+          if(fract(sin(dot(bite,vec3(12.98,78.23,37.72)))*43758.55)>held)discard;
+        }
+        #include <color_fragment>
       `
       );
   };
@@ -49,10 +69,10 @@ function windMaterial(elapsed, brush) {
 
 // Keep wind-blown blades and leaf clusters out of the solid walking surface.
 // The cover is split into plots for frustum culling on the far side of the site.
-function foliage(parent, elapsed, brush) {
+function foliage(parent, elapsed, brush, mood) {
   const plots = new Map(),
     tint = new T.Color(),
-    mat = windMaterial(elapsed, brush);
+    mat = windMaterial(elapsed, brush, mood);
   function plot(x, z) {
     const key = Math.floor(x / 16) + ':' + Math.floor(z / 16);
     if (!plots.has(key)) plots.set(key, { positions: [], colors: [], sway: [], uv: [], index: [] });
@@ -111,7 +131,7 @@ export function orchard(parent, kit) {
     pick = (values) => values[Math.floor(rand() * values.length)];
   const bark = solids(),
     flowers = solids();
-  const tips = foliage(parent, kit.elapsed, leafBrush()),
+  const tips = foliage(parent, kit.elapsed, leafBrush(), kit.mood),
     grass = foliage(parent, kit.elapsed);
   const olive = ['#267672', '#3e8b81', '#368378', '#539488', '#265c63', '#266467'];
   const shaded = ['#122e3c', '#17394a', '#113446', '#214255', '#193b47'];
