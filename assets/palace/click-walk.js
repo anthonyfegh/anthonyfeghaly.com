@@ -16,6 +16,7 @@ export function clickWalk({
   room,
   enabled,
   changed,
+  pushed,
   save,
   redraw,
   calm,
@@ -258,12 +259,9 @@ export function clickWalk({
     if (manual && (manual.right || manual.forward)) {
       const c = Math.cos(yaw),
         s = Math.sin(yaw);
-      const distance = freeStep(
-        room(),
-        eye,
-        manual.right * c + manual.forward * s,
-        manual.right * s - manual.forward * c
-      );
+      const dx = manual.right * c + manual.forward * s,
+        dz = manual.right * s - manual.forward * c;
+      const distance = freeStep(room(), eye, dx, dz);
       stepped = distance > 0.0001;
       pace = distance / Math.max(0.001, dt);
       stride += distance;
@@ -272,6 +270,7 @@ export function clickWalk({
         ? 0
         : 0.008 * Math.sin(stride * 4.55) * Math.min(1, distance / Math.max(0.001, dt * 3.1));
       if (stepped) changed(eye);
+      pushed?.(eye, dx, dz, dt);
     }
     const remaining = remainingDistance();
     if (route.length) {
@@ -377,6 +376,7 @@ export function clickWalk({
     cancel,
     focusOn,
     travel,
+    notice: ui.notice,
     suspend() {
       cancel();
       control.suspend();

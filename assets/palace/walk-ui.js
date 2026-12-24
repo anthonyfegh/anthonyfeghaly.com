@@ -66,10 +66,11 @@ export function walkUI(root) {
     notice(message) {
       clearTimeout(noticeTimer);
       notice.textContent = message;
+      // Long enough to read the long ones.
       if (message)
         noticeTimer = setTimeout(() => {
           notice.textContent = '';
-        }, 2300);
+        }, Math.max(2300, message.length * 75));
     },
     journey(meters = 0, title) {
       length = meters;

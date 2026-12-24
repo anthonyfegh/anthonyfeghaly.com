@@ -209,6 +209,17 @@ export function soundscape(root, redraw) {
           gain.disconnect();
           src.disconnect();
         };
+      } else if (id === 'dawn') {
+        // A hook that lets go, and what comes after it.
+        tone(now, 1870, 1310, 0.026, 0.07);
+      } else if (id === 'drip') tone(now, 760, 1650, 0.012, 0.055);
+      else if (id === 'splash') {
+        tone(now, 196, 62, 0.13, 0.31);
+        for (let i = 0; i < 4; i++)
+          tone(now + 0.03 + i * 0.047, 610 + i * 170, 1420 + i * 260, 0.03 - i * 0.005, 0.085, i % 2 ? 0.2 : -0.2);
+      } else if (id === 'fall') {
+        tone(now, 466, 49, 0.075, 1.15);
+        tone(now + 0.06, 698, 82, 0.024, 1.02, 0.2);
       } else if (!id.startsWith('jammin-')) tone(now, 587, 584, 0.03, 0.324);
     },
     mix(eye, heading, moving, pace = 3.65, indoors = false) {

@@ -1,6 +1,6 @@
 import { roomLeaf } from './cottage-map.js';
 import { outsideStep } from './cottage-plan.js';
-import { sites } from './grounds-layout.js';
+import { oilside, sites } from './grounds-layout.js';
 import { floorRoute } from './walk-floor.js';
 import { stampBook } from './postage.js';
 import { walkGuide } from './walk-guide.js';
@@ -528,6 +528,11 @@ export function groundsMap(element, visit, position, visitPose) {
   for (const tab of pages)
     tab.onclick = () => showPage(element.querySelector('#' + tab.getAttribute('aria-controls')));
   stampBook(objects, (pose) => enter(null, pose), describe);
+  // The oil isn't a place on the plan. It walks you there and lets you fall in.
+  const game = element.querySelector('.plan-game');
+  game.style.left = (xx(oilside.x - 1.1) / width) * 100 + '%';
+  game.style.top = (zz(0.5) / height) * 100 + '%';
+  game.onclick = () => enter('skills', { ...oilside, play: true });
   new MutationObserver(() => {
     if (plan.hidden) showPage(plan);
   }).observe(palace, { attributes: true, attributeFilter: ['data-free-walk'] });

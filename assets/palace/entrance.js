@@ -13,7 +13,7 @@ import { changeExperience, cancelTransition } from './mode-transition.js';
 import { enableReloadDetection, listenForHardRefresh, replayRequested, savedChoice } from './visit.js';
 import { playOpening } from './opening.js';
 import { bounded, lettering, present } from './arrival.js';
-import { sites, visitPose, displayPose } from './grounds-layout.js';
+import { sites, visitPose, displayPose, oilside } from './grounds-layout.js';
 import { cottageStart } from './cottage-plan.js';
 import { groundsMap } from './grounds-map.js';
 
@@ -64,6 +64,31 @@ function visit(key, objectPose) {
   }
 }
 const drawMap = groundsMap(map, visit, () => world?.freePose() || pendingPose, visitPose);
+// There's a game under the oil in the garage, and it wants the whole screen. It
+// is a step in the history, so going back climbs out of it again. A file on disk
+// keeps the address it has.
+const shiftAddress = address(null) + (location.protocol === 'file:' ? '' : '?play=dawn');
+function play(on) {
+  if (on) {
+    root.dataset.playing = '';
+    track.hidden = map.hidden = true;
+    document.title = oilside.title;
+    if (!history.state?.nightShift)
+      history.pushState({ ...history.state, nightShift: true }, '', shiftAddress);
+  } else if (history.state?.nightShift) {
+    history.back();
+    // A copied tab can miss the step before this one.
+    setTimeout(() => {
+      if (!history.state?.nightShift) return;
+      history.replaceState({ ...history.state, nightShift: false }, '', address(null));
+      sync();
+    }, 600);
+  }
+}
+// Safari frames the whole screen when the walk gets the focus back, even after
+// a tap. That frame is for people on a keyboard.
+for (const type of ['pointerdown', 'keydown'])
+  window.addEventListener(type, () => root.toggleAttribute('data-tapped', type === 'pointerdown'), true);
 function place(key) {
   area = key;
   root.dataset.view = key;
@@ -197,7 +222,12 @@ function sync(fromPill = false) {
     world?.resetInspection();
     stillCards?.reset();
     map.open = false;
+    if ('playing' in root.dataset) {
+      delete root.dataset.playing;
+      track.focus({ preventScroll: true });
+    }
     if (catalog) {
+      world?.endShift();
       world?.setVisible(false);
       const page = isCatalogPage(path),
         id = projectId(path);
@@ -246,7 +276,7 @@ function sync(fromPill = false) {
       map.open = Boolean(state.groundsMap || legacyHall);
       document.title = 'Anthony Feghaly';
       scrollTo(0, 0);
-      world?.restore(pendingPose, pendingItem);
+      world?.restore(pendingPose, pendingItem, state.nightShift);
       world?.setVisible(!document.hidden);
       visibility();
       return ensureWorld();
@@ -293,9 +323,12 @@ async function openStillCard(target) {
 }
 function still() {
   world?.resetInspection();
+  world?.endShift();
   if (world) pendingPose = world.freePose();
   world?.setVisible(false);
   world = null;
+  // There's no game in a photograph.
+  play(false);
   stage.replaceChildren();
   root.classList.add('still');
   root.removeAttribute('data-free-walk');
@@ -331,7 +364,7 @@ async function load() {
     const scene = await bounded(prepareWorld(), 8600);
     if (!scene) throw Error('The room took too long to download.');
     const { createWorld } = scene;
-    world = createWorld(stage, { save: remember, catalog: goCatalog, place });
+    world = createWorld(stage, { save: remember, catalog: goCatalog, place, play });
     if (!world) return still();
     stage.querySelector('canvas').addEventListener(
       'webglcontextlost',
@@ -341,9 +374,10 @@ async function load() {
       },
       { once: true }
     );
-    world.restore(pendingPose, pendingItem);
+    world.restore(pendingPose, pendingItem, history.state?.nightShift);
     world.setVisible(!isCatalog() && !document.hidden && seen);
-    if ((await bounded(world.firstFrame, 6000, false)) === false && !document.hidden && !isCatalog()) {
+    // Off screen there's no first frame to wait for, and nothing is wrong.
+    if ((await bounded(world.firstFrame, 6000, false)) === false && seen && !document.hidden && !isCatalog()) {
       return still();
     }
   } catch (error) {
@@ -404,6 +438,10 @@ async function start() {
     document.documentElement.dataset.experience = 'palace';
     document.documentElement.classList.remove('direct');
     window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
+  } else if (!currentPath() && !history.state && new URLSearchParams(location.search).get('play') === 'dawn') {
+    // Somebody was sent straight to the game. The garage is still behind it.
+    history.replaceState({ palaceRoom: 'patio', groundsArea: 'skills', freePose: oilside }, '', address(null));
+    history.pushState({ ...history.state, nightShift: true }, '', shiftAddress);
   } else if (!currentPath() && new URLSearchParams(location.search).get('mode') === 'immersive') {
     history.replaceState({ palaceRoom: 'cottage' }, '', address(null));
   } else if (!currentPath() && !history.state?.palaceRoom && choice === 'immersive') {

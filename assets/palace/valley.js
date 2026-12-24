@@ -90,6 +90,7 @@ export function valley(parent, kit) {
     ridges,
     new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false })
   );
+  horizon.name = 'ridges';
   parent.add(decoration(horizon));
   const far = solids(),
     windows = solids();

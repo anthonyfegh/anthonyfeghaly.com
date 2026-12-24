@@ -67,6 +67,11 @@ body:has(.item-inspection[open], .oli-camera-lock[open]) #palace :is(.walk-tools
 }
 .walk-notice:empty {display:none}
 
+/* The game in the garage brings its own buttons, and ends in the dark. */
+#palace[data-playing] :is(.walk-tools,.grounds-map,.sound-switch,.walk-track),
+html:has(#palace[data-playing]) .catalog-masthead {display:none!important}
+.oil-dark {position:absolute;inset:0;z-index:39;background:#0b0720;pointer-events:none}
+
 /* Turning and walking have independent pointer captures on the phone. */
 #palace:not([data-touch-walk]) :is(.thumb-stick,.phone-look) {display:none}
 #palace[data-touch-walk] .grounds-map {

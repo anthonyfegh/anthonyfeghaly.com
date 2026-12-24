@@ -134,6 +134,24 @@ export function molding(b, cx, spring, z, r, width, depth, tones = limestone, co
   }
 }
 
+// The night shift in the garage can put these lamps out, strip the leaves and
+// look through a roof. At rest the two uniforms leave every pixel as it was.
+// The map covers the same ground as the lamp pools: red is power, green is leaf.
+export function villageMood() {
+  const steady = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  steady.needsUpdate = true;
+  return { lampPower: { value: steady }, roofOpening: { value: new T.Vector4() } };
+}
+export const moodPars = `
+  uniform sampler2D lampPower; uniform vec4 roofOpening;
+  vec4 villagePower(vec2 p){return texture2D(lampPower,vec2(.5,.75)+p*vec2(1.,-1.)/56.);}
+  void openRoof(float height){
+    if(roofOpening.z<=0.||height<1.15||gl_FragCoord.z>roofOpening.w)return;
+    float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    if(distance(gl_FragCoord.xy,roofOpening.xy)<roofOpening.z*(.7+.3*grain))discard;
+  }
+`;
+
 // A striped ring of cast brass, glass and a stepped metal cap.
 export function lantern(b, lit, x, y, z, scale = 1, color = '#ffeca3') {
   const ring = (height, top, base, h, tint) =>
@@ -190,7 +208,28 @@ export function pot(b, x, y, z, r, color = '#b66345') {
 
 // Glass and points of light are drawn separately from the rough mineral
 // surfaces. A single batch of camera-facing haloes serves the entire valley.
-export function villageLights(parent) {
+export function villageLights(parent, mood = villageMood()) {
+  const lampMaterial = new T.MeshBasicMaterial({ vertexColors: true });
+  lampMaterial.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, mood);
+    shader.vertexShader =
+      'varying vec3 lampSite;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n lampSite=(modelMatrix*vec4(position,1.)).xyz;'
+      );
+    shader.fragmentShader =
+      'varying vec3 lampSite;\n' +
+      moodPars +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+        openRoof(lampSite.y);
+        #include <color_fragment>
+        diffuseColor.rgb*=mix(.055,1.,villagePower(lampSite.xz).r);
+      `
+      );
+  };
   const lamps = solids(),
     pos = [],
     radiance = [],
@@ -208,7 +247,7 @@ export function villageLights(parent) {
     indices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
   }
   function finish() {
-    attach(parent, lamps, new T.MeshBasicMaterial({ vertexColors: true }), false);
+    attach(parent, lamps, lampMaterial, false);
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     geo.setAttribute('radiance', new T.Float32BufferAttribute(radiance, 4));
@@ -217,7 +256,9 @@ export function villageLights(parent) {
     const mesh = new T.Mesh(
       geo,
       new T.ShaderMaterial({
+        uniforms: mood,
         vertexShader: `
+      uniform sampler2D lampPower;
       attribute vec4 radiance;
       attribute vec2 offset;
       varying vec4 hue; varying vec2 uvLight;
@@ -228,6 +269,7 @@ export function villageLights(parent) {
         mv.xy+=offset;
         mv.z+=min(.23,d*.14);
         hue=vec4(radiance.rgb,radiance.w*smoothstep(.15,.83,-mv.z));
+        hue.w*=texture2D(lampPower,vec2(.5,.75)+position.xz*vec2(1.,-1.)/56.).r;
         gl_Position=projectionMatrix*mv;
       }`,
         fragmentShader: `
@@ -246,13 +288,13 @@ export function villageLights(parent) {
     mesh.renderOrder = 3;
     parent.add(decoration(mesh));
   }
-  return { lamps, glow, finish };
+  return { lamps, glow, finish, lampMaterial };
 }
 
 // Software rasterizers spend most of a frame evaluating every light at
 // every fragment of the stonework. Interpolate the same lights from the
 // corners and retain the hand-placed pools of light and contact shadows.
-function vertexStone(atlas, shadeMap) {
+function vertexStone(atlas, shadeMap, mood) {
   atlas.anisotropy = shadeMap.anisotropy = 1;
   return new T.ShaderMaterial({
     side: T.DoubleSide,
@@ -262,7 +304,8 @@ function vertexStone(atlas, shadeMap) {
     uniforms: {
       ...T.UniformsUtils.merge([T.UniformsLib.lights, T.UniformsLib.fog]),
       groundGlow: { value: atlas },
-      underFoot: { value: shadeMap }
+      underFoot: { value: shadeMap },
+      ...mood
     },
     vertexShader: `
       #include <common>
@@ -297,12 +340,15 @@ function vertexStone(atlas, shadeMap) {
       }`,
     fragmentShader: `
       #include <fog_pars_fragment>
+      ${moodPars}
       uniform sampler2D groundGlow,underFoot;
       varying vec3 front,back,site,albedo;
       void main(){
+        openRoof(site.y);
         vec2 uv=vec2(.5,.75)+site.xz*vec2(1.,-1.)/56.;
         float low=1.-smoothstep(.21,1.48,site.y);
         vec4 spill=texture2D(groundGlow,uv);
+        spill.a*=villagePower(site.xz).r;
         float contact=texture2D(underFoot,uv).r;
         vec3 light=gl_FrontFacing?front:back;
         light+=albedo*spill.rgb*spill.a*(.13+.92*low);
@@ -314,7 +360,7 @@ function vertexStone(atlas, shadeMap) {
 }
 
 // Bake the lamp pools and contact shadows onto separate maps viewed from above.
-export function stoneFinish(economy = false) {
+export function stoneFinish(economy = false, mood = villageMood()) {
   const atlas = paintSurface(1024, 1024, () => {});
   atlas.colorSpace = T.NoColorSpace;
   const ctx = atlas.image.getContext('2d');
@@ -358,7 +404,7 @@ export function stoneFinish(economy = false) {
     shadow.restore();
     shadeMap.needsUpdate = true;
   }
-  if (economy) return { material: vertexStone(atlas, shadeMap), pool, shade };
+  if (economy) return { material: vertexStone(atlas, shadeMap, mood), pool, shade, atlas };
   const random = seeded(9128);
   const paper = paintSurface(512, 512, (g, w, h) => {
     const im = g.createImageData(w, h);
@@ -382,6 +428,7 @@ export function stoneFinish(economy = false) {
     shader.uniforms.mineral = { value: paper };
     shader.uniforms.groundGlow = { value: atlas };
     shader.uniforms.underFoot = { value: shadeMap };
+    Object.assign(shader.uniforms, mood);
     shader.vertexShader =
       'varying vec3 sitePoint;\n' +
       shader.vertexShader.replace(
@@ -390,10 +437,12 @@ export function stoneFinish(economy = false) {
       );
     shader.fragmentShader =
       'varying vec3 sitePoint; uniform sampler2D mineral, groundGlow, underFoot;\n' +
+      moodPars +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `
+        openRoof(sitePoint.y);
         #include <color_fragment>
         vec2 st=sitePoint.xz+sitePoint.y*vec2(.73,.61);
         float fleck=texture2D(mineral,st*.44).r;
@@ -406,6 +455,7 @@ export function stoneFinish(economy = false) {
           `
         vec2 uvFloor=vec2(.5,.75)+sitePoint.xz*vec2(1.,-1.)/56.;
         vec4 spill=texture2D(groundGlow,uvFloor);
+        spill.a*=villagePower(sitePoint.xz).r;
         float contact=texture2D(underFoot,uvFloor).r;
         float nearFloor=1.-smoothstep(.21,1.48,sitePoint.y);
         outgoingLight+=diffuseColor.rgb*spill.rgb*spill.a*(.13+.92*nearFloor);
@@ -414,5 +464,5 @@ export function stoneFinish(economy = false) {
       `
         );
   };
-  return { material, pool, shade };
+  return { material, pool, shade, atlas };
 }

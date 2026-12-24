@@ -20,6 +20,14 @@ def bundle(path, esbuild):
                                           "--format=iife", "--log-level=error"], text=True)
             atlas = "assets/palace/project-prints.webp"
             js = js.replace("/" + atlas, data_url(ROOT / atlas))
+            # The game's posters come along, and its links lead to the real site.
+            shipped = re.findall(r"project: '(\w+)'", (ROOT / "assets/palace/dawn/projects.js").read_text())
+            assert len(set(shipped)) == 42, shipped
+            cards = {id: data_url(ROOT / "play" / id / "card.jpg") for id in shipped}
+            js, posters = re.subn(r'`/play/\$\{(\w+)\}/card\.jpg`', r'offlineCards[\1]', js)
+            js, links = re.subn(r'`/play/\$\{(\w+)\}/`', r'`https://anthonyfeghaly.com/play/${\1}/`', js)
+            assert posters and links
+            js = "const offlineCards = " + json.dumps(cards) + ";\n" + js
         else:
             js = source.read_text()
         js = js.replace("fetch('/assets/dots.json')", "fetch('" + data_url(ROOT / "assets/dots.json") + "')")
