@@ -580,7 +580,7 @@ export const marks = {
   glow: 0, shadow: 1, warning: 2, lamp: 3, coffee: 4, dirt: 5, shock: 6, shout: 7, cross: 8, board: 9,
   spot: 10, lane: 11, sound: 12, frame: 13, slot: 14, splat: 15,
   blueprint: 16, keypad: 17, tiles: 18, photo: 19, answer: 20, mood: 21, select: 22, wave: 23, felt: 24, gauge: 25,
-  record: 26, cycle: 27
+  record: 26, cycle: 27, desk: 28
 };
 export function groundMarks(clock, most = 700) {
   const g = quad(),
@@ -766,13 +766,27 @@ export function groundMarks(clock, most = 700) {
           c=vec3(.012,.007,.036)+hue.rgb*(.03+.05*sin(r*122.)+.36*pow(1.-behind,6.))*step(.36,r);
           c+=hue.rgb*(1.5*line(r,.965,.03)+.6*line(r,.36,.02));
           a=(1.-smoothstep(.985,1.,r))*.93;
-        }else{
+        }else if(kind<27.5){
           // A cycle lane. The paint stays on the ground while the bike rides on.
           float along=extra.y+p.y*size.y,across=abs(p.x);
           float worn=noise(vec2(p.x*3.,along*2.4))*.5+noise(vec2(p.x*12.,along*10.))*.5;
           float white=max(step(.45,fract(along*.8))*(1.-smoothstep(.06,.09,across)),line(across,.88,.06));
           c=mix(hue.rgb*(.42+.5*worn),vec3(1.2,1.25,1.15),white*(.72+.28*worn));
           a=(1.-smoothstep(.95,.99,across))*smoothstep(-1.,-.1,p.y)*(1.-smoothstep(.94,1.,p.y))*t*mix(.7,.95,white);
+        }else{
+          // Somebody's place in a pixel office: a bell, a calendar, a star or a
+          // chart, nine rows of nine. It lights up while they're busy.
+          ivec2 cell=ivec2(floor((p*.5+.5)*13.)),at=cell-2;
+          mat3 art=t<.5?mat3(16.,56.,124.,124.,124.,254.,511.,0.,16.):
+            t<1.5?mat3(130.,511.,511.,257.,341.,257.,341.,257.,511.):
+            t<2.5?mat3(16.,16.,56.,511.,254.,124.,124.,198.,130.):
+            mat3(3.,3.,3.,59.,59.,59.,443.,443.,443.);
+          float lit=0.;
+          if(at.x>=0&&at.x<9&&at.y>=0&&at.y<9)lit=float((int(art[at.y/3][at.y%3]+.5)>>(8-at.x))&1);
+          vec2 far=abs(vec2(cell)-6.);
+          float edge=step(5.5,max(far.x,far.y));
+          c=mix(hue.rgb*mix(.07,.4,extra.y),mix(hue.rgb,hue.rgb*1.2+.4,extra.y),max(lit,edge*.4));
+          a=(1.-step(11.5,far.x+far.y))*mix(.5,.95,max(lit,extra.y*.3));
         }
         a*=hue.a;
         if(a<.004)discard;

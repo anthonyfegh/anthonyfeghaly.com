@@ -382,7 +382,12 @@ export const bugs = {
 };
 
 // How much tougher every bug gets with each hour, and how that itself speeds up.
-export const climb = { line: 0.42, curve: 0.205, ship: 0.07 };
+export const climb = { line: 0.33, curve: 0.155, ship: 0.07 };
+
+// Sparks for the next level: some to begin with, some for every level you have,
+// and more again the further you get. The first one is quick, the rest leave
+// time to play with what you just got.
+export const rungs = { start: 2, each: 5.2, more: 0.85, bend: 1.72 };
 
 // Who comes at which hour, how many are out at once, and what the hour is called.
 export const shifts = [

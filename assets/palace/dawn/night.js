@@ -10,6 +10,7 @@ import {
   bugs as kinds,
   gains,
   knowSlots,
+  rungs,
   shifts,
   skills,
   step as gain1,
@@ -38,7 +39,7 @@ export function dice(seed) {
 }
 
 // Sparks needed for the next level.
-export const sparksFor = (level) => Math.round(4 + level * 3.1 + level ** 1.72 * 0.62);
+export const sparksFor = (level) => Math.round(rungs.start + level * rungs.each + level ** rungs.bend * rungs.more);
 
 export function createNight({ seed = 1, crowd = 240, crunch = false, view = 12.5 } = {}) {
   const random = dice(seed),

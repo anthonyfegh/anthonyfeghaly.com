@@ -260,9 +260,8 @@ export function panel(root, { data, project }) {
         said.splice(i, 1);
         continue;
       }
-      const at = typeof one.x === 'object' ? one.x : one;
       one.y += dt * 0.25;
-      project(at.x, one.y, at.z, spot);
+      project(one.x, one.y, one.z, spot);
       const x = Math.max(one.half, Math.min(self.clientWidth - one.half, spot.x));
       one.node.style.transform = `translate(${x.toFixed(1)}px,${spot.y.toFixed(1)}px)`;
     }

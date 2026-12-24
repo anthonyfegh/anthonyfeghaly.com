@@ -185,7 +185,6 @@ export function formLooks({ art, beside, calm, clock, dust, globe, group, hue, l
       tool.bits?.forEach((person) => {
         const { x, z } = where(person);
         put('staff', x, abs(sin((person.walked || 0) * 5)) * 0.04 + person.work * 0.16, z, person.yaw || 0, { tint: tints.staff[person.who], gait: person.moving ? (person.walked || 0) * 9 : 0, size: 1.55, glow: 1.15 + person.work });
-        mark('spot', x, z, 0.5 + 0.4 * person.work, 0.45 + 0.36 * person.work, 0, tints.staff[person.who], 0.65, 0, 0, 0.45);
         shadow(x, z, 0.29, 0.45);
       });
     },
@@ -650,8 +649,21 @@ export function formLooks({ art, beside, calm, clock, dust, globe, group, hue, l
     }
   };
 
+  // What lies on the floor and may never cover a warning.
+  const under = {
+    // Everybody's own tile, with their job on it.
+    office(tool) {
+      tool.bits?.forEach((person) => {
+        const { x, z } = where(person),
+          busy = person.work * person.work;
+        mark('desk', x, z + 0.68, 0.58, 0.58, 0, tints.staff[person.who], 1, person.who, busy, 0.1 + 0.2 * busy);
+      });
+    }
+  };
+
   return {
     looks,
+    under,
     shots,
     falls,
     begin() {

@@ -108,7 +108,7 @@ export const ships = {
   pixel: {
     project: 'office',
     name: 'Gym Command Center',
-    does: 'Luna, Kai, Nova and Atlas clock in. Each of them has one job and a running commentary.',
+    does: 'Luna, Kai, Nova and Atlas clock in. One rings, one books, one throws stars, one builds charts.',
     line: 'Before Olivio was Olivio, it was four AI employees in a pixel office.',
     stats: { damage: 46, every: 1.15, count: 4, reach: 1.7 }
   },

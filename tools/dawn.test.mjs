@@ -441,6 +441,28 @@ test('bugs get tougher through the night, and with every release', () => {
   assert.equal(boss(), bugs.legacy.hp);
 });
 
+test('there is time to enjoy a new thing before the next one comes', () => {
+  // Twelve average players, up to midnight. The first level still comes quickly.
+  const firsts = [],
+    levels = Array.from({ length: 12 }, (_, i) => {
+      let first = Infinity;
+      const { hero } = playNight({
+        seed: i * 17 + 5,
+        start: ['python', 'javascript', 'c', 'speech'][i % 4],
+        until: 150,
+        watch(night) {
+          if (night.hero.level > 1) first = Math.min(first, night.time);
+        }
+      });
+      firsts.push(first);
+      return hero.level;
+    }),
+    mean = levels.reduce((a, b) => a + b, 0) / levels.length,
+    soon = firsts.sort((a, b) => a - b)[6];
+  assert.ok(soon < 60, `half of them wait ${soon.toFixed(0)} seconds for their first card`);
+  assert.ok(mean > 6.5 && mean < 8.4, `level ${mean.toFixed(1)} by midnight`);
+});
+
 test('the clock runs from nine to six', () => {
   assert.equal(clockAt(0), '9:00 PM');
   assert.equal(clockAt(150), '12:00 AM');

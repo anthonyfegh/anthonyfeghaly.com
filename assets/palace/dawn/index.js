@@ -17,13 +17,6 @@ const smooth = (t) => t * t * (3 - 2 * t),
   mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const LENS = 2 * Math.tan((32 * PI) / 360);
 
-// The four who work at the Gym Command Center, with things they really said.
-const remarks = [
-  'Morning check-in volume is 15% above average. Peak hour approaching.',
-  'Saturday HIIT is full again. Adding to waitlist…',
-  'Three reviews pending reply. Prioritizing the critical ones first.',
-  'Wednesday 6 PM is the new peak hour, surpassing Monday evenings.'
-];
 // The five moods, and what each of them does.
 const moods = {
   joyful: 'Joyful. Sparks come to you.',
@@ -308,7 +301,6 @@ export function createGame(view) {
     stage.start(night);
     stage.remember(night);
     hints.start();
-    spoken = 6;
     saidAt = {};
     glide(() => stage.seat(rig.x, rig.z, 1), 1.05, { ease: settle, then: () => (rig.free = null) });
     state = 'night';
@@ -332,7 +324,6 @@ export function createGame(view) {
     events.length = 0;
   }
   let fixedAt = -9,
-    spoken = 6,
     saidAt = {};
   // Some things happen all the time and are only worth a mention now and then.
   function often(name, gap) {
@@ -380,7 +371,9 @@ export function createGame(view) {
     ride({ x, z, minutes }) {
       if (often('ride', 2.4)) ui.say(minutes < 0 ? `Minus ${-minutes} minutes?` : `${minutes} minutes`, x, 1.6, z);
     },
-    dream: ({ title: name, x, z }) => ui.say(name, x, 1.7, z, { kind: '.talk', long: 2.8 }),
+    dream({ title: name, x, z }) {
+      if (often('dream', 12)) ui.say(name, x, 1.7, z, { kind: '.dream', long: 2.4 });
+    },
     called({ id, x, z }) {
       if (often('called', 5)) ui.say(`${skills[id].name}, again!`, x, 1.1, z);
     },
@@ -486,13 +479,6 @@ export function createGame(view) {
     ui.point('boss', boss, 'bug', '#ff5a3c', wide, high);
     ui.point('button', button, 'fiction', '#ff5a3c', wide, high);
   }
-  function talk(dt) {
-    const office = night.mine.find(({ project }) => project === 'office');
-    if (!office?.bits?.length || (spoken -= dt) > 0) return;
-    spoken = 11;
-    const person = office.bits[Math.floor(Math.random() * office.bits.length)];
-    ui.say(remarks[person.who], person, 1.25, 0, { kind: '.talk', long: 3.6 });
-  }
   function run(dt) {
     const input = hands.read();
     rush ||= input.dash;
@@ -512,7 +498,6 @@ export function createGame(view) {
     if (state === 'ending') return;
     arrows();
     hints.show(dt);
-    talk(dt);
     if (hands.last !== shownHands) ui.hands((shownHands = hands.last));
   }
   let shownHands = '';

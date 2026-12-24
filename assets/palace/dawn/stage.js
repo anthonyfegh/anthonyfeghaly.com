@@ -791,6 +791,7 @@ export function createStage(view) {
     lines.begin(camera);
     if (game) {
       drawGround(game);
+      for (const one of game.mine) if (one.shipped) forms.under[one.project]?.(one);
       for (const bug of game.bugs) drawBug(bug, game);
       for (const one of game.mine) if (one.stats) (one.shipped ? forms.looks[one.project] : looks[one.id])?.(one, one.stats, game);
       for (const shot of game.shots) drawShot(shot);

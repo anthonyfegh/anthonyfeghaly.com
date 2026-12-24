@@ -218,7 +218,7 @@ export const look = `
 .dawn .word { position:absolute; left:0; top:0; white-space:nowrap; font-weight:800; letter-spacing:-.02em; font-size:1.15em; animation:said var(--long,1.1s) forwards }
 .dawn .word i { display:block; font-style:normal; transform:translate(-50%,-100%) }
 .dawn .word.big { font-size:1.8em; color:#ffe08a }
-.dawn .word.talk i { padding:5px 10px 6px; font-size:.86em; font-weight:650; letter-spacing:0; white-space:normal; width:max-content; max-width:15em; line-height:1.2; border-radius:9px 9px 9px 0; color:var(--ink); background:var(--paper); text-shadow:none }
+.dawn .word.dream { font-size:.95em; font-weight:650; letter-spacing:0; color:#cfd9ff }
 .dawn .word:is(.new,.up) { font-size:1.45em }
 .dawn .word.new i { padding:3px 10px 5px; border-radius:3px; color:#fff; background:#f03a25; text-shadow:none }
 .dawn .word.up { color:#ffd27a }

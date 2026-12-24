@@ -137,14 +137,14 @@ export function pickCard(night, style, random) {
   return best;
 }
 
-export function playNight({ seed = 1, style = players.average, start = 'python', crunch = false, watch } = {}) {
+export function playNight({ seed = 1, style = players.average, start = 'python', crunch = false, until = Infinity, watch } = {}) {
   let s = seed * 7919 + 13;
   const random = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
   const night = createNight({ seed, crunch });
   night.begin(start);
   const steer = player(night, style, random);
   let steps = 0;
-  while (night.phase !== 'over' && steps < (NIGHT + 240) / STEP) {
+  while (night.phase !== 'over' && night.time < until && steps < (NIGHT + 240) / STEP) {
     if (night.phase === 'choose') night.choose(pickCard(night, style, random));
     else {
       night.step(steer(STEP));
