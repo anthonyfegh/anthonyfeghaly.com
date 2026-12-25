@@ -599,13 +599,19 @@ html[data-experience='catalog'] .strip { padding-right: var(--pad, 22px); }
   background:#173b38;color:#fff7d9;border-radius:5px;padding:6px 12px;font:600 14px/1.2 Inter,system-ui,sans-serif
 }
 .plan-drawing button:hover,.plan-drawing button:focus-visible,.map-close:hover { background:#96392e;color:white }
-/* The one label that isn't a place: the game under the oil in the garage. */
+/* The labels that aren't places: the game under the oil in the garage, and the one
+   on the table by the cinema. */
 .plan-drawing .plan-game {
   display:flex;align-items:center;gap:7px;padding:5px 12px 5px 8px;border-color:#ffb84a;border-radius:20px;
   background:#1d1338;color:#ffe9bd;box-shadow:0 0 0 2px #1d133899,0 3px 9px #1d133866
 }
 .plan-drawing .plan-game svg { width:14px;height:18px;flex:none }
 .plan-drawing .plan-game:is(:hover,:focus-visible) { background:#3a2168;color:#fff }
+.plan-drawing .plan-game[data-game="meridian"] {
+  border-color:#ffd98a;background:#1c2158;box-shadow:0 0 0 2px #1c215899,0 3px 9px #1c215866
+}
+.plan-drawing .plan-game[data-game="meridian"] svg { width:20px;height:20px }
+.plan-drawing .plan-game[data-game="meridian"]:is(:hover,:focus-visible) { background:#343b86 }
 #palace.still .plan-game { display:none }
 .plan-sheet :focus-visible { outline:2px solid #833129;outline-offset:2px }
 .plan-key { color:#35423a;padding:10px 4px 2px;font:500 12px/1.4 Inter,system-ui,sans-serif }

@@ -13,6 +13,17 @@ export const sites = {
 export const oil = { x: -14, z: 8.6 };
 export const oilside = { room: 'patio', x: oil.x, z: oil.z + 3.6, yaw: 0, pitch: -0.15, title: 'Ship by Dawn' };
 
+// The stone table by the cinema, and the best place to stand and look at it. The
+// yaw is the way you look when you sit there.
+export const cardTable = { x: 12.5, z: 18.1, yaw: -0.93 };
+export const tableside = { room: 'patio', x: 14.42, z: 19.53, yaw: -0.93, pitch: -0.2, title: 'Meridian' };
+
+// Two of the places have a game in them. This is where you stand to start it.
+export const games = {
+  dawn: { site: 'skills', pose: oilside },
+  meridian: { site: 'projects', pose: tableside }
+};
+
 export function groundPoint(site, x, z) {
   const c = Math.cos(site.yaw),
     s = Math.sin(site.yaw);
@@ -75,6 +86,29 @@ export function district(x, z) {
   return 'patio';
 }
 
+// Everything on the plan below is square to the village. Something that has been
+// turned is covered by a few strips instead. `box` is left, far, right and near,
+// from its middle.
+function turned({ x, z, yaw }, [left, far, right, near], strips = 4) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw),
+    ring = [[left, far], [right, far], [right, near], [left, near]].map(([a, b]) => [x + a * c - b * s, z + a * s + b * c]),
+    top = Math.min(...ring.map((p) => p[1])),
+    high = (Math.max(...ring.map((p) => p[1])) - top) / strips;
+  return Array.from({ length: strips }, (_, i) => {
+    const from = top + i * high,
+      to = from + high,
+      across = [];
+    ring.forEach(([ax, az], j) => {
+      const [bx, bz] = ring[(j + 1) % 4];
+      if (az >= from && az <= to) across.push(ax);
+      for (const edge of [from, to])
+        if ((az - edge) * (bz - edge) < 0) across.push(ax + ((bx - ax) * (edge - az)) / (bz - az));
+    });
+    return [Math.min(...across), from, Math.max(...across), to];
+  });
+}
+
 // The footpaths have broad grassy verges. Free walking and exact ground
 // clicks can use the grass. The paper plane prefers the limestone paving.
 const lane = [-3.6, 12.7, 3.8, 31],
@@ -122,6 +156,7 @@ export const groundsPlan = {
     [11.48, 11.84, 12.72, 14.11],
     [11.75, 9.45, 13.5, 11.15],
     [11.7, 20.65, 13.5, 22.35],
+    ...turned(cardTable, [-1, -1, 1, 1.2]),
     [-13.98, 5.13, -12.82, 6.72],
     [-13.98, 17.27, -12.82, 18.86],
     [-14.56, 14.49, -12.14, 16.71],

@@ -3,13 +3,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  cardTable,
   district,
   displayPose,
   displaySlot,
+  games,
   groundPoint,
+  oilside,
   sites,
+  tableside,
   visitPose
 } from '../assets/palace/grounds-layout.js';
+import { reachDistance } from '../assets/palace/item-reach.js';
 import { floorRoute, onFloor, floorHeight } from '../assets/palace/walk-floor.js';
 import { stops } from '../assets/palace/postage.js';
 import { prints } from '../assets/palace/print-index.js';
@@ -98,6 +103,45 @@ test('every project has a print, and every skill and print has an unobstructed r
       assert.ok(dx * Math.sin(pose.yaw) - dz * Math.cos(pose.yaw) > 0, id);
     }
   }
+});
+test('both games can be walked to, and the stone table is in nobody’s way', () => {
+  for (const pose of [oilside, tableside]) {
+    for (const key of Object.keys(sites)) {
+      walk(visitPose(key), pose);
+      walk(visitPose(key), pose, true);
+    }
+    for (const [, , , x, z] of stops) walk({ x, z }, pose, true);
+  }
+  assert.equal(district(tableside.x, tableside.z), 'projects');
+  // Standing there, the table is straight ahead and close enough to press.
+  const dx = cardTable.x - tableside.x,
+    dz = cardTable.z - tableside.z,
+    far = Math.hypot(dx, dz);
+  assert.ok(far > 1.4 && far < reachDistance, 'a comfortable distance, not ' + far);
+  assert.ok(Math.abs(Math.atan2(dx, -dz) - tableside.yaw) < 0.12, 'looking at the table');
+  // Nobody walks through it, and there's room to get past on every side.
+  for (const [a, b] of [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.65, -0.65], [-0.65, 0.65], [0.83, 1.02], [-0.83, 1.02]]) {
+    const c = Math.cos(cardTable.yaw),
+      n = Math.sin(cardTable.yaw);
+    const at = { x: cardTable.x + a * c - b * n, z: cardTable.z + a * n + b * c };
+    assert.ok(!onFloor(room, at.x, at.z), 'walking through the table at ' + JSON.stringify(at));
+  }
+  const near = [
+    [11.2, 16.6],
+    [14.2, 17],
+    [14.2, 19.4],
+    [11.8, 20.2]
+  ].map(([x, z]) => ({ x, z }));
+  near.forEach((p, i) => walk(p, near[(i + 1) % near.length]));
+});
+test('each game says where it is played and what it is called', () => {
+  assert.deepEqual(Object.keys(games), ['dawn', 'meridian']);
+  for (const { site, pose } of Object.values(games)) {
+    assert.ok(sites[site], site);
+    assert.equal(district(pose.x, pose.z), site);
+    assert.ok(pose.title);
+  }
+  assert.equal(new Set(Object.values(games).map((g) => g.pose.title)).size, 2);
 });
 test('the physical objects and the corresponding catalog addresses agree', () => {
   assert.equal(catalogFor('patio', 'mailbox'), '/catalog/#find');

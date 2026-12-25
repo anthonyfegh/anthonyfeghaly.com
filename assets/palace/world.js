@@ -15,6 +15,7 @@ import { throughDoor } from './threshold.js';
 import { bind } from './venue.js';
 import { district } from './grounds-layout.js';
 import { nightShift } from './night-shift.js';
+import { cardGame } from './card-game.js';
 
 export function createWorld(host, navigation) {
   let firstDraw;
@@ -46,7 +47,8 @@ export function createWorld(host, navigation) {
   let cottage,
     setting,
     grounds,
-    shift,
+    games = {},
+    game = null,
     indoors = false,
     passage;
   const hemi = new T.HemisphereLight('#99bafb', '#aa788c', 1.0);
@@ -75,7 +77,7 @@ export function createWorld(host, navigation) {
     area = null,
     greeting = null,
     pendingItem = null,
-    pendingFall = 0,
+    pendingGame = null,
     sharp = 1;
   let greeted = false;
   try {
@@ -88,7 +90,7 @@ export function createWorld(host, navigation) {
     !document.hidden &&
     !greeting &&
     !passage &&
-    !shift?.on &&
+    !game &&
     !inspection.active &&
     root.dataset.phase === 'ready' &&
     !document.querySelector('dialog[open],.mode-curtain') &&
@@ -115,7 +117,7 @@ export function createWorld(host, navigation) {
       guard.showModal();
     },
     pushed(eye, dx, dz, dt) {
-      if (!indoors && grounds.portal.press(eye, dx, dz, dt)) fall();
+      if (!indoors && grounds.portal.press(eye, dx, dz, dt)) begin('dawn');
     },
     ownsDrag: (id) => interaction.ownsDrag(id),
     save: navigation.save,
@@ -164,12 +166,9 @@ export function createWorld(host, navigation) {
       setting.items.push(grounds.globe);
       setting.kit.flora.finish();
       setting.kit.finish();
-      grounds.portal.item.userData.use = fall;
-      shift = nightShift({
-        host,
-        portal: grounds.portal,
-        redraw,
-        view: {
+      const { portal, table } = grounds,
+        leave = () => navigation.play(null),
+        view = {
           root,
           renderer,
           scene,
@@ -186,9 +185,28 @@ export function createWorld(host, navigation) {
             sharp = amount;
             resize();
           },
-          leave: () => navigation.play(false)
+          leave
+        },
+        shift = nightShift({ host, portal, redraw, view }),
+        cards = cardGame({ host, calm, redraw, leave });
+      // Two games, and how to get into them and out again.
+      games = {
+        dawn: {
+          play: shift,
+          into: (wait) => portal.fall(camera, wait),
+          from: () => [...portal.landing, camera.fov],
+          back: () => portal.rise(camera),
+          says: ['Falling into the oil', 'Climbing out of the oil']
+        },
+        meridian: {
+          play: cards,
+          into: (wait) => table.sit(camera, host, wait),
+          back: () => table.stand(camera, host),
+          says: ['Taking a seat', 'Getting up from the table']
         }
-      });
+      };
+      portal.item.userData.use = () => begin('dawn');
+      table.item.userData.use = () => begin('meridian');
       const door = bind(setting.door, 'inside', () => cross(true));
       door.userData.walkTo = { ...outsideStep, yaw: 0, pitch: -0.11, title: 'The sitting room' };
       door.userData.itemLabel = 'The sitting room';
@@ -219,7 +237,7 @@ export function createWorld(host, navigation) {
     const enter = () => {
       endPassage();
       restore(destination);
-      if (onward) walking.travel(onward, onward.play && fall);
+      if (onward) walking.travel(onward, onward.play && (() => begin(onward.play)));
       navigation.place(inside ? 'cottage' : 'patio');
       navigation.save();
     };
@@ -250,47 +268,50 @@ export function createWorld(host, navigation) {
     guard.showModal();
     redraw();
   }
-  // Down into the oil. Anyone who asked for less motion is simply there.
-  function fall() {
-    if (indoors || passage || shift.on) return;
+  // Down into the oil, or onto a seat at the stone table. Anyone who asked for
+  // less motion is simply there.
+  function begin(id) {
+    if (indoors || passage || game) return;
     walking.cancel();
     interaction.reset();
     navigation.save();
-    shift.hurry();
-    const { portal } = grounds,
-      wait = { ready: () => shift.ready, lost: () => shift.lost };
+    const next = games[id],
+      { play } = next,
+      wait = { ready: () => play.ready, lost: () => play.lost };
+    play.hurry();
     const enter = () => {
-      const from = calm.matches ? undefined : [...portal.landing, camera.fov],
+      const from = calm.matches ? undefined : next.from?.(),
         loud = ambience.playing;
       endPassage();
-      if (!shift.ready) {
+      if (!play.ready) {
         walking.notice(
-          shift.crashed
+          play.crashed
             ? 'The game stopped working. Reload the page to try again.'
             : 'The game didn’t load. Check your connection and try again.'
         );
-        navigation.play(false);
+        navigation.play(null);
         return redraw();
       }
-      navigation.play(true);
+      navigation.play(id);
       grounds.stop();
       ambience.show(false);
-      shift.start({ loud, from });
+      game = next;
+      play.start({ loud, from });
       redraw();
     };
     passage = calm.matches
       ? { step: () => wait.ready() || wait.lost(), dispose() {}, enter }
-      : { ...portal.fall(camera, wait), enter };
-    guard.setAttribute('aria-label', 'Falling into the oil');
+      : { ...next.into(wait), enter };
+    guard.setAttribute('aria-label', next.says[0]);
     guard.showModal();
     redraw();
   }
-  // And back up to the spot by the puddle where they were standing.
-  function surface() {
-    guard.setAttribute('aria-label', 'Climbing out of the oil');
+  // And back to the spot where they were standing.
+  function comeBack({ back, says }) {
+    guard.setAttribute('aria-label', says[1]);
     guard.showModal();
     passage = {
-      ...grounds.portal.rise(camera),
+      ...back(),
       enter() {
         endPassage();
         redraw();
@@ -325,12 +346,12 @@ export function createWorld(host, navigation) {
           offsetX: 0,
           offsetY: 0
         };
-    shift?.resize(w, h);
+    for (const { play } of Object.values(games)) play.resize(w, h);
     redraw();
   }
-  function restore(saved, item, play) {
-    const played = shift?.on;
-    endShift();
+  function restore(saved, item, id) {
+    const played = game;
+    endGame();
     endPassage();
     inspection.reset();
     interaction.reset();
@@ -339,17 +360,19 @@ export function createWorld(host, navigation) {
     resize();
     walking.setPose(pose, saved);
     pendingItem = item;
-    // Long enough to see where you are before you fall into it.
-    pendingFall = play ? 900 : 0;
-    if (played && !indoors && !calm.matches) surface();
+    // Long enough to see where you are before it starts.
+    pendingGame = id ? { id, wait: 900 } : null;
+    if (played && !indoors && !calm.matches) comeBack(played);
     redraw();
   }
-  function endShift() {
-    if (!shift?.on) return;
-    shift.stop();
+  function endGame() {
+    if (!game) return;
+    const { play } = game;
+    game = null;
+    play.stop();
     sharp = 1;
     ambience.show(visible);
-    if (shift.crashed) walking.notice('The game stopped working. Reload the page to try again.');
+    if (play.crashed) walking.notice('The game stopped working. Reload the page to try again.');
   }
   function endGreeting() {
     if (!greeting) return;
@@ -364,8 +387,8 @@ export function createWorld(host, navigation) {
     if (!visible || document.hidden) return;
     const dt = Math.min(100, time - last);
     last = time;
-    if (shift?.on) {
-      shift.frame(dt / 1000);
+    if (game) {
+      game.play.frame(dt / 1000);
       return redraw();
     }
     if (!greeting && !passage && !inspection.active) walking.update(time);
@@ -395,7 +418,11 @@ export function createWorld(host, navigation) {
       pendingItem = null;
       if (interaction.inReach(item)) inspection.open(item, root);
     }
-    if (pendingFall && !passage && (pendingFall = Math.max(0, pendingFall - dt)) === 0) fall();
+    if (pendingGame && !passage && (pendingGame.wait -= dt) <= 0) {
+      const { id } = pendingGame;
+      pendingGame = null;
+      begin(id);
+    }
     if (!shadowsReady) {
       renderer.shadowMap.needsUpdate = true;
       shadowsReady = true;
@@ -408,15 +435,15 @@ export function createWorld(host, navigation) {
       firstDraw = null;
     }
     interaction.draw(time);
-    if (passage || pendingFall || walking.moving || greeting || inspection.moving || playing) redraw();
+    if (passage || pendingGame || walking.moving || greeting || inspection.moving || playing) redraw();
     else if (!calm.matches) timer = setTimeout(redraw, 23);
     else if (ambience.playing) timer = setTimeout(redraw, 150);
   }
   function updateGrounds(time, dt, view = camera) {
     const seconds = calm.matches ? 0 : clock(time);
     lightCountry(setting, hemi, moon, rim, seconds);
-    const working = view === camera && shift.tick(view.position);
-    const playing = grounds.advance(time, dt, calm.matches, view) || working;
+    let playing = grounds.advance(time, dt, calm.matches, view);
+    if (view === camera) for (const { play } of Object.values(games)) playing = play.tick(view.position) || playing;
     setting.rug.setWeaveDetail(
       !!greeting ||
         inspection.id === 'olivio' ||
@@ -439,8 +466,8 @@ export function createWorld(host, navigation) {
   }
   function setVisible(on) {
     visible = on;
-    ambience.show(on && !shift?.on);
-    shift?.visible(on);
+    ambience.show(on && !game);
+    game?.play.visible(on);
     cottage?.visible(on && indoors);
     if (on) redraw();
     else {
@@ -460,7 +487,7 @@ export function createWorld(host, navigation) {
   new ResizeObserver(resize).observe(host);
   calm.addEventListener('change', redraw);
   import.meta.palaceReview?.(() =>
-    visible && !inspection.active && !greeting && !passage && !shift?.on ? { scene, camera, room: area } : null
+    visible && !inspection.active && !greeting && !passage && !game ? { scene, camera, room: area } : null
   );
   return {
     firstFrame,
@@ -468,7 +495,7 @@ export function createWorld(host, navigation) {
     setVisible,
     freePose: walking.snapshot,
     resetInspection: inspection.reset,
-    endShift,
+    endGame,
     get inspectedItem() {
       return inspection.id;
     },
@@ -484,7 +511,7 @@ export function createWorld(host, navigation) {
         if (calm.matches) return enter();
         return walking.travel(door.userData.walkTo, enter);
       }
-      walking.travel(p, p.play && fall);
+      walking.travel(p, p.play && (() => begin(p.play)));
       redraw();
     },
     capture(ctx, w, h) {

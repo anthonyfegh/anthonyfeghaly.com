@@ -93,7 +93,7 @@ async function keyboard(browser) {
   await page.locator('#palace[data-phase=ready][data-free-walk]').waitFor();
   await page.locator('#launch').waitFor({ state: 'hidden' });
   await page.locator('.grounds-map summary').click();
-  await page.locator('.plan-game').click();
+  await page.locator('.plan-game[data-game="dawn"]').click();
   await title();
   assert.equal(await page.title(), 'Ship by Dawn');
   if (!file) assert.equal(new URL(page.url()).search, '?play=dawn');

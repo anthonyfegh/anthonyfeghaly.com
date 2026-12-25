@@ -5,6 +5,7 @@ import { readingRoom } from './reading-room.js';
 import { citrusGarden } from './citrus-garden.js';
 import { repairShop } from './repair-shop.js';
 import { cinema } from './cinema.js';
+import { stoneTable } from './stone-table.js';
 import { venue } from './venue.js';
 import { verandaCat } from './veranda-cat.js';
 import { oscilloscope } from './oscilloscope.js';
@@ -31,9 +32,11 @@ export function buildGrounds(parent, open, redraw, kit, hear = () => {}) {
   const cat = verandaCat(parent, kit, redraw);
   const scope = oscilloscope(parent, kit, open, redraw);
   const portal = oilPortal(parent, kit, hear);
+  const table = stoneTable(parent, kit);
   return {
     globe: library.globe,
     portal,
+    table,
     stop() {
       toys.stop();
       scope.stop();
@@ -47,7 +50,8 @@ export function buildGrounds(parent, open, redraw, kit, hear = () => {}) {
       const purring = cat(time, dt, calm, eye);
       const tracing = scope.tick(time, eye, calm);
       portal.tick(time, eye, calm);
-      return toys.tick(time, dt, calm, eye) || wishing || turning || purring || tracing;
+      const rising = table.tick(time, eye, calm);
+      return toys.tick(time, dt, calm, eye) || wishing || turning || purring || tracing || rising;
     }
   };
 }

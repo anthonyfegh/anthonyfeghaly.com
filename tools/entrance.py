@@ -14,6 +14,7 @@ from showroom import ROOT, data_url, inline_css
 def bundle(path, esbuild):
     def script(match):
         source = ROOT / match[1].lstrip("/")
+        extra = ''
         if source.name == "entrance.js":
             js = subprocess.check_output([esbuild, str(source), "--bundle", "--minify",
                                           "--inject:" + str(ROOT / "tools/preview-location.js"), "--loader:.css=text",
@@ -24,10 +25,16 @@ def bundle(path, esbuild):
             shipped = re.findall(r"project: '(\w+)'", (ROOT / "assets/palace/dawn/projects.js").read_text())
             assert len(set(shipped)) == 42, shipped
             cards = {id: data_url(ROOT / "play" / id / "card.jpg") for id in shipped}
-            js, posters = re.subn(r'`/play/\$\{(\w+)\}/card\.jpg`', r'offlineCards[\1]', js)
-            js, links = re.subn(r'`/play/\$\{(\w+)\}/`', r'`https://anthonyfeghaly.com/play/${\1}/`', js)
+            js, posters = re.subn(r'`/play/\$\{([\w$]+)\}/card\.jpg`', r'offlineCards[\1]', js)
+            js, links = re.subn(r'`/play/\$\{([\w$]+)\}/`', r'`https://anthonyfeghaly.com/play/${\1}/`', js)
             assert posters and links
             js = "const offlineCards = " + json.dumps(cards) + ";\n" + js
+            # So do the pictures for the card game, next to the script and not in it.
+            js, pictures = re.subn(r'`/assets/palace/meridian/art/\$\{([\w$]+)\}\.webp`', r'offlineArt[\1]', js)
+            assert pictures == 1, pictures
+            art = {p.stem: data_url(p) for p in sorted((ROOT / "assets/palace/meridian/art").glob("*.webp"))}
+            extra = '<script type="application/json" id="offline-art">' + json.dumps(art) + '</script>'
+            js = "const offlineArt = JSON.parse(document.querySelector('#offline-art').textContent);\n" + js
         else:
             js = source.read_text()
         js = js.replace("fetch('/assets/dots.json')", "fetch('" + data_url(ROOT / "assets/dots.json") + "')")
@@ -39,7 +46,7 @@ def bundle(path, esbuild):
             js = 'const offlineCards = ' + json.dumps(cards) + ';\n' + js.replace('`/play/${o.p}/card.jpg`', 'offlineCards[o.p]')
         code = base64.b64encode(js.encode()).decode()
         defer = ' defer' if source.name != 'catalog-entry.js' else ''
-        return f'<script{defer} src="data:text/javascript;base64,{code}"></script>'
+        return f'{extra}<script{defer} src="data:text/javascript;base64,{code}"></script>'
 
     # The fonts are already in the embedded CSS. A crossorigin preload from a
     # local catalog frame asks WebKit to fetch the same font across file origins.

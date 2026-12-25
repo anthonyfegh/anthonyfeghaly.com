@@ -469,9 +469,9 @@ function smartPot(parent, kit, material, wake) {
   };
 }
 
-export function arcade(parent, kit, redraw) {
-  // A small warm key on the counters without adding more real-time lights
-  // to the whole village.
+// A small warm key on the counters without adding more real-time lights
+// to the whole village.
+export function counterLight() {
   const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -484,6 +484,11 @@ export function arcade(parent, kit, redraw) {
     `
     );
   };
+  return material;
+}
+
+export function arcade(parent, kit, redraw) {
+  const material = counterLight();
   const drums = jukebox(parent, kit, material, redraw);
   const chess = chessboard(parent, kit, material, redraw);
   const pot = smartPot(parent, kit, material, redraw);

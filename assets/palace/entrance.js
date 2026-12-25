@@ -13,7 +13,7 @@ import { changeExperience, cancelTransition } from './mode-transition.js';
 import { enableReloadDetection, listenForHardRefresh, replayRequested, savedChoice } from './visit.js';
 import { playOpening } from './opening.js';
 import { bounded, lettering, present } from './arrival.js';
-import { sites, visitPose, displayPose, oilside } from './grounds-layout.js';
+import { sites, visitPose, displayPose, games } from './grounds-layout.js';
 import { cottageStart } from './cottage-plan.js';
 import { groundsMap } from './grounds-map.js';
 
@@ -64,23 +64,23 @@ function visit(key, objectPose) {
   }
 }
 const drawMap = groundsMap(map, visit, () => world?.freePose() || pendingPose, visitPose);
-// There's a game under the oil in the garage, and it wants the whole screen. It
-// is a step in the history, so going back climbs out of it again. A file on disk
-// keeps the address it has.
-const shiftAddress = address(null) + (location.protocol === 'file:' ? '' : '?play=dawn');
-function play(on) {
-  if (on) {
-    root.dataset.playing = '';
+// There's a game under the oil in the garage and another on the table by the
+// cinema, and they want the whole screen. Playing is a step in the history, so
+// going back gets you out again. A file on disk keeps the address it has.
+const gameAddress = (id) => address(null) + (location.protocol === 'file:' ? '' : '?play=' + id);
+const gameIn = (state) => (Object.hasOwn(games, state?.game) ? state.game : null);
+function play(id) {
+  if (id) {
+    root.dataset.playing = id;
     track.hidden = map.hidden = true;
-    document.title = oilside.title;
-    if (!history.state?.nightShift)
-      history.pushState({ ...history.state, nightShift: true }, '', shiftAddress);
-  } else if (history.state?.nightShift) {
+    document.title = games[id].pose.title;
+    if (!gameIn(history.state)) history.pushState({ ...history.state, game: id }, '', gameAddress(id));
+  } else if (gameIn(history.state)) {
     history.back();
     // A copied tab can miss the step before this one.
     setTimeout(() => {
-      if (!history.state?.nightShift) return;
-      history.replaceState({ ...history.state, nightShift: false }, '', address(null));
+      if (!gameIn(history.state)) return;
+      history.replaceState({ ...history.state, game: null }, '', address(null));
       sync();
     }, 600);
   }
@@ -227,7 +227,7 @@ function sync(fromPill = false) {
       track.focus({ preventScroll: true });
     }
     if (catalog) {
-      world?.endShift();
+      world?.endGame();
       world?.setVisible(false);
       const page = isCatalogPage(path),
         id = projectId(path);
@@ -276,7 +276,7 @@ function sync(fromPill = false) {
       map.open = Boolean(state.groundsMap || legacyHall);
       document.title = 'Anthony Feghaly';
       scrollTo(0, 0);
-      world?.restore(pendingPose, pendingItem, state.nightShift);
+      world?.restore(pendingPose, pendingItem, gameIn(state));
       world?.setVisible(!document.hidden);
       visibility();
       return ensureWorld();
@@ -323,12 +323,12 @@ async function openStillCard(target) {
 }
 function still() {
   world?.resetInspection();
-  world?.endShift();
+  world?.endGame();
   if (world) pendingPose = world.freePose();
   world?.setVisible(false);
   world = null;
   // There's no game in a photograph.
-  play(false);
+  play(null);
   stage.replaceChildren();
   root.classList.add('still');
   root.removeAttribute('data-free-walk');
@@ -374,7 +374,7 @@ async function load() {
       },
       { once: true }
     );
-    world.restore(pendingPose, pendingItem, history.state?.nightShift);
+    world.restore(pendingPose, pendingItem, gameIn(history.state));
     world.setVisible(!isCatalog() && !document.hidden && seen);
     // Off screen there's no first frame to wait for, and nothing is wrong.
     if ((await bounded(world.firstFrame, 6000, false)) === false && seen && !document.hidden && !isCatalog()) {
@@ -432,16 +432,18 @@ window.addEventListener('hashchange', () => {
 async function start() {
   const replay = await replayRequested();
   enableReloadDetection();
-  const choice = history.state?.pillChoice || savedChoice();
+  const choice = history.state?.pillChoice || savedChoice(),
+    asked = new URLSearchParams(location.search).get('play');
   if (replay) {
     history.replaceState(null, '', address(null));
     document.documentElement.dataset.experience = 'palace';
     document.documentElement.classList.remove('direct');
     window.dispatchEvent(new CustomEvent('palace:project', { detail: {} }));
-  } else if (!currentPath() && !history.state && new URLSearchParams(location.search).get('play') === 'dawn') {
-    // Somebody was sent straight to the game. The garage is still behind it.
-    history.replaceState({ palaceRoom: 'patio', groundsArea: 'skills', freePose: oilside }, '', address(null));
-    history.pushState({ ...history.state, nightShift: true }, '', shiftAddress);
+  } else if (!currentPath() && !history.state && Object.hasOwn(games, asked)) {
+    // Somebody was sent straight to a game. The village is still behind it.
+    const { site, pose } = games[asked];
+    history.replaceState({ palaceRoom: 'patio', groundsArea: site, freePose: pose }, '', address(null));
+    history.pushState({ ...history.state, game: asked }, '', gameAddress(asked));
   } else if (!currentPath() && new URLSearchParams(location.search).get('mode') === 'immersive') {
     history.replaceState({ palaceRoom: 'cottage' }, '', address(null));
   } else if (!currentPath() && !history.state?.palaceRoom && choice === 'immersive') {

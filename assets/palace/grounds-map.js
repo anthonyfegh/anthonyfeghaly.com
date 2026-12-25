@@ -1,6 +1,6 @@
 import { roomLeaf } from './cottage-map.js';
 import { outsideStep } from './cottage-plan.js';
-import { oilside, sites } from './grounds-layout.js';
+import { games, sites } from './grounds-layout.js';
 import { floorRoute } from './walk-floor.js';
 import { stampBook } from './postage.js';
 import { walkGuide } from './walk-guide.js';
@@ -528,11 +528,17 @@ export function groundsMap(element, visit, position, visitPose) {
   for (const tab of pages)
     tab.onclick = () => showPage(element.querySelector('#' + tab.getAttribute('aria-controls')));
   stampBook(objects, (pose) => enter(null, pose), describe);
-  // The oil isn't a place on the plan. It walks you there and lets you fall in.
-  const game = element.querySelector('.plan-game');
-  game.style.left = (xx(oilside.x - 1.1) / width) * 100 + '%';
-  game.style.top = (zz(0.5) / height) * 100 + '%';
-  game.onclick = () => enter('skills', { ...oilside, play: true });
+  // The games aren't places on the plan. Their labels walk you there and start
+  // them, and hang over the building they belong to.
+  const above = { dawn: [games.dawn.pose.x - 1.1, 0.5], meridian: [labels.projects[0], 4.6] };
+  for (const button of element.querySelectorAll('.plan-game')) {
+    const id = button.dataset.game,
+      [x, z] = above[id],
+      { site, pose } = games[id];
+    button.style.left = (xx(x) / width) * 100 + '%';
+    button.style.top = (zz(z) / height) * 100 + '%';
+    button.onclick = () => enter(site, { ...pose, play: id });
+  }
   new MutationObserver(() => {
     if (plan.hidden) showPage(plan);
   }).observe(palace, { attributes: true, attributeFilter: ['data-free-walk'] });
