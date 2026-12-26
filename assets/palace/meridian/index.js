@@ -13,6 +13,7 @@ import { createFront } from './front.js';
 import { createHud } from './hud.js';
 import { openLesson } from './lesson.js';
 import { openMemory } from './memory.js';
+import { createPair } from './pair.js';
 import { createPlace } from './place.js';
 import { createPlay } from './play.js';
 import { createReader } from './reader.js';
@@ -23,7 +24,8 @@ import { finger, glyphs, h, svg } from './ui.js';
 
 const faces = ['400 40px ISerif', '550 16px Manrope', '700 16px Manrope'];
 
-export function createGame({ root: host, calm = matchMedia('(prefers-reduced-motion:reduce)'), leave = () => {} }) {
+// `exit` is what it says on the way out, and `leave` is what happens there.
+export function createGame({ root: host, calm = matchMedia('(prefers-reduced-motion:reduce)'), exit = 'Back to the village', leave = () => {} }) {
   const memory = openMemory(),
     sound = createSound();
   let root,
@@ -37,6 +39,7 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     acts,
     front,
     play,
+    pair,
     way,
     on = false,
     at = 'title',
@@ -83,11 +86,12 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     beams = createBeams({ root: box, calm });
     reader = createReader({ root: box, board, onshut: () => play.unpin() });
     glance = createReader({ root: box, board });
-    way = h('div', { class: 'm-way', 'data-time': 'day' }, h('button', { class: 'm-tool', type: 'button', 'aria-label': 'Back to the village', title: 'Back to the village', onclick: () => leave() }, svg(glyphs.shut)));
+    way = h('div', { class: 'm-way', 'data-time': 'day' }, h('button', { class: 'm-tool', type: 'button', 'aria-label': exit, title: exit, onclick: () => leave() }, svg(glyphs.shut)));
     box.append(way);
     acts = createActs({ root: box, board, place, beams, hud, sound, calm });
     front = createFront({ root, box, sound, memory });
     play = createPlay({ root, box, board, place, reader, glance, acts, hud, sound, memory, front, over });
+    pair = createPair({ sound, front, play, to: { title, share: () => match(true), meet, lights: place.turn, choose, begin: goOn, over } });
   }
 
   // --- The scenes ---------------------------------------------------------------------------
@@ -117,23 +121,26 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     place.show('far', 700);
     board.wait(700).then(() => at === 'title' && place.sweep(null));
     arrange();
-    front.title({ play: () => match(false), two: () => match(true), resume, learn, cards: front.gallery, rules: front.rules });
+    front.title({ play: () => match(false), two: () => (pair.open ? pair.meet() : match(true)), resume, learn, cards: front.gallery, rules: front.rules });
     place.ahead();
     prepare(deal());
   }
-  async function match(two) {
+  // It's all yours while you choose, and the cards you're about to draw are on their way.
+  function draft(S) {
+    const there = place.view === 'near';
     clean('choose');
-    const mine = run,
-      S = deal();
-    dealt = null;
-    // While you choose, the cards you're about to draw are on their way.
     prepare(S, upcoming(S));
     place.turn(0);
-    // It's all yours while you choose.
-    place.sweep(0);
+    place.sweep(0, there && !calm.matches ? 700 : 0);
     place.show('near', 900);
     sound.play('open');
     arrange();
+  }
+  async function match(two) {
+    const S = deal();
+    dealt = null;
+    draft(S);
+    const mine = run;
     for (const p of two ? [0, 1] : [0]) {
       if (p) {
         const ready = front.curtain(1, 'Choose your three projects.');
@@ -143,7 +150,7 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
         await ready;
         if (mine !== run) return;
       }
-      const list = await front.choose({ offers: S.offers[p], p, two });
+      const list = await front.choose({ offers: S.offers[p], p, two, leave: title });
       if (mine !== run) return;
       act(S, { do: 'pick', p, list });
     }
@@ -164,6 +171,29 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     play.begin(S, about);
   }
   let talks = false;
+  // --- With somebody on another phone. `pair` knows when.
+  // Where the two of you find each other. `show` puts one of its two pages there.
+  function meet(show) {
+    const there = at === 'meet';
+    clean('meet');
+    place.turn(0);
+    place.show('near', 900);
+    show();
+    place.sweep(null);
+    arrange(there && !calm.matches ? 600 : 0);
+  }
+  function choose(S, { chosen, leave }) {
+    draft(S);
+    return front.choose({ offers: S.offers[0], p: 0, far: true, already: chosen, leave });
+  }
+  function goOn(S, about, fresh) {
+    if (fresh) front.stop();
+    else {
+      clean('table');
+      place.show('near', 900);
+    }
+    begin(S, about);
+  }
   function resume() {
     const saved = memory.get('match'),
       S = saved && unpack(saved.S);
@@ -182,11 +212,18 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     begin(S, { mode: 'cpu', level: 0, names: ['You', 'Night'], script: { lines, rival }, laid: true });
   }
   async function over({ S, game, stats }) {
+    // Somebody closed the page after the last move, and has come back.
+    if (at !== 'table') {
+      clean('table');
+      place.show('near');
+      arrange();
+    }
     const mine = run,
       two = game.mode === 'two',
       won = two ? S.win < 2 : S.win === 0;
     if (game.script) memory.keep('learned', true);
-    else if (!two) {
+    // What counts is how you do against the computer.
+    else if (game.mode === 'cpu') {
       const name = won ? 'won' : 'lost',
         tally = { ...(memory.get(name) || {}) };
       if (S.win < 2) tally[game.level] = (tally[game.level] || 0) + 1;
@@ -203,24 +240,27 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     root.dataset.scene = 'over';
     await board.wait(calm.matches ? 300 : 1300);
     if (mine !== run) return;
-    front.results({ S, game, stats }, { again: () => match(two), home: title, real: () => match(false) });
+    front.results({ S, game, stats }, game.far ? { again: pair.again, home: pair.bye } : { again: () => match(two), home: title, real: () => match(false) });
+    if (game.far) pair.ended();
     prepare(deal());
     if (won && !calm.matches) for (let i = 0; i < 4; i++) board.wait(i * 380).then(() => mine === run && beams.confetti({ x: board.T.W * (0.2 + 0.2 * i), y: board.T.H * 0.24 }, 44));
   }
 
   // --- Fitting the window --------------------------------------------------------------------
 
-  function arrange() {
+  function arrange(ms = 0) {
     if (!root) return;
     const all = root.getBoundingClientRect(),
       r = box.getBoundingClientRect(),
       T = board.resize(r.width, r.height, talks && at === 'table'),
       dy = r.top - all.top,
       // There's no sky while you choose your projects, so that the cards can be larger.
-      sky = at === 'choose' || !T.wide ? 0 : T.sky + dy;
+      sky = at === 'choose' || !T.wide ? 0 : T.sky + dy,
+      line = T.wide ? all.width / 2 : front.line ? all.height * front.line : T.line + dy;
     root.toggleAttribute('data-tall-title', all.width / all.height <= 0.95);
     root.style.setProperty('--sky', sky + 'px');
-    place.resize({ ...T, W: all.width, H: all.height, sky, line: T.wide ? all.width / 2 : T.line + dy });
+    root.style.setProperty('--cut', line - dy + 'px');
+    place.resize({ ...T, W: all.width, H: all.height, sky, line }, ms);
     hud.resize(T);
     beams.resize(T);
     front.resize();
@@ -240,8 +280,8 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     front.menu({
       cards: front.gallery,
       rules: front.rules,
-      home: title,
-      leave: () => leave(),
+      home: pair.on ? pair.quit : title,
+      exit: [exit, () => leave()],
       loud: () => sound.on,
       sounds: toggleSound,
       quick() {
@@ -257,10 +297,10 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     e.stopPropagation();
     if (e.defaultPrevented || front.curtained) return;
     if (front.opened) return;
-    if (at === 'table' && play.key(e)) return e.preventDefault();
+    if (at === 'table' ? play.key(e) : front.key(e)) return e.preventDefault();
     if (e.key === 'Escape') {
       e.preventDefault();
-      at === 'title' ? leave() : menu();
+      at === 'title' ? leave() : at === 'meet' ? front.back() : menu();
     }
   }
   const wake = () => on && sound.wake();
@@ -271,7 +311,8 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
 
   return {
     load,
-    enter({ loud = false } = {}) {
+    // Somebody may have sent you a code. With `meet`, you're here to enter one.
+    enter({ loud = false, code, meet: door = false } = {}) {
       if (!root) build();
       on = true;
       clock = sway = want = 0;
@@ -283,7 +324,7 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
       root.addEventListener('pointermove', pointed);
       // A press on nothing. Buttons take care of themselves, and so does an open card.
       root.addEventListener('click', (e) => at === 'table' && !e.target.closest('button,.m-reader') && play.outside());
-      title();
+      if (!pair.arrive(code)) door && pair.open ? pair.meet() : title();
       root.focus({ preventScroll: true });
       if (root.animate) root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease-out' });
     },
@@ -314,6 +355,7 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
       on = false;
       run++;
       removeEventListener('keydown', keys, true);
+      pair.rest();
       sound.arrive(false);
       sound.hush();
       // The village is already there behind it.
@@ -330,7 +372,7 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     },
     // For the checks.
     get state() {
-      return { at, on, root, board, acts, beams, hud, reader, front, memory, sound, place, play: play && play.state, game: play, scenes: { title, match, learn, resume, over } };
+      return { at, on, root, board, acts, beams, hud, reader, front, memory, sound, place, play: play && play.state, game: play, pair, scenes: { title, match, learn, resume, over } };
     }
   };
 }

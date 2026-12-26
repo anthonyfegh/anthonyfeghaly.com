@@ -1,8 +1,8 @@
 // The rules of Meridian, with nothing on screen and nothing random that
 // doesn't come from the seed. The match is one plain object, `S`. legal(S) lists
 // what can be done, act(S, move) does it, and S.log says what happened so that
-// the table can show it. The same moves could come from a person, from the
-// computer, or one day from somebody on another phone.
+// the table can show it. The same moves can come from a person, from the
+// computer, or from somebody on another phone.
 //
 // Who is who, by number:
 //   0 to 65      a card from the shared deck (see `deck` in cards.js)

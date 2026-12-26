@@ -53,6 +53,13 @@ export const spoken = (text) =>
 const question = ({ why, list }) => questions[why === 'fold' && !list.includes('cards') ? 'lose' : why];
 export const asked = (q) => question(q)[0];
 export const asks = (q) => question(q)[1];
+// The same question, for whoever is waiting for the answer. Without one it's simply their turn.
+export function waits(q, who) {
+  if (!q) return [`${who}’s turn`, `${who}’s turn.`];
+  const [face, , sentence] = question(q),
+    [sign] = face.match(/\{[^}]*\}/) || [];
+  return [`${sign ? `${sign} ` : ''}${who} is choosing`, sentence.replace('{who}', who)];
+}
 // A line of signs, read out.
 export const aloud = (face) =>
   readFace(face)

@@ -123,11 +123,12 @@ export function createHud({ root, box = root, calls }) {
       lantern.setAttribute('aria-label', tip);
       lantern.title = tip;
     },
-    theirs({ name, light, held, cards }) {
+    theirs({ name, light, held, cards, away }) {
       foeName.textContent = name;
+      rival.toggleAttribute('data-away', !!away);
       glow(foeLights, light, 3);
       foeLamp.dataset.held = held;
-      rival.setAttribute('aria-label', `${name} holds ${cards === 1 ? '1 card' : cards + ' cards'} and has ${light || 'no'} light${held ? ', and a lit lantern' : ''}.`);
+      rival.setAttribute('aria-label', `${name} holds ${cards === 1 ? '1 card' : cards + ' cards'} and has ${light || 'no'} light${held ? ', and a lit lantern' : ''}.${away ? ` ${name} isn’t here at the moment.` : ''}`);
     },
     tool(name, on) {
       tools[name].disabled = !on;

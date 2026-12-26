@@ -3,7 +3,7 @@
 import { chit, icon, moveIt, whole } from './card.js';
 import { card, cast, isEvent, tosses } from './cards.js';
 import { NOW, PARADE, act, character, clone, isProject, kindOf, legal, mover, place, projectKey, whereTo } from './rules.js';
-import { aloud, asked, asks, brief, coming, corners, facts, jot, low, nameOf, refusals, tell } from './words.js';
+import { aloud, asked, asks, brief, coming, corners, facts, jot, low, nameOf, refusals, tell, waits } from './words.js';
 import { cornersNow, fatal, goesOn, inTurns, inYourHand, onTheTable, pack, secret, when } from './desk.js';
 import { levels, think } from './bot.js';
 import { paradeOf } from './board.js';
@@ -53,6 +53,9 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
   board.layer.after(lanes);
 
   const two = () => game.mode === 'two',
+    // Night is somebody on another phone: { duel, wire }, the match you share and the line
+    // between you. On your own phone you're always Day.
+    far = () => game.far || null,
     human = (p) => two() || p === 0,
     me = () => board.me,
     yours = () => !!S && S.step === 'play' && !busy && human(mover(S)),
@@ -65,7 +68,9 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
     whose = () => sides.map((name, p) => (p === me() ? 'your' : `${name}’s`)),
     // No card is open any more.
     close = () => (reader.hide(true), glance.hide(true), board.hide()),
-    faces = () => ['End turn', two() && 'End turn'];
+    faces = () => ['End turn', two() && 'End turn'],
+    // Whether there's anything to take back.
+    back = () => !game.script && (far() ? far().duel.back : past.length) > 0;
 
   // --- Whose move it is --------------------------------------------------------------
 
@@ -90,9 +95,12 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
     if (mine !== live) return;
     go();
   }
-  // Whoever leaves the table finds it the way it was.
+  // Whoever leaves the table finds it the way it was. Between two phones, the match itself is
+  // kept with the room they're in.
   function save() {
-    if (!game.script) memory.keep('match', { S: pack(S), game: { mode: game.mode, level: game.level, names: game.names }, tale: tale.slice(-12), stats });
+    const told = { tale: tale.slice(-12), stats };
+    if (far()) far().told(told);
+    else if (!game.script) memory.keep('match', { S: pack(S), game: { mode: game.mode, level: game.level, names: game.names }, ...told });
   }
   function stop() {
     live++;
@@ -118,7 +126,7 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
     busy = true;
     if (S.step === 'over') {
       refresh();
-      memory.keep('match', null);
+      if (!far()) memory.keep('match', null);
       return over({ S, game, stats });
     }
     save();
@@ -176,17 +184,22 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
     return acts.play(log);
   }
 
-  // The computer thinks a little on every frame, so that nothing ever stutters.
+  // The computer thinks a little on every frame, so that nothing ever stutters. Somebody on
+  // another phone takes as long as they like.
   function ponder(p) {
     refresh();
     board.dial.toggleAttribute('data-thinking', true);
-    if (game.script) thought = { move: game.script.rival[game.r++](S), done: true, since: performance.now(), least: 620, mine: live };
+    if (far()) {
+      thought = { far: true, since: performance.now(), least: 120, mine: live };
+      speak();
+    } else if (game.script) thought = { move: game.script.rival[game.r++](S), done: true, since: performance.now(), least: 620, mine: live };
     // It moves its cards last, so there's nothing left to think about after that.
     else if (tidied === S.turn && !S.ask) thought = { move: { do: 'end' }, done: true, since: performance.now(), least: 260, mine: live };
     else thought = { gen: think(S, p, levels[game.level ?? 1], game.salt), since: performance.now(), least: memory.fast ? 160 : S.ask ? 420 : 340, mine: live };
   }
   function tick() {
     if (!thought) return;
+    if (thought.far) return listen(thought);
     const t = thought,
       until = performance.now() + (t.hint ? 7 : 5);
     while (!t.done && performance.now() < until) {
@@ -208,6 +221,37 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
     present(S.log.splice(0)).then(() => t.mine === live && go());
   }
 
+  // What the other one has done, one thing after the other. If you've been away, there may be
+  // a lot of it, and then it goes faster.
+  function listen(t) {
+    const { duel } = far();
+    if (performance.now() - t.since < t.least / Math.max(1, board.speed) || !duel.waiting) return;
+    const did = duel.next();
+    thought = null;
+    board.dial.removeAttribute('data-thinking');
+    if (duel.waiting > 2) board.speed = Math.max(board.speed, Math.min(3.4, 1 + duel.waiting / 4));
+    if (did.back) {
+      hud.say('Night takes it back');
+      return relay(did.S);
+    }
+    if (!act(S, did.move)) return anew();
+    present(S.log.splice(0)).then(() => t.mine === live && go());
+  }
+  // The table as it was, or as it has to be.
+  function relay(next) {
+    S = next;
+    S.log = [];
+    forget();
+    close();
+    sound.play('card');
+    acts.set(clone(S), { ms: 340 });
+    go();
+  }
+  // The match isn't where this table is. It's laid out again from the beginning.
+  function anew() {
+    if (far()) begin({ ...far().duel.table(), log: [] }, { ...game, tale, stats, laid: true });
+  }
+
   // --- Making a move -------------------------------------------------------------------
 
   function no(face, sentence) {
@@ -227,6 +271,7 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
     const u = move.u !== undefined ? move.u : inHand.has(S.ask && S.ask.why) ? move.pick : null;
     if (typeof u === 'number') acts.leftAt(u, board.drop(u) || (sel && sel.k === u ? reader.rect : null));
     if (!act(S, move)) return no();
+    if (far()) far().duel.say(move);
     const log = S.log.splice(0);
     if (secret(log, who)) past = [];
     else past.push({ S: before, at: game.at });
@@ -253,6 +298,7 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
       before = clone(S);
     if (step && !(step.allow && step.allow(S, move))) return no(step.allow && step.say), false;
     if (!act(S, move)) return no(), false;
+    if (far()) far().duel.say(move);
     const [e] = S.log.splice(0);
     past.push({ S: before, at: game.at });
     if (step) game.at++;
@@ -290,20 +336,19 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
     front.ask('Destroy your own last project?', 'You would lose the match.', 'Keep it', 'Destroy it', () => make(move, true));
   }
   function undo() {
-    if (!yours() || !past.length || game.script) return;
-    const was = past.pop();
-    S = was.S;
-    S.log = [];
-    game.at = was.at;
-    forget();
-    close();
-    sound.play('card');
-    acts.set(clone(S), { ms: 340 });
-    go();
+    if (!yours() || !back()) return;
+    const was = past.pop() || {};
+    if (far()) {
+      const { duel } = far();
+      if (!duel.say({ do: 'undo' })) return;
+      was.S = duel.table();
+    }
+    game.at = was.at ?? game.at;
+    relay(was.S);
     speak(true);
   }
   function hint() {
-    if (!yours() || thought || game.script) return;
+    if (!yours() || thought || game.script || far()) return;
     hud.seek(true);
     thought = { gen: think(clone(S), mover(S), levels[2], 5), since: performance.now(), least: 0, mine: live, hint: true };
   }
@@ -549,9 +594,9 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
       step = line(),
       left = free && legal(S).some((m) => !['toss', 'end', 'lantern'].includes(m.do) || m.u === 'lantern');
     hud.mine({ light: side.light, held: side.lantern, can: free && !step && !side.lantern && side.light >= 1, open: free && !step && side.lantern === 2 });
-    hud.theirs({ name: two() ? sides[1 - p] : 'Night', light: foe.light, held: foe.lantern, cards: foe.hand.length });
-    hud.tool('undo', free ? past.length > 0 && !game.script : yours() && past.length > 0 && !game.script);
-    hud.tool('hint', yours() && !game.script);
+    hud.theirs({ name: two() ? sides[1 - p] : 'Night', light: foe.light, held: foe.lantern, cards: foe.hand.length, away: far() && far().wire.away });
+    hud.tool('undo', yours() && back());
+    hud.tool('hint', yours() && !game.script && !far());
     hud.tool('history', tale.length > 0);
     const { dial, deck } = board;
     dial.disabled = !free;
@@ -730,9 +775,26 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
     if (!legal(S).some((m) => !['toss', 'end', 'lantern'].includes(m.do) || m.u === 'lantern')) return ['End your turn', `${name}${n ? 'Nothing left to do.' : 'You’re out of light.'} End your turn when you’re ready.`];
     return [turn, `${turn}. You have ${n || 'no'} light.`];
   }
+  // While somebody else is thinking, on a phone that may have gone quiet. Yours may as well.
+  function meanwhile() {
+    const { wire } = far();
+    if (wire.lost) return ['You’re offline', 'You’re offline. The match goes on as soon as you’re back.'];
+    if (wire.away) return [wire.left ? 'Night has left' : 'Night is away', wire.left ? 'Night has left the table.' : 'Night isn’t here at the moment.'];
+    return waits(S.ask, 'Night');
+  }
   // Questions go up at once. Otherwise the last thing that happened stays up a while.
   function speak(quick) {
     clearTimeout(later);
+    if (far() && theirs && S.step === 'play') {
+      const mine = live,
+        up = () => {
+          if (mine !== live || !thought) return;
+          const [face, sentence] = meanwhile();
+          hud.say(face, { sentence });
+        };
+      if (quick) up();
+      else later = setTimeout(up, S.ask ? 900 : 2200);
+    }
     if (!yours()) return;
     const step = line(),
       up = () => {
@@ -1171,7 +1233,7 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
       button = on && root.contains(on) && on.tagName === 'BUTTON';
     if (k === 'escape') {
       if (acts.reading || sel || moving != null) return (outside(), true);
-      if (S.ask && past.length && yours() && !game.script) return (undo(), true);
+      if (S.ask && yours() && back()) return (undo(), true);
       return false;
     }
     if ((k === 'enter' || k === ' ') && !button) {
@@ -1213,6 +1275,13 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
 
   return {
     begin,
+    anew,
+    // Somebody has come or gone.
+    news() {
+      if (!S || S.step === 'draft' || !far()) return;
+      office();
+      if (theirs) speak(true);
+    },
     stop,
     tick,
     key,
@@ -1234,6 +1303,14 @@ export function createPlay({ root, box = root, board, place: scenery, reader, gl
     },
     get talks() {
       return !!game.script;
+    },
+    // Whether everything here has come to rest, and whether that's because the one on the
+    // other phone has to do something.
+    get still() {
+      return this.waits || yours();
+    },
+    get waits() {
+      return !!(thought && thought.far);
     },
     get tale() {
       return tale;

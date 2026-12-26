@@ -84,7 +84,9 @@ export function createPlace() {
     ahead() {
       for (const name of T.wide ? ['strip', 'stone'] : ['slate']) for (const time of times) new Image().src = file(`${name}-${time}`);
     },
-    resize(next) {
+    // With `ms`, the line goes to its new place instead of just being there.
+    resize(next, ms = 0) {
+      const from = home();
       T = next;
       const tall = T.W / T.H <= 0.95;
       views.far.toggleAttribute('data-tall', tall);
@@ -101,7 +103,7 @@ export function createPlace() {
       el.style.setProperty('--sky', (T.wide ? T.sky || -4 : T.sky) + 'px');
       this.lean(sway);
       seam.style.cssText = T.wide ? `left:${T.W / 2}px;top:0;bottom:0;width:0` : `top:${T.line}px;left:0;right:0;height:0`;
-      slide(home(), 0);
+      slide(ms ? from : home(), ms);
     },
     // On the title, the line leans towards whoever is pointing at it.
     lean(x) {

@@ -372,6 +372,9 @@ button.m-lantern[data-held='2']:not(:disabled){background:#ffd76f24;box-shadow:i
 .m-foe .m-lights{gap:4px}
 .m-foe-lamp .m-line{opacity:.8}
 .m-foe-lamp:not([data-held='1']):not([data-held='2']){display:none}
+/* nobody's there at the moment */
+.m-foe>*{transition:opacity .4s}
+[data-away]>.m-foe>*{opacity:.4}
 
 /* one row, when the window stands upright */
 .meridian:not([data-wide]) .m-voice{padding:0;gap:.2em}
@@ -547,7 +550,7 @@ button.m-choice[data-first]{background:linear-gradient(#fff8dc,#ffe09a);color:#3
 .meridian:not([data-scene=table]):not([data-scene=over]) :is(.m-ground,.m-things,.m-grip,.m-lanes,.m-voice,.m-purse,.m-corner,.m-rival){display:none!important}
 :is(.m-ground,.m-things,.m-voice,.m-purse,.m-corner,.m-rival){transition:opacity .7s}
 [data-scene=over] :is(.m-ground,.m-things,.m-voice,.m-purse,.m-corner,.m-rival){opacity:0;pointer-events:none}
-.meridian:not([data-scene=title]) .m-way{display:none}
+.meridian:not([data-scene=title]) .m-table>.m-way{display:none}
 .m-way{position:absolute;z-index:210;left:clamp(8px,1.6vw,22px);top:clamp(8px,1.6vw,20px)}
 .m-way .m-tool{width:44px}
 .m-screen{position:absolute;inset:0;z-index:200;pointer-events:none}
@@ -576,6 +579,42 @@ button.m-choice[data-first]{background:linear-gradient(#fff8dc,#ffe09a);color:#3
 /* not much room next to the coin */
 @media (max-width:760px){.meridian:not([data-tall-title]) .m-wing{flex-direction:column}.meridian:not([data-tall-title]) .m-wing:first-child{align-items:flex-end}.meridian:not([data-tall-title]) .m-wing:last-child{align-items:flex-start}.meridian:not([data-tall-title]) .m-wing .m-pill{min-width:9.6em}}
 
+/* two people, two phones: Day's half is yours, and the code lies on the other one */
+.m-meet{--k:min(8.8vw,20vh);--c:min(7.4vw,15.5vh);position:absolute!important;inset:0;display:grid;grid-template-columns:1fr 1fr;padding-top:var(--sky,0)}
+.m-meet section{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.6vh,30px);min-width:0;min-height:0;padding:10px 16px;text-align:center;color:var(--ink)}
+.m-hither{grid-area:1/1}
+.meridian:not([data-wide]) .m-meet{--k:min(18.6vw,13vh);--c:min(15.4vw,10.6vh);grid-template:var(--cut) 1fr/1fr;padding:0}
+.meridian:not([data-wide]) .m-hither{grid-area:2/1}
+.meridian:not([data-wide]) .m-meet .m-tool{color:#f4f2ff}
+[data-wide][data-small] .m-meet .m-tool{background:#fbe6d2cc}
+.m-code,.m-pad{display:grid;grid-template-columns:repeat(4,var(--k));gap:calc(var(--k)*.12)}
+.m-pad{grid-template-columns:repeat(5,var(--c));gap:calc(var(--c)*.13)}
+.m-nook,.m-letter{display:block!important;position:relative;--card:calc(var(--k)/9.86);height:calc(var(--k)*1.28);border-radius:calc(var(--k)*.096);font-size:var(--card)}
+.m-nook{background:#02021a33;box-shadow:inset 0 2px 7px #02021a8c,inset 0 0 0 1px #02021a40,0 1px 0 #ffffff1f}
+.m-nook .m-card{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 0 #ffffff33,0 .5em 1.4em -.3em #02021ae6}
+.m-letter{--card:calc(var(--c)/9.86);height:calc(var(--c)*1.28);border-radius:calc(var(--c)*.096);transition:opacity .2s,translate .15s}
+.m-letter .m-card{box-shadow:inset 0 1px 0 #ffffff66,0 .5em 1.3em -.35em #5a1f2ab3}
+.m-letter:not(:disabled):hover{translate:0 -4px}
+.m-letter:disabled{opacity:.26}
+.m-said{font-size:clamp(14px,2vh,22px);min-height:1.4em;max-width:24em;text-wrap:balance}
+.m-said button{text-decoration:underline;text-underline-offset:.18em;font-weight:750}
+[data-state=here] .m-after{opacity:0;pointer-events:none;transition:opacity .3s}
+[data-state=asking] .m-nook{animation:m-busy .5s ease-in-out infinite alternate}
+.m-where{font-size:clamp(16px,2.5vh,28px);font-weight:650}
+.m-qr{width:min(21vh,17vw);aspect-ratio:1;border-radius:calc(var(--k)*.096);overflow:hidden;background:#fff6e4;transition:opacity .3s}
+.m-qr:empty{opacity:0}
+.m-dots{display:block;width:100%;height:100%;fill:#1c2158}
+.meridian:not([data-wide]) .m-qr{width:min(44vw,21vh)}
+.m-meet .m-after{margin-top:0}
+
+/* and what the other one is doing */
+.m-company{display:inline-flex;align-items:center;gap:.6em;min-height:1.5em;font-weight:650}
+.m-company[hidden]{visibility:hidden}
+.m-company i{width:.95em;aspect-ratio:1;border-radius:50%;background:#1c2158;box-shadow:0 0 0 .2em #1c215833;transition:opacity .4s}
+[data-time=night] .m-company i{background:#e9ebff;box-shadow:0 0 0 .2em #e9ebff33}
+.m-company[data-gone] i{opacity:.3}
+.m-with-them{justify-self:start;font-size:clamp(14px,1.9vh,24px)}
+
 /* three out of seven */
 .m-choose{position:absolute!important;inset:0;display:flex;flex-direction:column;color:var(--ink);padding:clamp(12px,2.4vh,26px) clamp(12px,2.6vw,40px)}
 .m-choose header{flex:none;text-align:center;padding-bottom:clamp(8px,1.4vh,14px)}
@@ -594,6 +633,9 @@ button.m-choice[data-first]{background:linear-gradient(#fff8dc,#ffe09a);color:#3
 .m-offer:hover{translate:0 -3px}
 .m-offer[aria-pressed=true] .m-whole{box-shadow:inset 0 1px 0 #fff,inset 0 -.5em 0 var(--edge),0 0 0 3px #fffbe8,0 0 0 6px #c98a24,0 0 34px 6px #ffd77fb3}
 .m-offer[data-rest]{opacity:.55}
+[data-settled] .m-offer{translate:none;cursor:default!important}
+[data-settled] .m-offer[data-rest]{opacity:.2}
+[data-settled] .m-go{visibility:hidden}
 .m-choose footer{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-top:clamp(8px,1.5vh,16px)}
 .m-tally{display:flex;align-items:center;justify-content:center;gap:clamp(12px,1.6vw,26px);font-size:clamp(15px,2.1vh,26px)}
 .m-pips{display:flex;gap:.5em}
@@ -616,9 +658,11 @@ button.m-choice[data-first]{background:linear-gradient(#fff8dc,#ffe09a);color:#3
 .m-offers[data-list] .m-pic img{transform:translateY(3%) scale(1.03);transform-origin:50% 100%}
 .m-offers[data-list] .m-words{flex:1 1 0;min-width:0;align-content:center;justify-items:start;text-align:left;padding:.85em 1em 1.2em 0;gap:.5em}
 .m-offers[data-list] .m-name{font-size:min(1.7em,calc(11.5em/var(--n)))}
+[data-wide] .m-offers[data-list] .m-name{padding-right:2em;white-space:normal;text-wrap:balance;line-height:1}
 .m-offers[data-list] .m-row{padding:0}
 .m-narrow footer{grid-template-columns:1fr auto;gap:8px 10px}
 .m-narrow .m-hours{grid-column:1/3;justify-self:stretch}
+.m-narrow .m-with-them{grid-column:1/3;justify-self:center}
 .m-narrow .m-hours button{flex:1}
 .m-narrow footer>span{display:none}
 .m-narrow .m-tally{justify-content:flex-start}

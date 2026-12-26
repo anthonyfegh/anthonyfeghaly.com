@@ -72,6 +72,8 @@ const gameIn = (state) => (Object.hasOwn(games, state?.game) ? state.game : null
 function play(id) {
   if (id) {
     root.dataset.playing = id;
+    // The village is only a picture to a screen reader. A game isn't.
+    stage.removeAttribute('aria-hidden');
     track.hidden = map.hidden = true;
     document.title = games[id].pose.title;
     if (!gameIn(history.state)) history.pushState({ ...history.state, game: id }, '', gameAddress(id));
@@ -224,6 +226,7 @@ function sync(fromPill = false) {
     map.open = false;
     if ('playing' in root.dataset) {
       delete root.dataset.playing;
+      stage.setAttribute('aria-hidden', 'true');
       track.focus({ preventScroll: true });
     }
     if (catalog) {

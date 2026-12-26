@@ -3,6 +3,7 @@
 import { card, cast, events, letters, programme, projects } from './cards.js';
 import { back as turned, chit, face, fit, icon, inWords, orb, say, shows, sign, small, stand, stock, tile, unfold, whole } from './card.js';
 import { file, times } from './art.js';
+import { createMeet } from './meet.js';
 import { kindOf } from './rules.js';
 import { signs } from './signs.js';
 import { lift, offer } from './table.js';
@@ -35,11 +36,29 @@ export function createFront({ root, box, sound, memory }) {
     now = null;
     stage.replaceChildren();
     delete stage.dataset.screen;
-    if (page) page.close();
+    // Nobody has to answer what it asked any more.
+    if (page) (page.answered = true), page.close();
     if (curtained && !keep) {
       curtained.remove();
       curtained = null;
     }
+  }
+
+  // Back to where you came from.
+  const way = (go) => h('div', { class: 'm-way', 'data-time': 'day' }, h('button', { class: 'm-tool', type: 'button', 'aria-label': 'Back', title: 'Back', onclick: () => (sound.play('press'), go()) }, svg(glyphs.left))),
+    meet = createMeet({ screen, pill, way, sound });
+  // What the one on the other phone is doing, in a few words.
+  function chip() {
+    const text = h('span', {}),
+      el = h('p', { class: 'm-company', role: 'status', hidden: true }, h('i', {}), text);
+    return [
+      el,
+      (next, gone) => {
+        if (text.textContent !== next) text.textContent = next;
+        el.hidden = !next;
+        el.toggleAttribute('data-gone', !!gone);
+      }
+    ];
   }
 
   // --- Reading a card that isn't on the table -------------------------------------------
@@ -115,9 +134,11 @@ export function createFront({ root, box, sound, memory }) {
 
   // --- Three out of seven --------------------------------------------------------------
 
-  function choose({ offers, p, two }) {
+  // With `far`, the other one chooses at the same time, on another phone. `already` is what
+  // you've chosen before, and then all there is left to do is wait.
+  function choose({ offers, p, two, far, already, leave }) {
     return new Promise((done) => {
-      const chosen = [],
+      const chosen = [...(already || [])],
         // The one you point at, and the last one you pressed with a finger.
         look = { over: null, last: null },
         // Three places to fill, and how many cards that gives you.
@@ -125,6 +146,8 @@ export function createFront({ root, box, sound, memory }) {
         gives = h('span', {}),
         heard = h('p', { class: 'm-hidden', 'aria-live': 'polite' }),
         go = h('button', { class: 'm-pill m-go', type: 'button', 'data-first': true, disabled: true, onclick: finish }, 'Begin'),
+        head = h('h2', {}, two ? `${sides[p]}, choose three projects` : 'Choose three projects'),
+        [company, update] = chip(),
         cards = offers.map((id) => {
           const el = h('button', { class: 'm-offer', type: 'button', 'aria-pressed': 'false', onclick: () => toggle(id) }, whole({ project: id }, p, all({ project: id })));
           rest(el, (on) => {
@@ -187,7 +210,16 @@ export function createFront({ root, box, sound, memory }) {
       function finish() {
         if (chosen.length < 3) return;
         sound.play('press');
+        if (far) settle();
         done(offers.filter((id) => chosen.includes(id)));
+      }
+      // Your three are chosen, and now it's up to the other one.
+      function settle() {
+        head.textContent = 'Waiting for Night';
+        shelf.parentNode.toggleAttribute('data-settled', true);
+        for (const el of cards) el.disabled = true;
+        look.over = look.last = null;
+        tell();
       }
       const shelf = h('div', { class: 'm-offers', onscroll: more }, cards);
       // Whether there's more of the list further down.
@@ -197,10 +229,13 @@ export function createFront({ root, box, sound, memory }) {
       screen(
         'choose',
         h('div', { class: 'm-choose', 'data-time': times[p] },
-          h('header', {}, h('h2', {}, two ? `${sides[p]}, choose three projects` : 'Choose three projects')),
+          leave && way(leave),
+          h('header', {}, head),
           shelf,
-          h('footer', {}, two ? h('span', {}) : late, h('div', { class: 'm-tally' }, pips, gives), go, heard))
+          h('footer', {}, far ? h('div', { class: 'm-with-them' }, company) : two ? h('span', {}) : late, h('div', { class: 'm-tally' }, pips, gives), go, heard))
       );
+      now.back = leave;
+      now.company = ({ text, gone }) => update(text, gone);
       now.fit = () => {
         const W = shelf.parentNode.clientWidth;
         shelf.parentNode.classList.toggle('m-narrow', W < 560);
@@ -215,6 +250,7 @@ export function createFront({ root, box, sound, memory }) {
       };
       count();
       now.fit();
+      if (already) settle();
       cards.forEach((el, i) => el.animate && el.animate([{ opacity: 0, transform: 'translateY(46px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 160 + i * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
     });
   }
@@ -223,7 +259,9 @@ export function createFront({ root, box, sound, memory }) {
   // --- How it ended ------------------------------------------------------------------------
 
   function results({ S, game }, { again, home, real }) {
-    const two = game.mode === 'two',
+    const [company, update] = chip(),
+      more = pill('Play again', again, true),
+      two = game.mode === 'two',
       p = S.win === 2 ? 0 : S.win,
       head = S.win === 2 ? 'Nobody wins' : two ? `${sides[S.win]} wins` : S.win ? 'Night wins' : 'You win',
       // Everybody saw the third project go. The other ways to end need a word, and so do
@@ -237,9 +275,14 @@ export function createFront({ root, box, sound, memory }) {
         h('div', { class: 'm-three', 'aria-hidden': 'true' }, S.side[p].lanes.map((l) => h('span', { 'data-gone': !l.hp }, h('i', {}, h('img', { src: file(`${l.id}-${times[p]}`), alt: '' }))))),
         h('h2', {}, head),
         why && h('p', { class: 'm-why-it' }, face(why, spoken)),
-        h('div', { class: 'm-after' }, game.script ? pill('Play a whole match', real, true) : pill('Play again', again, true), pill('Back to the title', home))
+        game.far && company,
+        h('div', { class: 'm-after' }, game.script ? pill('Play a whole match', real, true) : more, pill('Back to the title', home))
       )
     );
+    now.company = ({ text, gone, off }) => {
+      update(text, gone);
+      more.disabled = !!off;
+    };
   }
 
   // --- Pages ----------------------------------------------------------------------------------
@@ -347,7 +390,7 @@ export function createFront({ root, box, sound, memory }) {
     );
   }
 
-  function menu({ home, leave, cards, rules: how, loud, sounds, quick, back }) {
+  function menu({ home, exit: [away, leave], cards, rules: how, loud, sounds, quick, back }) {
     const d = dialog('menu', 'Meridian', { quiet: true }),
       list = h('div', { class: 'm-list' }),
       item = (text, go, note) => h('button', { type: 'button', onclick: go }, h('span', {}, text), note && h('small', {}, note));
@@ -359,7 +402,7 @@ export function createFront({ root, box, sound, memory }) {
         item('Sound', () => (sounds(), fill()), loud() ? 'On' : 'Off'),
         item('Pace', () => (quick(), sound.play('pick'), fill()), memory.fast ? 'Brisk' : 'Calm'),
         ...(back ? [item(back, () => (d.close(), home()))] : []),
-        item('Back to the village', () => (d.close(), leave()))
+        item(away, () => (d.close(), leave()))
       );
     fill();
     d.querySelector('.m-page').append(list);
@@ -371,10 +414,15 @@ export function createFront({ root, box, sound, memory }) {
   function pile(bin) {
     return dialog('pile', 'The discards', {}, h('div', { class: 'm-shelf m-low' }, bin.slice().reverse().map((u) => one({ card: kindOf(u) }, u % 2, small(kindOf(u), u % 2)))));
   }
-  function ask(name, text, no, yes, go) {
-    const d = dialog('ask', name, {}, h('p', {}, text), h('div', { class: 'm-after' }, pill(no, () => d.close(), true), pill(yes, () => (d.close(), go()))));
-    return d;
+  // A question with a few answers, [what it says, what it does]. The first one is the one to
+  // press if you don't know, and `otherwise` is what happens if you just close it.
+  function choice(name, text, list, otherwise) {
+    const end = () => ((d.answered = true), d.close()),
+      d = dialog('ask', name, {}, text && h('p', {}, text), h('div', { class: 'm-after' }, list.map(([says, go], i) => pill(says, () => (end(), go && go()), !i))));
+    d.addEventListener('close', () => d.answered || !otherwise || otherwise());
+    return { close: end };
   }
+  const ask = (name, text, no, yes, go) => choice(name, text, [[no], [yes, go]]);
 
   // Two people, one screen. This hangs between them while it changes hands.
   function curtain(p, text) {
@@ -403,17 +451,30 @@ export function createFront({ root, box, sound, memory }) {
 
   return {
     title,
+    enter: meet.enter,
+    invite: meet.invite,
     choose,
     results,
+    company: (what) => now && now.company && now.company(what),
     gallery,
     rules,
     menu,
     tale,
     pile,
     ask,
+    choice,
     curtain,
     stop,
     level,
+    // How much of a window that stands upright belongs to the other side, if this page says so.
+    get line() {
+      return now && now.line;
+    },
+    // A key for the page itself, and the way back from it.
+    key: (e) => !!(now && now.key && now.key(e)),
+    get back() {
+      return now && now.back;
+    },
     get opened() {
       return page;
     },
