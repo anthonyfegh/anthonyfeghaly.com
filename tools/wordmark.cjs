@@ -1,6 +1,7 @@
 // Export the same settled letters the visitor sees, with square cells.
 // node tools/wordmark.cjs http://localhost:8000/ [output directory]
 const { chromium } = require('playwright-core');
+const { testBrowser } = require('./browser.cjs');
 const { join } = require('node:path');
 const { homedir } = require('node:os');
 const { execFileSync } = require('node:child_process');
@@ -9,13 +10,7 @@ const root = new URL(process.argv[2] || 'http://localhost:8000/');
 const output = join(process.argv[3] || join(homedir(), 'Downloads'), 'anthony-feghaly-logo');
 
 async function exportMark() {
-  const browser = await chromium.launch({
-    executablePath:
-      process.env.CHROME ||
-      (process.platform === 'darwin'
-        ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-        : undefined)
-  });
+  const browser = await chromium.launch({ executablePath: testBrowser() });
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 400 }, deviceScaleFactor: 3 });
     const route = new URL('__print-mark', root).href;

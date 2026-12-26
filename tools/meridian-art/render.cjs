@@ -7,13 +7,13 @@
 //
 // Look at them there first, then copy them to assets/palace/meridian/art. SPP=40 is
 // quicker and grainier, and TIMES=day leaves out the night. This needs
-// playwright-core, and Chrome with a graphics card (set CHROME to say where it is).
+// playwright-core and a graphics card.
 const { chromium } = require('playwright-core'),
   fs = require('fs'),
   http = require('http'),
-  path = require('path');
+  path = require('path'),
+  { testBrowser } = require('../browser.cjs');
 const root = path.join(__dirname, '../..'),
-  chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   kinds = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2' };
 (async () => {
   const [to, ...ids] = process.argv.slice(2);
@@ -26,7 +26,7 @@ const root = path.join(__dirname, '../..'),
     fs.createReadStream(f).pipe(r);
   });
   await new Promise((r) => server.listen(0, r));
-  const browser = await chromium.launch({ executablePath: chrome, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }),
+  const browser = await chromium.launch({ executablePath: testBrowser(), args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }),
     page = await browser.newPage();
   page.on('pageerror', (e) => console.log('!', e.message.slice(0, 1500)));
   await page.goto(`http://localhost:${server.address().port}/tools/meridian-art/studio.html`);

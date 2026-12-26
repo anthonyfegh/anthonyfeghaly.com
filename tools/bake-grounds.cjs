@@ -1,6 +1,7 @@
-// Run against a local checkout, with Chrome and playwright-core installed.
+// Run against a local checkout, with playwright-core installed.
 // All fallback frames come from the normal scene, without the HTML controls.
 const { chromium } = require('playwright-core');
+const { testBrowser } = require('./browser.cjs');
 const { join } = require('node:path');
 const { writeFileSync } = require('node:fs');
 const base = new URL(process.argv[2] || 'http://localhost:8000/');
@@ -146,9 +147,7 @@ async function itemSheet(browser, id) {
 }
 
 (async () => {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-  });
+  const browser = await chromium.launch({ executablePath: testBrowser() });
   try {
     const onlyRoom = process.argv.includes('--cottage');
     await grounds(browser, onlyRoom);

@@ -3,6 +3,7 @@
 // node tools/meridian-check.cjs http://localhost:8000/  (or a local HTML file)
 // WEBKIT=1 plays it in Safari's engine.
 const { chromium, webkit } = require('playwright-core');
+const { testBrowser } = require('./browser.cjs');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const path = process.argv[2] || 'http://localhost:8000/';
@@ -621,9 +622,7 @@ async function explained(browser, touch) {
   const browser = safari
     ? await webkit.launch()
     : await chromium.launch({
-        executablePath:
-          process.env.CHROME ||
-          (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : undefined),
+        executablePath: testBrowser(),
         args: ['--enable-unsafe-swiftshader']
       });
   try {

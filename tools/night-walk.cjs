@@ -2,6 +2,7 @@
 // only in this Playwright context, never in the browser bundle.
 // node tools/night-walk.cjs http://localhost:8000 /path/to/night-walk.mp4
 const { chromium } = require('playwright-core');
+const { testBrowser } = require('./browser.cjs');
 const { spawn, execFileSync } = require('node:child_process');
 const { once } = require('node:events');
 const { mkdtempSync, writeFileSync, mkdirSync, rmSync, renameSync } = require('node:fs');
@@ -316,9 +317,7 @@ async function film(browser, temp) {
 
 (async () => {
   const temp = mkdtempSync(join(tmpdir(), 'night-walk-'));
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-  });
+  const browser = await chromium.launch({ executablePath: testBrowser() });
   try {
     await film(browser, temp);
   } finally {

@@ -1,6 +1,7 @@
 // End-to-end checks for either the local server or the exported HTML.
 const assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright-core');
+const { testBrowser } = require('./browser.cjs');
 const { pathToFileURL } = require('node:url');
 const path = process.argv[2] || 'http://localhost:8000/';
 const root = URL.canParse(path) ? new URL(path) : pathToFileURL(path);
@@ -134,11 +135,7 @@ async function check(browser, touch) {
   const browser = useWebkit
     ? await webkit.launch()
     : await chromium.launch({
-        executablePath:
-          process.env.CHROME ||
-          (process.platform === 'darwin'
-            ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-            : undefined),
+        executablePath: testBrowser(),
         args: ['--enable-unsafe-swiftshader']
       });
   try {

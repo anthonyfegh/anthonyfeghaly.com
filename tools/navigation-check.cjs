@@ -1,6 +1,7 @@
 // Exercise the real controls and saved viewpoints without any render hooks.
 // node tools/navigation-check.cjs http://localhost:8000/  (or a local HTML file)
 const { chromium } = require('playwright-core');
+const { testBrowser } = require('./browser.cjs');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const path = process.argv[2] || 'http://localhost:8000/';
@@ -30,12 +31,19 @@ async function check(browser, touch) {
   await page.locator('#launch').waitFor({ state: 'hidden' });
   const act = (selector) => (touch ? page.locator(selector).tap() : page.locator(selector).click());
   const pose = () => page.evaluate(() => history.state.freePose);
+  // On a busy computer a drag can pause for long enough to be saved halfway. So wait for a
+  // new view that then stays the same for a while.
   const waitForSave = async (prior) => {
     await page.waitForFunction((old) => {
       const current = history.state?.freePose;
       return current && ['x', 'z', 'yaw', 'pitch'].some((k) => Math.abs(current[k] - old[k]) > 0.002);
     }, prior);
-    return pose();
+    for (let last = await pose(); ; ) {
+      await page.waitForTimeout(500);
+      const now = await pose();
+      if (JSON.stringify(now) === JSON.stringify(last)) return now;
+      last = now;
+    }
   };
   if (touch) {
     // Two actual contacts. The pointer being released need not be primary.
@@ -134,11 +142,7 @@ async function check(browser, touch) {
 
 (async () => {
   const browser = await chromium.launch({
-    executablePath:
-      process.env.CHROME ||
-      (process.platform === 'darwin'
-        ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-        : undefined),
+    executablePath: testBrowser(),
     args: ['--enable-unsafe-swiftshader']
   });
   try {

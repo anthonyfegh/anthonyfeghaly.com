@@ -2,6 +2,7 @@
 // Use the HTTP origin of a checkout or Pages. No account or real playback.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
+const { testBrowser } = require('./browser.cjs');
 const root = new URL(process.argv[2] || 'http://127.0.0.1:8000/');
 const url = (suffix) => new URL(suffix, root).href;
 
@@ -113,11 +114,7 @@ async function check(browser) {
 
 (async () => {
   const browser = await chromium.launch({
-    executablePath:
-      process.env.CHROME ||
-      (process.platform === 'darwin'
-        ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-        : undefined),
+    executablePath: testBrowser(),
     args: ['--disable-webgl']
   });
   try {

@@ -2,6 +2,7 @@
 // curtains and the catalog frame. No camera or demo hooks in shipped code.
 // node tools/intro-film.cjs http://localhost:8000/ /path/to/intro.mp4
 const { chromium } = require('playwright-core');
+const { testBrowser } = require('./browser.cjs');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { mkdirSync } = require('node:fs');
@@ -143,13 +144,7 @@ async function shoot(browser, mode) {
 }
 
 (async () => {
-  const browser = await chromium.launch({
-    executablePath:
-      process.env.CHROME ||
-      (process.platform === 'darwin'
-        ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-        : undefined)
-  });
+  const browser = await chromium.launch({ executablePath: testBrowser() });
   start();
   try {
     await shoot(browser, 'catalog');

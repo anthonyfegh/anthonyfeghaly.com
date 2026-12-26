@@ -4,6 +4,7 @@
 //   NODE_OPTIONS=--experimental-websocket node tools/cards.mjs            every project
 //   NODE_OPTIONS=--experimental-websocket node tools/cards.mjs joker co   just these
 import { spawn } from 'node:child_process'; import { createServer } from 'node:http'; import { mkdtempSync, readFileSync, writeFileSync, existsSync, statSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, extname, resolve } from 'node:path';
+import { testBrowser } from './browser.cjs';
 const ROOT = resolve(import.meta.dirname, '..'), sleep = ms => new Promise(r => setTimeout(r, ms));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const web = createServer((q, r) => { let f = resolve(ROOT, '.' + decodeURIComponent(q.url.split('?')[0])); if (f.startsWith(ROOT) && existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html'); if (!f.startsWith(ROOT) || !existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f)); });
@@ -24,7 +25,8 @@ const LOOK = `.do,.nx,.about dl,.go,.bt,.band,.shot{display:none!important}
 .about h2{margin:0!important;font-family:var(--ff);font-weight:var(--fw);letter-spacing:var(--ls);font-style:var(--fst);font-size:var(--fit,64px)!important;line-height:1.02!important;white-space:normal!important;overflow:visible!important;overflow-wrap:normal!important}.about .lead{font:450 25px/1.3 Inter!important;letter-spacing:-.015em!important;max-width:none!important;text-wrap:pretty!important;margin:.9em 0 0!important}`;
 
 const dir = mkdtempSync(join(tmpdir(), 'cards-')), port = 9300 + Math.floor(Math.random() * 500);
-const app = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', '--window-size=1200,630', 'about:blank'], { stdio: 'ignore' });
+// Without the mock one, macOS asks for your keychain in a window, and the browser waits for the answer.
+const app = spawn(testBrowser(), ['--headless=new', '--use-mock-keychain', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', '--window-size=1200,630', 'about:blank'], { stdio: 'ignore' });
 let ws; for (let i = 0; i < 60 && !ws; i++) { try { ws = new WebSocket((await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(q => q.type === 'page').webSocketDebuggerUrl); } catch { await sleep(200); } }
 await new Promise(r => ws.onopen = r); let n = 0; const wait = new Map(); ws.onmessage = m => { const d = JSON.parse(m.data); wait.get(d.id)?.(d.result); wait.delete(d.id); };
 const send = (method, params = {}) => new Promise(r => { wait.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); }), ev = async e => (await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true })).result.value;

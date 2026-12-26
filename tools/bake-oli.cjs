@@ -1,6 +1,7 @@
 // With the site served locally, run: node tools/bake-oli.cjs http://localhost:8787
-// Requires playwright-core, Chrome (or CHROME) and ffmpeg on PATH.
+// Requires playwright-core, and ffmpeg on PATH.
 const { chromium } = require('playwright-core');
+const { testBrowser } = require('./browser.cjs');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { join } = require('node:path');
@@ -50,7 +51,7 @@ async function record(browser, viewport, name) {
 
 (async () => {
   const browser = await chromium.launch({
-    executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    executablePath: testBrowser(),
     args: ['--enable-unsafe-swiftshader']
   });
   try {
