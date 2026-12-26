@@ -1,6 +1,7 @@
 // The table: every card on it, in the sky or in a hand, and how each of them gets
 // from one place to another. It's told what the match looks like (`set`) and
 // works out who has moved. What it all means is play.js's business.
+import { carry } from './press/performance.js';
 import { back, chit, disc, fit, icon, orb, small, tile } from './card.js';
 import { EMPTY, PARADE, character, kindOf, projectKey } from './rules.js';
 import { arrange, fan, seat } from './table.js';
@@ -148,6 +149,7 @@ export function createBoard({ root, box = root }) {
     t.inner = make();
     t.el.append(t.inner);
     if (!old) return;
+    carry(old, t.inner);
     if (!ms || !t.inner.animate) return old.remove();
     const { offsetWidth: w0, offsetHeight: h0 } = old;
     old.style.cssText = `position:absolute;left:50%;top:50%;width:${w0}px;height:${h0}px;margin:${-h0 / 2}px 0 0 ${-w0 / 2}px`;

@@ -23,7 +23,8 @@ import { finger, glyphs, h, svg } from './ui.js';
 
 const faces = ['400 40px ISerif', '550 16px Manrope', '700 16px Manrope'];
 
-export function createGame({ root: host, calm = matchMedia('(prefers-reduced-motion:reduce)'), leave = () => {} }) {
+// `exit` is what it says on the way out, and `leave` is what happens there.
+export function createGame({ root: host, calm = matchMedia('(prefers-reduced-motion:reduce)'), exit = 'Back to the village', leave = () => {} }) {
   const memory = openMemory(),
     sound = createSound();
   let root,
@@ -83,7 +84,7 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
     beams = createBeams({ root: box, calm });
     reader = createReader({ root: box, board, onshut: () => play.unpin() });
     glance = createReader({ root: box, board });
-    way = h('div', { class: 'm-way', 'data-time': 'day' }, h('button', { class: 'm-tool', type: 'button', 'aria-label': 'Back to the village', title: 'Back to the village', onclick: () => leave() }, svg(glyphs.shut)));
+    way = h('div', { class: 'm-way', 'data-time': 'day' }, h('button', { class: 'm-tool', type: 'button', 'aria-label': exit, title: exit, onclick: () => leave() }, svg(glyphs.shut)));
     box.append(way);
     acts = createActs({ root: box, board, place, beams, hud, sound, calm });
     front = createFront({ root, box, sound, memory });
@@ -241,7 +242,7 @@ export function createGame({ root: host, calm = matchMedia('(prefers-reduced-mot
       cards: front.gallery,
       rules: front.rules,
       home: title,
-      leave: () => leave(),
+      exit: [exit, () => leave()],
       loud: () => sound.on,
       sounds: toggleSound,
       quick() {

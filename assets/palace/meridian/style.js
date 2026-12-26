@@ -1,3 +1,5 @@
+import { finish } from './press/finish.js';
+
 // How it all looks. Sizes grow with the window through --u, which is 1 when the
 // window is 1440 by 900.
 export const style = `
@@ -7,7 +9,7 @@ export const style = `
 [data-time=day]{--ink:#3d1630;--soft:#5b2c45;--lamp:#fff3c4;--on:#4b1c33;--glow:#ffdf8a;--rule:#3d163026;--wash:#fff7e066;--ground:#fbe6d2}
 [data-time=night]{--ink:#f4f2ff;--soft:#d3d3f6;--lamp:#ffe9ae;--on:#171a42;--glow:#ffd98a;--rule:#ffffff2e;--wash:#ffffff1f;--ground:#262a63}
 /* the signs, dark on pale ground and bright on dark */
-[data-time=day],.m-chit,button.m-row,.m-choice[data-first],.m-card[data-kind=project]{--harm:#c4182f;--end:#7c0f3a;--mend:#187a4b;--gain:#2459ad;--drop:#7b5468;--sun:#b86a00;--odd:#8a2bab;--joy:#c33d00;--late:#0b7180;--core:#ffd23f}
+[data-time=day],.m-chit,button.m-row,.m-choice[data-first]{--harm:#c4182f;--end:#7c0f3a;--mend:#187a4b;--gain:#2459ad;--drop:#7b5468;--sun:#b86a00;--odd:#8a2bab;--joy:#c33d00;--late:#0b7180;--core:#ffd23f}
 [data-time=night]{--harm:#ff8a80;--end:#ff6b95;--mend:#74e6ab;--gain:#93c4ff;--drop:#c9bfe6;--sun:#ffd766;--odd:#dca3ff;--joy:#ffae6e;--late:#7fe3ee;--core:#fff4c9}
 .m-sign{display:inline-block;flex:none;width:1.26em;height:1.26em;fill:currentColor;fill-rule:evenodd;vertical-align:-.27em}
 .m-sign:is([data-sign=damage],[data-sign=jab],[data-sign=open]){color:var(--harm)}
@@ -52,9 +54,9 @@ export const style = `
 [data-time=night][data-sky=d]{--s1:#0c1536;--s2:#1a336c;--s3:#2f5a96}
 
 /* --- A card ---------------------------------------------------------------- */
-.m-card{position:relative;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);background:linear-gradient(var(--s1),var(--s2) 46%,var(--s3) 78%)}
+.m-card{position:relative;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);background:var(--paper)}
 .m-pic{flex:1 1 0;min-height:0;position:relative;display:block}
-.m-pic img{position:absolute;left:50%;bottom:-4%;height:109%;width:auto;max-width:none;transform:translateX(-50%);pointer-events:none;transition:opacity .4s}
+.m-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .18s}
 .meridian .m-pic img[data-late]{opacity:0}
 .m-words{flex:none;display:grid;position:relative;justify-items:center;text-align:center}
 .m-disc{display:inline-block;flex:none;width:1.62em;height:1.62em;border-radius:50%;background:var(--lamp);color:var(--on);font-weight:800;line-height:1;font-variant-numeric:lining-nums tabular-nums}
@@ -77,8 +79,8 @@ export const style = `
 /* whole, to read it */
 .m-whole{--c:18.72em;width:18.72em;height:26.2em;border-radius:1.15em;font-size:var(--em,14px);line-height:1.34;box-shadow:inset 0 1px 0 #ffffff66,0 1.7em 3.4em -1em #1b0716b3,0 .3em .8em -.2em #1b071666}
 .m-whole[data-time=night]{box-shadow:inset 0 1px 0 #ffffff33,0 1.7em 3.4em -1em #02021ecc,0 .3em .8em -.2em #02021e88}
-.m-whole .m-pic{margin-top:1em}
-.m-whole .m-words{gap:.55em;padding:0 1em 1.2em}
+
+.m-whole .m-words{gap:.44em;padding:0 1em 1.55em}
 .m-whole .m-name{font-size:min(2.35em,calc(16.4em/var(--n)))}
 .m-whole>.m-edge{left:.8em;top:.8em}
 .m-whole>.m-edge .m-disc{font-size:1.42em}
@@ -129,28 +131,9 @@ button.m-moves{position:absolute;z-index:2;left:.75em;top:.75em;display:grid;pla
 button.m-moves:hover{scale:1.1}
 .m-moves .m-sign{width:1.75em;height:1.75em}
 
-/* A project is no painted card but a block of stone, with the building in an alcove. */
-.m-card[data-kind=project]{--stone:#fff6e6;--shade:#eed7b8;--edge:#c59b6e;--inlay:#c98a24;--ink:#43182f;--soft:#6d4055;--rule:#43182f2b;--lamp:#ffd350;--on:#43182f;--ground:#fff6e6;--glow:#ffb92e;background:linear-gradient(165deg,var(--stone) 20%,var(--shade))}
-.m-card[data-kind=project][data-time=night]{--stone:#eceeff;--shade:#b9c0ec;--edge:#737bc2;--inlay:#5f69bd;--ink:#1d1b4e;--soft:#46467f;--rule:#1d1b4e2b;--on:#1d1b4e;--ground:#eceeff}
-.m-card[data-kind=project] .m-pic{align-self:center;aspect-ratio:1.08;max-width:calc(100% - 3em);border-radius:50em 50em .2em .2em;overflow:hidden;background:linear-gradient(var(--s1),var(--s2) 55%,var(--s3));outline:.13em solid var(--inlay);outline-offset:.24em}
-.m-card[data-kind=project] .m-pic img{inset:auto 0 0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform:translateY(4%) scale(.98);transform-origin:50% 100%}
-.m-card[data-kind=project] .m-pic::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 .5em 1em -.2em #1b071680,inset 0 0 0 1px #1b07162e}
-.m-whole[data-kind=project]{border-radius:.5em;box-shadow:inset 0 1px 0 #fff,inset 0 -.5em 0 var(--edge),0 1.7em 3.4em -1em #1b0716b3,0 .3em .8em -.2em #1b071666}
-.m-whole[data-kind=project] .m-pic{margin:1.35em 0 .9em}
-.m-whole[data-kind=project] .m-words{padding-bottom:1.5em}
-
-/* an event looks out of a round window */
-.m-card[data-kind=event]{background:var(--ground)}
-.m-card[data-kind=event][data-time=day]{--lamp:#ffd876}
-:is(.m-whole,.m-small)[data-kind=event] .m-pic{align-self:center;aspect-ratio:1;max-width:calc(100% - 1.4em);overflow:hidden;border-radius:50%;background:linear-gradient(var(--s1),var(--s2) 60%,var(--s3))}
-.m-whole[data-kind=event] .m-pic{flex:0 1 14.6em;margin:2.2em 0 auto}
-.m-card[data-kind=event] .m-pic img{bottom:-3%;height:106%}
-
 /* in your hand */
 .m-small{--shown:var(--wide,100%);width:100%;height:100%;border-radius:.95em;font-size:var(--card,14px);line-height:1.2;box-shadow:inset 0 1px 0 #ffffff66,0 -.15em 1.5em -.4em #2a081a99}
 .m-small[data-time=night]{box-shadow:inset 0 1px 0 #ffffff33,0 -.15em 1.5em -.4em #02021ecc}
-.m-small .m-pic{margin-top:.7em;width:var(--shown)}
-.m-small[data-kind=character] .m-pic img{height:122%;bottom:-8%}
 .m-small .m-words{width:var(--shown);padding:0 .4em .6em;gap:.28em}
 .m-small .m-name{font-size:max(11px,min(1.46em,calc((var(--wide,9.9em) - .8em)/var(--n))))}
 .m-small[data-two] .m-name{white-space:normal;text-wrap:balance;font-size:max(10px,1.16em);line-height:.96}
@@ -172,15 +155,13 @@ button.m-moves:hover{scale:1.1}
 .m-small .m-line .m-disc{font-size:.94em;background:none;color:inherit;box-shadow:inset 0 0 0 max(1px,.11em) currentColor;opacity:.75}
 .meridian:not([data-brief]) .m-things .m-small :is(.m-line>.m-disc,.m-line>.m-when){display:none}
 .meridian:not([data-brief]) .m-things .m-small .m-lines{column-gap:.55em}
-.m-small[data-kind=event] .m-pic{margin:.75em 0 .3em}
 
 /* On the table: whoever stands there, as large as the tile allows. Below are the name and
    what the card can do, one line each, and the picture never has to make room for more. */
 .m-tile{--c:min(var(--w),calc(var(--h)*.94));--line:calc(var(--h)*.135);--of-name:calc(var(--h)*.112);width:100%;height:100%;border-radius:calc(var(--u)*14px);font-size:var(--t,12.5px);line-height:1.2;box-shadow:inset 0 1px 0 #ffffff59,.2em .55em 1.1em -.35em #6a231f8c}
 .m-tile[data-time=night]{box-shadow:inset 0 1px 0 #ffffff2b,-.2em .55em 1.1em -.3em #02021a99}
 .m-tile .m-pic{position:absolute;inset:0 0 calc(var(--of-name) + var(--line) + var(--h)*.02)}
-.m-tile .m-pic img{height:112%;bottom:-7%}
-.m-tile .m-words{position:absolute;z-index:1;inset:auto 0 0;gap:calc(var(--h)*.012);padding:calc(var(--h)*.03) .3em calc(var(--h)*.045);background:linear-gradient(#0000,var(--s3) calc(var(--h)*.05))}
+.m-tile .m-words{position:absolute;z-index:1;inset:auto 0 0;gap:calc(var(--h)*.012);padding:calc(var(--h)*.03) .3em calc(var(--h)*.045);background:none}
 .m-tile .m-name{font-size:min(calc(var(--of-name)*.98),calc((var(--w) - 12px)/var(--n)))}
 .m-tile .m-lines{display:flex;justify-content:center;align-items:center;gap:.9em;height:var(--line);font-size:calc(var(--line)/1.9*var(--fit,1));white-space:nowrap}
 .m-tile .m-line{display:inline-flex;align-items:center;gap:.36em}
@@ -189,10 +170,8 @@ button.m-moves:hover{scale:1.1}
 .m-tile .m-line .m-disc{font-size:1.02em;background:none;color:inherit;box-shadow:inset 0 0 0 max(1px,.11em) currentColor;opacity:.72}
 .m-tile .m-line[data-lit] .m-disc{background:var(--lamp);color:var(--on);opacity:1;box-shadow:0 0 .75em .12em var(--glow)}
 .m-tile[data-kind=letter] .m-pic{inset:0}
-.m-tile[data-kind=letter] .m-pic img{height:104%;bottom:-6%}
-.m-tile[data-kind=project]{border-radius:calc(var(--u)*6px);box-shadow:inset 0 1px 0 #fff,inset 0 calc(var(--u)*-5px) 0 var(--edge),.2em .55em 1.1em -.35em #6a231f8c}
-.m-tile[data-kind=project] .m-pic{inset:calc(var(--h)*.055) auto auto 50%;translate:-50% 0;width:auto;height:calc(var(--h)*.59);aspect-ratio:1.12;max-width:calc(100% - 1.6em)}
-.m-tile[data-kind=project] .m-words{background:none;padding-bottom:calc(var(--h)*.05 + var(--u)*5px)}
+.m-tile[data-kind=project] .m-pic{inset:4% 5% auto;height:60%}
+.m-tile[data-kind=project] .m-words{padding-bottom:calc(var(--h)*.05 + var(--u)*5px)}
 .m-lines{min-width:0}
 /* whoever can't act before the next turn is asleep */
 [data-rest]>.m-tile{filter:saturate(.5) brightness(.93) contrast(.86)}
@@ -213,19 +192,15 @@ button.m-moves:hover{scale:1.1}
 [data-tile=side] .m-things .m-tile{--c:calc(var(--h)*.63);--line:calc(var(--h)*.26);border-radius:calc(var(--h)*.12)}
 [data-tile=side][data-lines] .m-things .m-tile{--line:calc(var(--h)*.19)}
 [data-tile=side] .m-things .m-tile .m-pic{inset:0 auto 0 0;width:min(46%,calc(var(--h)*.92))}
-[data-tile=side] .m-things .m-tile .m-pic img{height:112%;bottom:-6%}
-[data-tile=side] .m-things .m-tile .m-pic[data-broad] img{height:91%;bottom:1%}
 [data-tile=side] .m-things .m-tile[data-kind=letter] .m-pic{width:100%}
-[data-tile=side] .m-things .m-tile[data-kind=letter] .m-pic img{height:112%;bottom:-8%}
 [data-tile=side] .m-things .m-tile .m-words{inset:0 0 0 min(46%,calc(var(--h)*.92));align-content:end;justify-items:start;text-align:left;background:none;padding:.3em .5em calc(var(--strip,var(--line)) + var(--h)*.11) .1em}
 [data-tile=side] .m-things .m-tile .m-name{font-size:1.38em;line-height:.98;white-space:normal;text-wrap:balance}
 [data-tile=side] .m-things .m-tile .m-name[data-long]{font-size:1.22em;letter-spacing:-.01em}
 [data-tile=side][data-lines] .m-things .m-tile .m-name{font-size:min(calc(var(--h)*.2),calc(var(--w)*.098));letter-spacing:0}
 /* along the bottom, as wide as it has to be */
-[data-tile=side] .m-things .m-tile .m-lines{position:absolute;right:0;bottom:calc(var(--foot,0px) + var(--h)*.065);min-width:100%;justify-content:flex-start;gap:.6em;padding:0 .4em 0 .1em;background:linear-gradient(90deg,#0000,color-mix(in srgb,var(--s3) 80%,#0000) 1em)}
+[data-tile=side] .m-things .m-tile .m-lines{position:absolute;right:0;bottom:calc(var(--foot,0px) + var(--h)*.065);min-width:100%;justify-content:flex-start;gap:.6em;padding:0 .4em 0 .1em;background:linear-gradient(90deg,#0000,color-mix(in srgb,var(--paper) 80%,#0000) 1em)}
 [data-tile=side] .m-things .m-tile[data-kind=project]{--foot:calc(var(--h)*.045);border-radius:calc(var(--h)*.05);box-shadow:inset 0 1px 0 #fff,inset 0 calc(var(--h)*-.05) 0 var(--edge),.2em .55em 1.1em -.35em #6a231f8c}
 [data-tile=side] .m-things .m-tile[data-kind=project] .m-pic{inset:calc(var(--h)*.1) auto calc(var(--h)*.15) .5em;align-self:stretch;translate:none;width:min(36%,calc(var(--h)*.6));height:auto;aspect-ratio:auto;max-width:none;outline-width:.1em;outline-offset:.14em}
-[data-tile=side] .m-things .m-tile[data-kind=project] .m-pic img{inset:auto 0 0;width:100%;height:100%;transform:scale(1.24);transform-origin:50% 90%}
 [data-tile=side] .m-things .m-tile[data-kind=project] .m-words{left:min(44%,calc(var(--h)*.76));padding-bottom:calc(var(--strip,var(--line)) + var(--h)*.15)}
 [data-tile=side] .m-things .m-tile[data-kind=project] .m-lines{background:none}
 [data-tile=side] .m-things [data-gone]>.m-tile[data-kind=project]{--foot:0px;box-shadow:inset 0 2px 7px #00000040}
@@ -304,7 +279,6 @@ button.m-ring{font-weight:700;font-size:max(12px,calc(var(--u)*17px))}
 .m-deck:not([data-lit]) .m-draw{background:#e6d6c8;color:#6b4a5c}
 .m-deck:not([data-lit]) .m-draw .m-disc{background:none;color:inherit;box-shadow:inset 0 0 0 max(1px,.11em) currentColor}
 .m-deck:not([data-lit]) .m-draw .m-sign{opacity:.55}
-.m-deck .m-emblem{position:absolute;top:16%;left:28%}
 .m-deck .m-left{display:none}
 button.m-bin{display:grid!important;border-radius:calc(var(--u)*11px);box-shadow:inset 0 2px 6px #0004,inset 0 0 0 1px #0000001a;background:linear-gradient(90deg,#7a2d2a1c 50%,#02021a4d 50%)}
 .m-top{position:absolute;inset:0;border-radius:inherit;overflow:hidden;opacity:.8}
@@ -400,11 +374,10 @@ button.m-lantern[data-held='2']:not(:disabled){background:#ffd76f24;box-shadow:i
 .meridian:not([data-wide]) .m-orb .m-clock{left:auto;right:-.35em;bottom:-.3em;translate:none;width:1.62em;height:1.62em;padding:0;justify-content:center;font-size:11.5px}
 .meridian:not([data-wide]):not([data-lines]) .m-orb .m-clock .m-sign{display:none}
 .meridian:not([data-wide])[data-lines] .m-orb .m-clock{width:auto;padding:0 .5em 0 .32em;right:-.5em;font-size:12.5px}
-.m-orb .m-pic img{bottom:2%;height:98%}
 
-.m-back{width:100%;height:100%;background:linear-gradient(90deg,#f6b48c 50%,#1c2158 50%);border-radius:.8em;display:grid;place-items:center}
+.m-back{width:100%;height:100%;border-radius:.8em}
 .m-thing .m-back{border-radius:calc(var(--u)*7px);box-shadow:0 0 0 1px #ffffff40,0 2px 5px #0007}
-.m-emblem{width:44%;aspect-ratio:1;border-radius:50%;background:linear-gradient(90deg,#fff1c0 50%,#dfe3ff 50%)}
+.m-emblem{width:44%;aspect-ratio:1;border-radius:50%;background:var(--seal) center/contain no-repeat}
 
 /* --- What can be pressed ---------------------------------------------------------- */
 .m-table{position:absolute;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);z-index:1;isolation:isolate}
@@ -490,7 +463,6 @@ button.m-shut{flex:none;width:2.5em;height:2.5em;border-radius:50%;display:grid;
 /* the picture, with the name and what it does next to it, and the rest below the two */
 [data-sheet] .m-whole{--em:var(--size);--c:6.4em;--pic:40%;display:grid;grid-template:minmax(1.3em,1fr) auto auto minmax(.7em,1fr) auto/var(--pic) minmax(0,1fr);height:auto;min-height:var(--least);max-height:var(--most);border-radius:1.2em;overflow:hidden auto;overscroll-behavior:contain;touch-action:none;box-shadow:inset 0 1px 0 #ffffff66}
 [data-sheet] .m-whole .m-pic{grid-area:1/1/5/2;margin:0;min-height:11em}
-[data-sheet] .m-whole .m-pic img{width:126%;height:100%;bottom:0;object-fit:contain;object-position:50% 60%}
 [data-sheet] .m-whole .m-words{display:contents}
 [data-sheet] .m-whole .m-name{grid-area:2/2;margin:0 calc(1.1*var(--size)) 0 calc(.3*var(--size));text-align:left;font-size:min(2em,calc(12em/var(--n)))}
 /* the name stands next to the sign in the corner, on two lines if it has to, and its last line is always at the same height */
@@ -514,17 +486,14 @@ button.m-shut{flex:none;width:2.5em;height:2.5em;border-radius:50%;display:grid;
 [data-narrow] [data-sheet] .m-whole[data-hurt] .m-name{font-size:min(2em,calc(10.8em/var(--n)))}
 [data-sheet] .m-whole[data-kind=event]{--d:min(11.4em,38vw);--pic:calc(var(--d) + 2em)}
 [data-sheet] .m-whole[data-kind=event] .m-pic{align-self:center;justify-self:center;flex:none;width:var(--d);height:var(--d);min-height:0;margin:1.4em 1em .9em}
-[data-sheet] .m-whole[data-kind=event] .m-pic img{width:auto;height:106%;bottom:-3%}
 [data-sheet] .m-whole[data-kind=project]{--arch:9em;--pic:calc(var(--arch) + 2.9em);border-radius:.6em;box-shadow:inset 0 1px 0 #fff,inset 0 -.36em 0 var(--edge)}
 [data-narrow] [data-sheet] .m-whole[data-kind=project]{--arch:6.6em;--pic:calc(var(--arch) + 2.2em)}
 [data-sheet] .m-whole[data-kind=project] .m-pic{flex:none;width:var(--arch);height:var(--arch);min-height:0;aspect-ratio:auto;max-width:none;align-self:center;justify-self:center;margin:1.5em 0 1em .3em;overflow:hidden}
-[data-sheet] .m-whole[data-kind=project] .m-pic img{inset:auto 0 0;width:100%;height:100%;object-position:50% 100%}
 [data-sheet] .m-whole[data-kind=project] .m-notes{padding-bottom:1.3em}
 .m-show{position:absolute;z-index:120;cursor:pointer;font-size:var(--em)}
 .m-flip{position:absolute;inset:0}
 .m-flip>*{position:absolute!important;inset:0}
 .m-other .m-back,.m-loose .m-back{width:100%;height:100%;border-radius:1.15em}
-.m-other .m-emblem,.m-loose .m-emblem{width:44%}
 .m-loose{position:absolute;z-index:80;pointer-events:none}
 /* thrown away: the sign it's thrown away for, as large as it gets */
 .m-show .m-words>.m-chit{font-size:2.5em;margin:.12em 0 .1em}
@@ -550,8 +519,10 @@ button.m-choice[data-first]{background:linear-gradient(#fff8dc,#ffe09a);color:#3
 .meridian:not([data-scene=title]) .m-way{display:none}
 .m-way{position:absolute;z-index:210;left:clamp(8px,1.6vw,22px);top:clamp(8px,1.6vw,20px)}
 .m-way .m-tool{width:44px}
-.m-screen{position:absolute;inset:0;z-index:200;pointer-events:none}
-.m-screen>*{pointer-events:auto}
+/* Only the empty stage is transparent to taps. On touch browsers a
+   pointer-transparent parent can keep swallowing the first deal after a dialog. */
+.m-screen{position:absolute;inset:0;z-index:200}
+.m-screen:empty{pointer-events:none}
 .m-pill{display:inline-block;padding:.72em 1.5em!important;border-radius:3em;font-size:clamp(14px,1.9vh,23px)!important;font-weight:700!important;text-align:center!important;white-space:nowrap;background:#fff6e4!important;color:#3d1630!important;box-shadow:0 .35em 1.1em -.35em #3d163080;transition:translate .15s,box-shadow .15s}
 .m-pill:hover:not(:disabled){translate:0 -2px;box-shadow:0 .6em 1.4em -.3em #3d163099}
 .m-pill:disabled{opacity:.5;cursor:default!important}
@@ -592,7 +563,7 @@ button.m-choice[data-first]{background:linear-gradient(#fff8dc,#ffe09a);color:#3
 .m-offers:not([data-list]) [data-full] .m-pic{min-height:7.6em}
 .m-offer:has(>[data-full]){z-index:2}
 .m-offer:hover{translate:0 -3px}
-.m-offer[aria-pressed=true] .m-whole{box-shadow:inset 0 1px 0 #fff,inset 0 -.5em 0 var(--edge),0 0 0 3px #fffbe8,0 0 0 6px #c98a24,0 0 34px 6px #ffd77fb3}
+.m-offer[aria-pressed=true] .m-whole{box-shadow:inset 0 1px 0 #fff,inset 0 -.19em 0 var(--edge),0 0 0 3px #fffbe8,0 0 0 6px #c98a24,0 0 34px 6px #ffd77fb3}
 .m-offer[data-rest]{opacity:.55}
 .m-choose footer{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-top:clamp(8px,1.5vh,16px)}
 .m-tally{display:flex;align-items:center;justify-content:center;gap:clamp(12px,1.6vw,26px);font-size:clamp(15px,2.1vh,26px)}
@@ -613,7 +584,6 @@ button.m-choice[data-first]{background:linear-gradient(#fff8dc,#ffe09a);color:#3
 .m-offers[data-list] .m-whole{width:100%;height:100%;min-height:8.2em;flex-direction:row}
 .m-offers[data-list] .m-offer:not([aria-pressed=true]) .m-whole{box-shadow:inset 0 1px 0 #fff,inset 0 -.4em 0 var(--edge),0 .5em 1em -.4em #1b071688}
 .m-offers[data-list] .m-pic{flex:0 0 26%;align-self:stretch;aspect-ratio:auto;max-width:none;margin:.85em .95em 1.25em .95em!important}
-.m-offers[data-list] .m-pic img{transform:translateY(3%) scale(1.03);transform-origin:50% 100%}
 .m-offers[data-list] .m-words{flex:1 1 0;min-width:0;align-content:center;justify-items:start;text-align:left;padding:.85em 1em 1.2em 0;gap:.5em}
 .m-offers[data-list] .m-name{font-size:min(1.7em,calc(11.5em/var(--n)))}
 .m-offers[data-list] .m-row{padding:0}
@@ -637,7 +607,7 @@ button.m-choice[data-first]{background:linear-gradient(#fff8dc,#ffe09a);color:#3
 .m-three i{display:block;position:relative;width:68%;aspect-ratio:1.06;border-radius:50em 50em 3px 3px;overflow:hidden;outline:1.5px solid var(--inlay);outline-offset:3px;background:linear-gradient(#f3a283,#fbdcc0)}
 [data-time=night] .m-three i{background:linear-gradient(#1c2158,#4a4b9a)}
 .m-three i::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 .5em 1em -.2em #1b071680,inset 0 0 0 1px #1b07162e}
-.m-three img{position:absolute;inset:auto 0 0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform:translateY(4%) scale(.98)}
+.m-three img{position:absolute;inset:auto 0 0;width:100%;height:100%;object-fit:cover}
 .m-three [data-gone]{--inlay:#3d163045;background:linear-gradient(#0000001f,#00000038);box-shadow:inset 0 2px 7px #00000040}
 [data-time=night] .m-three [data-gone]{--inlay:#ffffff45}
 .m-three [data-gone] i,[data-time=night] .m-three [data-gone] i{background:none}
@@ -666,7 +636,6 @@ button.m-choice[data-first]{background:linear-gradient(#fff8dc,#ffe09a);color:#3
 .m-tabs :is([aria-selected=true],[aria-checked=true]){background:#fff6e4!important;color:#3d1630!important}
 .m-shelf{--em:13px;display:grid;align-items:start;grid-template-columns:repeat(auto-fill,calc(18.72*var(--em)));gap:18px;justify-content:center}
 .m-shelf .m-whole{box-shadow:inset 0 1px 0 #ffffff40,0 .8em 1.6em -.8em #000a}
-.m-shelf .m-whole[data-kind=project]{box-shadow:inset 0 1px 0 #fff,inset 0 -.5em 0 var(--edge),0 .8em 1.6em -.8em #000a}
 .m-small[data-unmet] .m-pic{opacity:.34;filter:grayscale(1)}
 button.m-telling{display:block;border-radius:1.15em}
 /* it gets taller, sooner than that its picture gets too small */
@@ -741,4 +710,5 @@ button.m-one{display:block;width:100%;height:calc(12.8*var(--card))}
 .m-curtain p{font-size:17px;margin:.6em 0 1.5em!important;color:var(--soft)}
 
 @media (prefers-reduced-motion:reduce){.meridian *,.meridian *::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}.m-thing[data-tip] :is(.m-tile,.m-orb,.m-small),.m-slot[data-tip],.m-lane[data-tip],button[data-tip]{box-shadow:0 0 0 4px #fff!important}}
+${finish}
 `;

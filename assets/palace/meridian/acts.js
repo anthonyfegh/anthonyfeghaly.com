@@ -2,8 +2,9 @@
 // one entry at a time, and every entry keeps the table as it stood right after it.
 // Here each of them is played, and then the table is put the way it says.
 import { back, chit, linesOf, stand, unfold, whole } from './card.js';
-import { card, parade as theParade } from './cards.js';
-import { NOW, PARADE, isProject, kindOf, place as placeOf } from './rules.js';
+import { card, cast, events, parade as theParade } from './cards.js';
+import { cut, impress } from './press/performance.js';
+import { NOW, PARADE, isAnomaly, isProject, kindOf, place as placeOf, projectKey } from './rules.js';
 import { paradeOf } from './board.js';
 import { clamp, h, rest } from './ui.js';
 import { corners } from './words.js';
@@ -32,6 +33,22 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
     mine = (p) => p === board.me && !board.shut,
     sideOf = (S, k) => (isProject(k) ? Math.floor((k - 100) / 3) : Math.floor(placeOf(S, k) / 9)),
     nudge = (el, frames, ms, more) => el && el.animate && el.animate(frames, { duration: ms / board.speed, easing: 'ease-out', ...more });
+
+  // A printed ability plays on its source, at the same pace as the table.
+  // For passive abilities use the visible, live card in the lane. Never use
+  // the concealed face of an anomaly or look behind a player's hand.
+  function perform(face, cue, ms = 810, delay = 0, n = 0) {
+    if (!calm.matches && face) impress(face, { cue, duration: ms / board.speed, delay: delay / board.speed, alternate: n === 1 });
+  }
+  const playOn = (k, ...args) => perform(board.things.get(k)?.inner, ...args);
+  function trait(S, p, id, except) {
+    for (const lane of S.side[p].lanes)
+      for (const who of lane.s)
+        if (who && who.k !== except && who.a < 0 && !who.hurt && kindOf(who.u) === id) {
+          playOn(who.k, 'trait', 770);
+          return;
+        }
+  }
 
   // --- Where things are ---------------------------------------------------------------
 
@@ -92,7 +109,7 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
       430,
       { easing: glide, fill: leaving ? 'forwards' : 'none' }
     );
-  async function present(key, what, p, { from, hold = 900, facing, ...spec }) {
+  async function present(key, what, p, { from, hold = 900, facing, resolve, ...spec }) {
     dismiss();
     const r = centre(),
       front = whole(what, p, { notes: corners(what), ...spec }),
@@ -114,6 +131,11 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
       turnOver(front, 180, false);
       turnOver(other, 0, true).finished.finally(() => other.remove());
     }
+    // A scheduled event performs when it reaches the clock, not while
+    // it is being announced. An immediate event keeps this same print.
+    if (resolve || what.parade)
+      perform(front, 'resolve', Math.min(1120, hold + 90), 285);
+    if (spec.foot) tossMark(front, 305);
     await wait(430 + hold);
   }
   function read(on, kept = false) {
@@ -239,7 +261,7 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
       sound.play('flip');
       await present(u, { card: id }, p, { from: r, facing: 'back', cost, hold: glance(id) });
     },
-    async join({ S, p, k, a }) {
+    async join({ S, p, k, a }, log, i) {
       const from = {};
       coming = null;
       if (a >= 0) from[k] = board.T.deck;
@@ -248,6 +270,19 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
       delete left[k];
       sound.play('card');
       show(S, { ms: 420, from, turned: a >= 0 ? { [k]: true } : {}, lift: a >= 0 ? { [k]: 0.2 } : {} });
+      const previous = log[i - 1];
+      const freePort = a < 0 && kindOf(k) === 'pirate' && previous?.t === 'play' &&
+        previous.u === k && S.side[p].lanes.some(l => !l.hp && l.s.some(w => w?.k === k));
+      const cue = a >= 0 ? 'anomaly' : freePort || kindOf(k) === 'oli' ? 'trait' : 'arrive';
+      playOn(k, cue, 730, 184);
+      trait(S, p, 'oli', k);
+      if (a < 0) {
+        // Only a paid play can use the once-a-turn discount in this lane.
+        if (previous?.t === 'play' && previous.u === k && previous.cost < card(kindOf(k)).cost) {
+          const c = S.side[p].lanes.findIndex(l => l.id === 'course' && l.s.some(w => w?.k === k));
+          if (c >= 0) playOn(projectKey(p, c), 'discount');
+        }
+      }
       await wait(330);
       sound.play(a >= 0 ? 'letter' : 'stand', p);
       const at = board.middle(k);
@@ -292,25 +327,30 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
         }
         more = volley.length > 1;
       }
+      if (isAnomaly(k)) playOn(k, 'shield', 395);
       land(e);
       const next = log.slice(i + 1).find((x) => x.t === 'hit' || !['leave', 'slide'].includes(x.t));
       if (next && next.t === 'hit' && flying.has(next.k)) return wait(more ? 90 : 70);
       await wait(e.gone ? (isProject(k) ? 980 : 430) : 380);
     },
-    async use({ S, p, k, n }) {
+    async use({ S, p, k, n, encore }) {
       sound.play('use', p);
       show(S, { ms: 160 });
+      if (encore) trait(S, p, 'atlas', k);
+      if (!isProject(k) && n === (cast[board.things.get(k)?.spec.what.card]?.does.length ?? 0))
+        trait(S, p, 'chairman', k);
       await speakUp(k, p, n);
     },
-    async mimic({ S, k, p }) {
+    async mimic({ S, k, p, of, n }) {
       show(S);
       sound.play('use', sideOf(S, k));
+      playOn(of, 'copied', 610, 0, n);
       await speakUp(k, p);
     },
-    async speak({ S, k }) {
+    async speak({ S, k, n }) {
       show(S);
       sound.play('use', sideOf(S, k));
-      await speakUp(k);
+      await speakUp(k, sideOf(S, k), n);
     },
     async heal({ S, k, by }, log, i) {
       const at = board.middle(k),
@@ -331,6 +371,7 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
       await wait(200);
       show(S, { ms: 460 });
       const t = board.things.get(k);
+      playOn(k, 'rebuild', 760, 130);
       if (t && !calm.matches) nudge(t.inner, [{ transform: 'translateY(12%) scale(.94)' }, { transform: 'translateY(-3%) scale(1.02)', offset: 0.7 }, { transform: 'none' }], 520);
       await wait(620);
     },
@@ -340,6 +381,7 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
       board.vanish(k);
       show(S, { ms: 460, from: { [u]: r }, lift: { [u]: 0.25 } });
       const t = board.things.get(u);
+      playOn(u, 'reveal', 780, 200);
       if (t && !calm.matches) nudge(t.inner, [{ transform: 'rotateY(180deg)' }, { transform: 'none' }], 460);
       await wait(620);
     },
@@ -363,7 +405,10 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
       const key = paradeOf(p),
         { T } = board,
         far = T.stations[p * 3 + 2];
-      if (to === NOW) return void pay(S);
+      if (to === NOW) {
+        if (from < 0) trait(S, p, 'dreamer');
+        return void pay(S);
+      }
       show(S, { ms: 460, from: from < 0 ? { [key]: { ...far, x: far.x + (T.wide ? (p ? 1 : -1) * far.w * 1.6 : -far.w * 0.4), y: far.y + (T.wide ? far.h * 0.5 : 0) } } : {}, lift: { [key]: 0.35 } });
       await wait(360);
       const at = board.middle(key);
@@ -385,6 +430,7 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
         hidden = !mine(p),
         r = left[u] || board.rect(u);
       delete left[u];
+      if (slot === NOW && events[id].lead && S.side[p].sent === 1) trait(S, p, 'dreamer');
       if (hidden || slot === NOW) {
         board.limbo.delete(u);
         board.vanish(u);
@@ -416,10 +462,12 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
         show(S, { ms: 200 });
         beams.ring(mid(tower()), p, 1.4);
         sound.play('flip');
-        await present(u, { card: id }, p, { from: from || tower(), left: 0, hold: glance(id) * 0.9 });
+        await present(u, { card: id }, p, { from: from || tower(), left: 0, resolve: true, hold: glance(id) * 0.9 });
       } else {
         show(S, { ms: 200 });
-        await wait(glance(id) * 0.8);
+        const hold = glance(id) * 0.8;
+        perform(shown.front, 'resolve', Math.min(hold + 100, 1050));
+        await wait(hold);
       }
       dismiss(tower(0.6), 280);
       await wait(200);
@@ -503,14 +551,24 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
     async end({ S }) {
       pay(S);
     },
-    async over({ S }) {
+    async over({ S, why, win }) {
       show(S, { ms: 200 });
+      if (why === 'eleven') {
+        const c = S.side[win].lanes.findIndex(l => l.id === 'wrapped' && l.hp > 0);
+        if (c >= 0) playOn(projectKey(win, c), 'eleven', 840);
+      }
       await wait(420);
     }
   };
 
   // A card that leaves a hand for the discards. Theirs is turned over on the way, and in
   // its corner shines what they get for it.
+  function tossMark(card, delay = 0) {
+    if (calm.matches || !card) return;
+    nudge(card.querySelector('.m-chit'), [
+      { transform: 'none' }, { transform: 'rotate(-15deg) scale(1.25)', offset: .42 }, { transform: 'none' }
+    ], delay ? 560 : 310, { delay: delay / board.speed });
+  }
   async function away({ S, p, u, effect }, slow) {
     const id = kindOf(u),
       r = left[u] || board.rect(u);
@@ -519,6 +577,7 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
     if (mine(p)) {
       sound.play('card');
       const t = board.things.get(u);
+      if (effect) tossMark(t?.inner);
       if (t && r) board.move(t, t.r, { from: r });
       show(S, { ms: 420, to: { [u]: board.T.bin } });
       return wait(330);
@@ -536,6 +595,7 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
   async function speakUp(k, p = sideOf(seen, k), n) {
     const t = board.things.get(k);
     if (t) {
+      perform(t.inner, 'power', mine(p) ? 740 : 1000, 0, n);
       const line = t.inner.querySelector(`.m-line[data-of~="${n}"]`);
       nudge(t.inner, [{ transform: 'none' }, { transform: 'translateY(-4%) scale(1.035)', offset: 0.3 }, { transform: 'translateY(-4%) scale(1.035)', offset: 0.75 }, { transform: 'none' }], mine(p) ? 420 : 1000);
       if (line) nudge(line, [{ transform: 'none' }, { transform: 'translateY(-18%) scale(1.3)', offset: 0.3 }, { transform: 'translateY(-18%) scale(1.3)', offset: 0.75 }, { transform: 'none' }], mine(p) ? 420 : 1000);
@@ -592,6 +652,7 @@ export function createActs({ root, board, place, beams, hud, sound, calm }) {
     },
     forget() {
       run++;
+      cut(root);
       going = coming = null;
       seen = null;
       flying.clear();

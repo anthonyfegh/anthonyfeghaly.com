@@ -9,6 +9,7 @@ import re
 import subprocess
 
 from showroom import ROOT, data_url, inline_css
+from meridian_deck import with_panoramas
 
 
 def bundle(path, esbuild):
@@ -29,12 +30,7 @@ def bundle(path, esbuild):
             js, links = re.subn(r'`/play/\$\{([\w$]+)\}/`', r'`https://anthonyfeghaly.com/play/${\1}/`', js)
             assert posters and links
             js = "const offlineCards = " + json.dumps(cards) + ";\n" + js
-            # So do the pictures for the card game, next to the script and not in it.
-            js, pictures = re.subn(r'`/assets/palace/meridian/art/\$\{([\w$]+)\}\.webp`', r'offlineArt[\1]', js)
-            assert pictures == 1, pictures
-            art = {p.stem: data_url(p) for p in sorted((ROOT / "assets/palace/meridian/art").glob("*.webp"))}
-            extra = '<script type="application/json" id="offline-art">' + json.dumps(art) + '</script>'
-            js = "const offlineArt = JSON.parse(document.querySelector('#offline-art').textContent);\n" + js
+            js, extra = with_panoramas(js)
         else:
             js = source.read_text()
         js = js.replace("fetch('/assets/dots.json')", "fetch('" + data_url(ROOT / "assets/dots.json") + "')")

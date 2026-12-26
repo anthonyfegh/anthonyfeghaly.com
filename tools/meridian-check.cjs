@@ -606,7 +606,7 @@ async function explained(browser, touch) {
   // And while you choose a card for something.
   if (!touch) {
     await play();
-    await on('day', 'img[src*=blob]').click();
+    await on('day', '.m-tile[data-plate=blob]').click();
     await pinned().locator('button.m-row[data-go]').first().click();
     await page.locator('button.m-thing[data-lit][data-time=day]').first().waitFor();
     await away();
