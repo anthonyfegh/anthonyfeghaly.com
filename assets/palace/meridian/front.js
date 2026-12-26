@@ -2,8 +2,10 @@
 // and the pages with all the cards and the rules.
 import { card, cast, events, letters, programme, projects } from './cards.js';
 import { back as turned, chit, face, fit, icon, inWords, orb, say, shows, sign, small, stand, stock, tile, unfold, whole } from './card.js';
-import { file, times } from './art.js';
+import { picture, times } from './art.js';
 import { createMeet } from './meet.js';
+import { impress } from './press/performance.js';
+import { edition } from './press/plates.js';
 import { kindOf } from './rules.js';
 import { signs } from './signs.js';
 import { lift, offer } from './table.js';
@@ -13,6 +15,13 @@ import { corners, spoken } from './words.js';
 // How well Night plays.
 const levels = ['Easy', 'Fair', 'Hard'],
   sides = ['Day', 'Night'];
+
+// The field guide, project offers and offline collector all read the same print.
+export function bookCard(what, p, more) {
+  const { cost, toss } = what.card ? card(what.card) : {};
+  const corner = what.project ? stock(projects[what.project].draw) : toss && chit(toss);
+  return whole(what, p, { cost, corner, notes: corners(what), ...more });
+}
 
 export function createFront({ root, box, sound, memory }) {
   const stage = h('div', { class: 'm-screen' });
@@ -63,11 +72,6 @@ export function createFront({ root, box, sound, memory }) {
 
   // --- Reading a card that isn't on the table -------------------------------------------
 
-  // Everything that's on a card, for `whole`.
-  const all = (what) => {
-    const { cost, toss } = what.card ? card(what.card) : {};
-    return { cost, corner: what.project ? stock(projects[what.project].draw) : toss && chit(toss), notes: corners(what) };
-  };
   // A small one opens next to itself, while you point at it or once you've pressed it.
   let lifted = null;
   function lower() {
@@ -82,10 +86,11 @@ export function createFront({ root, box, sound, memory }) {
     const [W, H] = [innerWidth, innerHeight],
       from = el.getBoundingClientRect(),
       r = lift(W, H, from),
-      layer = h('div', { class: 'm-lift', 'aria-hidden': 'true', style: `--em:${r.em}px` }, whole(what, p, { ...all(what), ...more, full: true }));
+      layer = h('div', { class: 'm-lift', 'aria-hidden': 'true', style: `--em:${r.em}px` }, bookCard(what, p, { ...more, full: true }));
     page.append(layer);
     stand(layer, r, r.em, { W, H }, { up: 0.5, dir: r.x > from.right ? 1 : r.x + r.w < from.x ? -1 : 0 });
     if (layer.animate) layer.animate([{ opacity: 0, transform: `translateX(${Math.sign(from.x - r.x) * 14}px) scale(.96)` }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    impress(layer.firstElementChild, { delay: 90, cue: 'book' });
     lifted = { el, layer, kept: false };
   }
   function readable(el, what, p, more) {
@@ -102,13 +107,18 @@ export function createFront({ root, box, sound, memory }) {
   }
   // A whole one says it all right where it is.
   function telling(what, p) {
-    const front = whole(what, p, all(what)),
+    const front = bookCard(what, p),
       el = h('button', { class: 'm-telling', type: 'button', 'aria-expanded': 'false', onclick: () => (sound.play('pick'), turn({ kept: !is.kept })) }, front),
-      is = { kept: false, over: false };
+      is = { kept: false, over: false, count: 0 };
     function turn(next) {
       Object.assign(is, next);
       el.setAttribute('aria-expanded', String(is.kept));
-      unfold(front, is.kept || is.over);
+      const show = is.kept || is.over;
+      if (show && (!front.hasAttribute('data-full') || next.kept)) {
+        const { readings } = edition(front.dataset.plate, p);
+        impress(front, { delay: 120, ...readings[is.count++ % readings.length] });
+      }
+      unfold(front, show);
     }
     rest(el, (over) => turn({ over }));
     return el;
@@ -149,7 +159,7 @@ export function createFront({ root, box, sound, memory }) {
         head = h('h2', {}, two ? `${sides[p]}, choose three projects` : 'Choose three projects'),
         [company, update] = chip(),
         cards = offers.map((id) => {
-          const el = h('button', { class: 'm-offer', type: 'button', 'aria-pressed': 'false', onclick: () => toggle(id) }, whole({ project: id }, p, all({ project: id })));
+          const el = h('button', { class: 'm-offer', type: 'button', 'aria-pressed': 'false', onclick: () => toggle(id) }, bookCard({ project: id }, p));
           rest(el, (on) => {
             if (on || look.over === id) Object.assign(look, { over: on ? id : null, last: null });
             tell();
@@ -170,7 +180,10 @@ export function createFront({ root, box, sound, memory }) {
         const at = chosen.indexOf(id),
           full = at < 0 && chosen.length === 3,
           took = at < 0 && !full;
-        if (took) chosen.push(id);
+        if (took) {
+          chosen.push(id);
+          impress(cards[offers.indexOf(id)].firstElementChild, { duration: 860, cue: 'choose' });
+        }
         else if (at >= 0) chosen.splice(at, 1);
         if (look.over !== id) look.over = null;
         // You can read a fourth one, but you can't have it.
@@ -272,7 +285,7 @@ export function createFront({ root, box, sound, memory }) {
       h(
         'div',
         { class: 'm-end', 'data-time': times[p] },
-        h('div', { class: 'm-three', 'aria-hidden': 'true' }, S.side[p].lanes.map((l) => h('span', { 'data-gone': !l.hp }, h('i', {}, h('img', { src: file(`${l.id}-${times[p]}`), alt: '' }))))),
+        h('div', { class: 'm-three', 'aria-hidden': 'true' }, S.side[p].lanes.map((l) => h('span', { 'data-gone': !l.hp }, h('i', {}, h('img', { src: picture(l.id, p), alt: '' }))))),
         h('h2', {}, head),
         why && h('p', { class: 'm-why-it' }, face(why, spoken)),
         game.far && company,

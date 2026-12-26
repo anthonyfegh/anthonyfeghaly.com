@@ -30,8 +30,8 @@ const scripts = readdirSync(tools, { recursive: true }).filter(
     !name.endsWith('.test.mjs') &&
     /\.launch\(|remote-debugging-port/.test(readFileSync(join(tools, name), 'utf8'))
 );
-// The only one that does nothing until it's told what to do.
-const args = { 'meridian-art/render.cjs': [join(temp, 'pictures'), 'olivio'] };
+// The only ones that do nothing until they're told what to do.
+const args = { 'meridian-art/render.cjs': [join(temp, 'pictures'), 'olivio'], 'meridian-deck/check.cjs': [join(temp, 'deck.html')] };
 
 const APP = 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
 let homes = 0;
@@ -64,7 +64,7 @@ function starts(script, HOME, CHROME = '') {
 const options = { skip: process.platform !== 'darwin' && 'only for a Mac' };
 
 test('every script starts the newest test browser that is complete', options, async () => {
-  assert.ok(scripts.length >= 12, 'only found ' + scripts);
+  assert.ok(scripts.length >= 15, 'only found ' + scripts);
   const HOME = home(
     'chromium-900/chrome-mac-arm64/' + APP,
     'chromium-1200/chrome-mac-arm64/' + APP,

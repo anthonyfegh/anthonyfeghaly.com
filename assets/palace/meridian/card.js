@@ -6,7 +6,8 @@
 // what you get for discarding it at the top right. Once somebody points at it or presses
 // it, it says all of that in whole sentences, and to whoever has it read out it always does.
 import { card, cast, events, isEvent, letters, parade, projects, tosses } from './cards.js';
-import { broad, picture, skyOf, times } from './art.js';
+import { picture, times } from './art.js';
+import { edition, serial } from './press/plates.js';
 import { readFace, signs, spell } from './signs.js';
 import { roomier } from './table.js';
 import { h, softly, svg } from './ui.js';
@@ -70,8 +71,16 @@ export function face(text, how = (x) => x) {
 }
 export const shows = (text) => h('span', { class: 'm-shows', 'aria-hidden': 'true' }, face(text));
 
-const pic = (id, p) => h('span', { class: 'm-pic', 'data-broad': broad.has(id) }, softly(h('img', { src: picture(id, p), alt: '', draggable: 'false', decoding: 'async' })));
-const looks = (id, p) => ({ 'data-time': times[p], 'data-sky': skyOf(id, p) });
+// A letter's print is square, and its card isn't. The styles draw the rim of the print on
+// from there to the edges, and for that they need it as well.
+const pic = (id, p) => {
+  const src = picture(id, p);
+  return h('span', { class: 'm-pic', 'aria-hidden': 'true', style: id.startsWith('letter') && `--print:url("${src}")` }, softly(h('img', { src, alt: '', draggable: 'false', decoding: 'async' })));
+};
+const looks = (id, p) => {
+  const { palette } = edition(id, p);
+  return { 'data-time': times[p], 'data-plate': id, 'data-pigment': palette.name };
+};
 // The last word of a sentence never ends up on a line of its own if it's a short one,
 // and FemmeDyptique may only be cut where its second word begins.
 const tied = (s) => s.replace(/ (\S{1,4})$/, '\u00a0$1'),
@@ -141,6 +150,8 @@ export function whole(what, p, { rows, corner, foot, cost, left, hurt, gone, unp
     'div',
     { class: 'm-card m-whole', 'data-kind': kind, 'data-hurt': !!hurt, 'data-gone': !!gone, 'data-full': !!full, ...looks(art, p) },
     pic(art, p),
+    h('span', { class: 'm-stamp', 'aria-hidden': 'true' }),
+    h('span', { class: 'm-serial', 'aria-hidden': 'true' }, serial(art)),
     bite(),
     (cost != null || turns != null) && h('span', { class: 'm-edge' }, cost != null && disc(cost, { 'data-short': unpaid }), turns != null && clock(turns)),
     corner,
@@ -208,6 +219,20 @@ function lines(list) {
 // never is any for words, and a long name goes on two lines there. On a phone's table the
 // signs go on more than one line before anybody has to guess at them.
 export function fit(el) {
+  const hand = el.classList.contains('m-small') && el.classList.contains('m-card');
+  if (hand) el.removeAttribute('data-compact');
+  fitSigns(el);
+  if (!hand || !el.offsetWidth) return;
+  // A long name plus two signs on a short phone can steal most of the image.
+  // Tighten the leading before touching the size of any sign.
+  const photo = el.querySelector('.m-pic');
+  if (photo.offsetHeight < .47 * el.offsetHeight) {
+    el.dataset.compact = '';
+    if (photo.offsetHeight < .46 * el.offsetHeight) el.dataset.compact = 'narrow';
+  }
+}
+
+function fitSigns(el) {
   const list = el.querySelector('.m-lines'),
     name = el.querySelector('.m-name');
   if (!el.offsetWidth) return;
@@ -295,4 +320,4 @@ export const orb = (what, p, left) => {
   const art = what.parade ? 'parade' : what.card;
   return h('span', { class: 'm-card m-orb', 'data-kind': 'event', ...looks(art, p) }, pic(art, p), left != null && clock(left));
 };
-export const back = () => h('span', { class: 'm-card m-back' }, h('span', { class: 'm-emblem' }));
+export const back = () => h('span', { class: 'm-card m-back' });

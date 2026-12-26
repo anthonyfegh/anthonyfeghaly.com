@@ -1,5 +1,22 @@
 {
   "current": [
+    "entrance-PTBUEAGI.js",
+    "meridian-WZLETETL.js",
+    "part-C5E5E4Q4.js",
+    "part-D656XAAB.js",
+    "part-FKEVUV4J.js",
+    "part-FTHJ5ZFE.js",
+    "part-GH2IKIHW.js",
+    "part-IOFHRGYF.js",
+    "part-L3P5LEHN.js",
+    "part-L5G3JHRT.js",
+    "part-MVPTCY7Z.js",
+    "part-NGLWUF3H.js",
+    "part-PN2TTL3W.js",
+    "part-SGSBFRIZ.js",
+    "part-T3G6M7TD.js"
+  ],
+  "previous": [
     "entrance-ZYNJL2KV.js",
     "meridian-QR2R2FIE.js",
     "part-D656XAAB.js",
@@ -15,20 +32,5 @@
     "part-SGSBFRIZ.js",
     "part-T3G6M7TD.js",
     "part-X64IBLNP.js"
-  ],
-  "previous": [
-    "entrance-GXRZ2OJT.js",
-    "part-2X2HU4GG.js",
-    "part-D656XAAB.js",
-    "part-FADHURE6.js",
-    "part-FKEVUV4J.js",
-    "part-FTHJ5ZFE.js",
-    "part-GH2IKIHW.js",
-    "part-IOFHRGYF.js",
-    "part-L3P5LEHN.js",
-    "part-L5G3JHRT.js",
-    "part-RIGLOVFY.js",
-    "part-SGSBFRIZ.js",
-    "part-T3G6M7TD.js"
   ]
 }

@@ -13,7 +13,8 @@ const local = url.protocol === 'file:',
 const start = { room: 'patio', x: 9.2, z: 21, yaw: 0.8, pitch: 0 };
 
 // On every card the figure is what you see first, what a card is thrown away for is in
-// the corner on the right, nothing sticks out, and every number can be read.
+// the corner on the right, nothing sticks out, every number can be read, and the name is
+// below its picture or beside it, never on it.
 const untidy = (page) =>
   page.evaluate(() => {
     const found = [],
@@ -24,6 +25,9 @@ const untidy = (page) =>
         chit = card.querySelector('.m-chit');
       if (card.dataset.kind === 'character' && box(card.querySelector('.m-pic img')).height < all.height * (chit ? 0.45 : 0.7)) found.push(name + ' is too small to see');
       if (chit && (box(chit).width < all.width / 4 || box(chit).top > all.top + all.height / 5 || box(chit).right > all.right + 3)) found.push(name + ' has its corner in the wrong place');
+      const print = box(card.querySelector('.m-pic')),
+        title = box(card.querySelector('.m-name'));
+      if (title.top < print.bottom - 0.5 && title.left < print.right + 3) found.push(name + ' runs into its picture');
       for (const el of card.querySelectorAll('.m-name, .m-line')) if (box(el).left < all.left - 3 || box(el).right > all.right + 3 || box(el).bottom > all.bottom + 3) found.push(`${name}: “${el.textContent}” sticks out`);
       for (const el of card.querySelectorAll('.m-lines .m-disc')) {
         const size = (box(el).width * parseFloat(getComputedStyle(el.querySelector('text')).fontSize)) / 100;
@@ -607,7 +611,7 @@ async function explained(browser, touch) {
   // And while you choose a card for something.
   if (!touch) {
     await play();
-    await on('day', 'img[src*=blob]').click();
+    await on('day', '.m-tile[data-plate=blob]').click();
     await pinned().locator('button.m-row[data-go]').first().click();
     await page.locator('button.m-thing[data-lit][data-time=day]').first().waitFor();
     await away();
