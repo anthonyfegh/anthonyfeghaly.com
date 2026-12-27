@@ -1991,6 +1991,23 @@ test('a move that would lose you the match is spotted before you make it', () =>
   fatal(S, { do: 'end' });
   assert.equal(JSON.stringify(S), before, 'looking changes nothing');
 });
+test('nobody is asked twice about a loss when there’s nothing else to choose', () => {
+  // Night has you choose which of your cards it damages.
+  const asked = (me) => {
+    const S = lay({ me, them: ['helpqueue', 'clones', 'wiggy'] });
+    S.now = 1;
+    S.side[1].light = 1;
+    assert.ok(act(S, { do: 'use', k: on(S, 'helpqueue'), n: 0 }));
+    assert.equal(S.ask.why, 'theirPick');
+    return [S, { do: 'choose', pick: on(S, 'robot') }];
+  };
+  const [alone, only] = asked(['robot!', 'studio-', 'co-']);
+  assert.equal(alone.ask.list.length, 1);
+  assert.equal(fatal(alone, only), false);
+  const [two, one] = asked(['robot!', 'studio-: *', 'co-']);
+  assert.equal(two.ask.list.length, 2);
+  assert.equal(fatal(two, one), true, 'the anomaly could take it');
+});
 test('an event says when it would happen, and why that isn’t what’s on the card', () => {
   const says = (id, table) => {
     const S = lay({ hand: [id], ...table });

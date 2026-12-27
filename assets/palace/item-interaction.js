@@ -10,7 +10,7 @@ function itemOf(node) {
 }
 
 // The village has already resolved its depth buffer. Only draw nearby items
-// into the mask and test them against it. The standalone showroom renders
+// into the mask and test them against it, and the people who walk in front of them. The standalone showroom renders
 // straight to the canvas, so there we still let the scenery occlude in black.
 function outlinePass(renderer, camera, depth) {
   const size = new T.Vector2(),
@@ -124,7 +124,7 @@ function outlinePass(renderer, camera, depth) {
         originals.push([node, source]);
         const belongs = !node.userData.inspectionDecoration && nearby.has(itemOf(node));
         const replace = (m) => maskMaterial(m, belongs);
-        node.material = !node.isMesh ? skip : Array.isArray(source) ? source.map(replace) : replace(source);
+        node.material = !node.isMesh ? skip : node.userData.veil || (Array.isArray(source) ? source.map(replace) : replace(source));
       });
       scene.background = null;
       renderer.setRenderTarget(mask);
@@ -159,6 +159,7 @@ export function itemInteraction({
   activate,
   focus,
   canFocus = () => true,
+  veiled = () => null,
   activeScene = () => scene,
   itemRoot = activeScene,
   viewpoint = () => camera.position
@@ -203,7 +204,7 @@ export function itemInteraction({
       });
     const first = ray.intersectObjects(items, false).find((hit) => hitVisible(hit, false));
     const item = first && itemOf(first.object);
-    if (!inReach(item)) return null;
+    if (!inReach(item) || veiled(ray, first.distance)) return null;
     ray.far = first.distance - 0.0001;
     const scenery = [];
     activeScene().traverseVisible((node) => {

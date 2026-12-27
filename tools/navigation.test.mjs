@@ -52,12 +52,26 @@ test('drag gain is bounded on large and small displays and pitch reverses immedi
   for (const width of [320, 390, 768, 980, 1920, 5000]) {
     const mouse = dragScale(width, false),
       phone = dragScale(width, true);
-    assert.ok(mouse.x * 430 > Math.PI / 2 && mouse.x * 430 < Math.PI);
-    assert.ok(phone.x * 300 > Math.PI / 2 && phone.x * 300 < Math.PI);
-    assert.ok(phone.y < phone.x && mouse.y < mouse.x);
+    const [turn, swing] = [mouse, phone].map(({ x }) => Math.abs(x));
+    assert.ok(turn * 430 > Math.PI / 2 && turn * 430 < Math.PI);
+    assert.ok(swing * 300 > Math.PI / 2 && swing * 300 < Math.PI);
+    assert.ok(Math.abs(phone.y) < swing && Math.abs(mouse.y) < turn);
     assert.ok(limitTilt(9) < 1.25 && limitTilt(-9) > -1.25);
     close(limitTilt(limitTilt(9) - 0.1), limitTilt(9) - 0.1);
   }
+});
+
+test('a finger points where to look, and a mouse takes hold of the picture', () => {
+  // On a screen x grows to the right and y grows down. Turns grow to the right and up.
+  const phone = dragScale(390, true),
+    mouse = dragScale(1280, false);
+  assert.ok(60 * phone.x > 0, 'swiping right looks right');
+  assert.ok(-60 * phone.y > 0, 'swiping up looks up');
+  assert.ok(60 * mouse.x < 0, 'dragging the picture right shows what is on the left');
+  assert.ok(-60 * mouse.y < 0, 'dragging the picture up shows what is below');
+  const slow = dragScale(390, true, 0.5);
+  close(slow.x, phone.x / 2);
+  close(slow.y, phone.y / 2);
 });
 
 test('phone follows the back of the display in portrait and landscape, even across north', () => {

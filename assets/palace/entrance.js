@@ -63,7 +63,7 @@ function visit(key, objectPose) {
     if (target.furnishing && root.classList.contains('still')) openStillCard(target);
   }
 }
-const drawMap = groundsMap(map, visit, () => world?.freePose() || pendingPose, visitPose);
+const drawMap = groundsMap(map, visit, () => world?.freePose() || pendingPose, visitPose, () => world?.people() || []);
 // There's a game under the oil in the garage and another on the table by the
 // cinema, and they want the whole screen. Playing is a step in the history, so
 // going back gets you out again. A file on disk keeps the address it has.

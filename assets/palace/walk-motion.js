@@ -9,7 +9,10 @@ export function dragScale(width, touch, sensitivity = 1) {
   // A turn across a phone takes about two comfortable swipes. Keep a wide
   // monitor from asking for a longer drag just because it has more pixels.
   const scale = touch ? limit(2.94 / width, 0.0053, 0.0083) : limit(5 / width, 0.0037, 0.0052);
-  return { x: scale * sensitivity, y: Math.min(scale * 0.68, touch ? 0.004 : 0.003) * sensitivity };
+  // A finger points where to look, like in any game with a thumbstick. A mouse
+  // has hold of the picture and pulls it along, so the view turns the other way.
+  const way = touch ? sensitivity : -sensitivity;
+  return { x: scale * way, y: -Math.min(scale * 0.68, touch ? 0.004 : 0.003) * way };
 }
 
 export function thumbVector(x, y, radius) {

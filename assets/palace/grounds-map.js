@@ -434,7 +434,7 @@ function artwork() {
   return page;
 }
 
-export function groundsMap(element, visit, position, visitPose) {
+export function groundsMap(element, visit, position, visitPose, others) {
   const canvas = element.querySelector('canvas'),
     g = canvas.getContext('2d');
   const summary = element.querySelector('summary');
@@ -448,12 +448,17 @@ export function groundsMap(element, visit, position, visitPose) {
   const palace = element.closest('#palace');
   const status = element.querySelector('.map-action');
   const buttons = [...element.querySelectorAll('[data-place]')];
-  let page;
+  let page,
+    aim,
+    seen = 0;
   function draw(key) {
     if (!element.open) return;
-    const here = position();
+    const here = position(),
+      people = others();
+    aim = key;
+    seen = people.length;
     if (!room.hidden) {
-      drawRoom(here);
+      drawRoom(here, people);
       status.textContent = here?.room === 'cottage' ? 'Choose an object' : 'Visit the sitting room';
       return;
     }
@@ -477,6 +482,16 @@ export function groundsMap(element, visit, position, visitPose) {
       g.stroke();
       g.setLineDash([]);
     }
+    // Everybody else is a light in their own colour. Whoever's inside is on the house.
+    for (const { x, z, light } of people)
+      for (const [r, tint, alpha] of [[15, light, 0.4], [8.5, '#263b38', 1], [6.5, light, 1]]) {
+        g.globalAlpha = alpha;
+        g.fillStyle = tint;
+        g.beginPath();
+        g.arc(xx(x), zz(z), r, 0, tau);
+        g.fill();
+      }
+    g.globalAlpha = 1;
     g.save();
     g.translate(xx(pos.x), zz(pos.z));
     g.rotate(pos.yaw);
@@ -580,6 +595,12 @@ export function groundsMap(element, visit, position, visitPose) {
     if (key) enter(key);
   };
   element.querySelector('.map-close').onclick = close;
+  // The others walk on while I'm looking at it.
+  let watch;
+  element.addEventListener('toggle', () => {
+    clearInterval(watch);
+    if (element.open) watch = setInterval(() => (seen || others().length) && draw(aim), 120);
+  });
   element.addEventListener('toggle', () => {
     if (element.open)
       showPage(

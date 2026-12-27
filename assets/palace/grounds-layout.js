@@ -16,6 +16,13 @@ export const oilside = { room: 'patio', x: oil.x, z: oil.z + 3.6, yaw: 0, pitch:
 // The stone table by the cinema, and the best place to stand and look at it. The
 // yaw is the way you look when you sit there.
 export const cardTable = { x: 12.5, z: 18.1, yaw: -0.93 };
+// The two seats, seen from the table: so far to the side, and so far back.
+export const seat = [0.83, 1.02];
+export const stools = [-1, 1].map((s) => {
+  const { x, z, yaw } = cardTable,
+    [side, back] = [s * seat[0], seat[1]];
+  return { x: x + side * Math.cos(yaw) - back * Math.sin(yaw), z: z + side * Math.sin(yaw) + back * Math.cos(yaw), yaw };
+});
 export const tableside = { room: 'patio', x: 14.42, z: 19.53, yaw: -0.93, pitch: -0.2, title: 'Meridian' };
 
 // Two of the places have a game in them. This is where you stand to start it.

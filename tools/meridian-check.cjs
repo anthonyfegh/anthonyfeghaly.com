@@ -20,6 +20,8 @@ const untidy = (page) =>
     const found = [],
       box = (el) => el.getBoundingClientRect();
     for (const card of document.querySelectorAll('.m-thing :is(.m-tile,.m-small):not([data-kind=letter])')) {
+      // A damaged card lies a little askew, and the box around something askew is too large.
+      card.style.rotate = 'none';
       const name = card.querySelector('.m-name').textContent,
         all = box(card),
         chit = card.querySelector('.m-chit');
@@ -34,6 +36,7 @@ const untidy = (page) =>
         if (size && size < 7) found.push(`${name}: its ${el.textContent} is only ${size.toFixed(1)} px`);
       }
       if (/damag|discard|destroy|front/i.test([...card.querySelectorAll('.m-few')].map((el) => el.textContent).join(' ').replace('damaged', ''))) found.push(name + ' says in words what its sign says');
+      card.style.rotate = '';
     }
     return found;
   });
@@ -49,7 +52,8 @@ async function check(browser, touch) {
     { keyboard } = page;
   page.setDefaultTimeout(20000);
   page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text() + ' ' + m.location().url));
+  // The server that knows who else is out in the village doesn't have to run for this.
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('/village') && errors.push(m.text() + ' ' + m.location().url));
   if (local)
     page.on('request', (req) => {
       if (/^https?:/.test(req.url())) errors.push('Requested ' + req.url());
@@ -67,7 +71,8 @@ async function check(browser, touch) {
     await page.waitForFunction(() => !('playing' in document.getElementById('palace').dataset));
     await page.waitForFunction(() => !document.querySelector('.oli-camera-lock[open], .meridian'));
   };
-  // Wait for your move. A card can ask something first, and any answer will do.
+  // Wait for your move. A card can ask something first, and any answer will do, unless it
+  // would lose the match. The game asks about that once more, and then it's the next one.
   // A press on the table hurries the other side along.
   const yours = () =>
     page.evaluate(async () => {
@@ -75,13 +80,16 @@ async function check(browser, touch) {
         root = document.querySelector('.meridian'),
         all = (q) => [...root.querySelectorAll(q)].filter((b) => b.getClientRects().length && !b.disabled),
         end = performance.now() + 60000;
+      let n = 0;
       while (performance.now() < end) {
         if (root.dataset.scene === 'over') return 'over';
+        const [no] = all('.m-dialog[data-kind=ask] .m-after button');
+        if (no) no.click(), n++;
         const [answer] = all('.m-answers .m-choice'),
           free = root.querySelector('.m-dial').getAttribute('aria-label') === 'End your turn';
         if (free && !answer) return 'yours';
-        const [spot] = all(':is(.m-lane,.m-slot,.m-ring,.m-thing)[data-lit]:not([data-lit=soft])');
-        (answer || spot || root).click();
+        const lit = all(':is(.m-lane,.m-slot,.m-ring,.m-thing)[data-lit]:not([data-lit=soft])');
+        (answer || lit[n % lit.length] || root).click();
         await wait(120);
       }
       throw new Error('stuck at: ' + root.querySelector('.m-words-of-it').textContent);

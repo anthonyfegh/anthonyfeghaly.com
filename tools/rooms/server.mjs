@@ -16,10 +16,14 @@
 //                                              waits for as long as that's still `v`.
 //   /leave  {code, key, seat}
 //
+// The same server also knows who's out in the village. That's in village.mjs, at /village.
+//
 // node tools/rooms/server.mjs, with Node 20 or newer and nothing else.
 import { randomBytes, randomInt } from 'node:crypto';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+import { refuse } from './socket.mjs';
+import { createVillage } from './village.mjs';
 
 // Every letter of the name on the site, once. A code is four of them, all different.
 export const letters = 'ANTHOYFEGL';
@@ -257,6 +261,7 @@ function read(req, limit) {
 
 export async function serve({ port = 0, host = '127.0.0.1', ...options } = {}) {
   const rooms = createRooms(options),
+    village = createVillage(options),
     head = { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' };
   const server = createServer(async (req, res) => {
     const say = ([status, body]) => {
@@ -264,7 +269,9 @@ export async function serve({ port = 0, host = '127.0.0.1', ...options } = {}) {
     };
     try {
       const [path] = req.url.split('?');
-      if (req.method === 'GET' && path === '/') return say([200, { rooms: rooms.count }]);
+      if (req.method === 'GET' && path === '/') return say([200, { rooms: rooms.count, people: village.count }]);
+      // Only a line that stays open leads there.
+      if (path === '/village') return say([426, { no: 'line' }]);
       const act = req.method === 'POST' && rooms.does[path.slice(1)];
       if (!act) return say([404, { no: 'page' }]);
       const text = await read(req, path === '/open' ? 3e5 : 4e3);
@@ -286,6 +293,10 @@ export async function serve({ port = 0, host = '127.0.0.1', ...options } = {}) {
       say([500, { no: 'oops' }]);
     }
   });
+  server.on('upgrade', (req, socket, first) => {
+    if (req.url.split('?')[0] === '/village') village.meet(req, socket, first);
+    else refuse(socket, 404, 'Not Found');
+  });
   // Longer than whatever stands in front of it keeps a line open, so that it's never this
   // end that hangs up in the middle of a question.
   server.keepAliveTimeout = 9e4;
@@ -297,6 +308,7 @@ export async function serve({ port = 0, host = '127.0.0.1', ...options } = {}) {
     close: () =>
       new Promise((done) => {
         rooms.close();
+        village.close();
         server.close(done);
         server.closeAllConnections();
       })

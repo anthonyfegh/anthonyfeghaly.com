@@ -14,6 +14,7 @@ import {
   fee,
   isProject,
   kindOf,
+  legal,
   place,
   price,
   slotsFor,
@@ -27,8 +28,10 @@ const costs = (n, have) => `It costs ${n} light. You have ${have || 'none'}.`;
 const telling = new Set(['draw', 'shuffle', 'lab', 'reveal', 'end', 'turn', 'over']);
 export const secret = (log, me) => log.some((e) => telling.has(e.t) || (e.p !== undefined && e.p !== me && e.t === 'drop'));
 
-// Whether a move would destroy your own last project there and then.
+// Whether a move would destroy your own last project there and then, when you could also do
+// something else.
 export function fatal(S, move) {
+  if (S.ask && legal(S).length < 2) return false;
   const T = clone(S),
     me = T.ask ? T.ask.who : T.now;
   T.log = null;

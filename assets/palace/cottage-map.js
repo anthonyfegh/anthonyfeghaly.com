@@ -103,7 +103,20 @@ export function roomLeaf(host, enter) {
   const marker = document.createElement('i');
   marker.setAttribute('aria-hidden', 'true');
   grid.append(marker);
-  return (pose) => {
+  const lights = [];
+  return (pose, people = []) => {
+    const there = people.filter(({ room }) => room === 'cottage');
+    while (lights.length < there.length) {
+      lights.push(document.createElement('b'));
+      marker.before(lights.at(-1));
+    }
+    lights.forEach((b, i) => {
+      b.hidden = !there[i];
+      if (b.hidden) return;
+      b.style.left = 50 + there[i].x * 9.5 + '%';
+      b.style.top = 52 + there[i].z * 11.87 + '%';
+      b.style.setProperty('--light', there[i].light);
+    });
     const inside = pose?.room === 'cottage';
     marker.hidden = !inside || Boolean(grid.closest('.still'));
     if (inside) {

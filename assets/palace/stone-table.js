@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import { counterLight } from './arcade.js';
 import { seeded, solids } from './geometry.js';
-import { cardTable as place, tableside } from './grounds-layout.js';
+import { cardTable as place, seat as stool, tableside } from './grounds-layout.js';
 import { littleTown } from './little-town.js';
 import { letters } from './meridian/name.js';
 import { sign } from './meridian/table.js';
@@ -175,7 +175,7 @@ export function stoneTable(parent, kit) {
   for (const s of [-1, 1]) b.box(0, top - 0.02, s * 0.876, 0.007, 0.0445, 0.25, gold);
   // Somewhere to sit, on either side of the line.
   for (const s of [-1, 1])
-    turned(b, s * 0.83, 1.02, [[0.185, 0], [0.19, 0.05], [0.15, 0.16], [0.145, 0.24], [0.185, 0.36], [0.2, 0.42], [0.185, 0.44], [0, 0.445]], [s < 0 ? day[0] : night[0]], 16);
+    turned(b, s * stool[0], stool[1], [[0.185, 0], [0.19, 0.05], [0.15, 0.16], [0.145, 0.24], [0.185, 0.36], [0.2, 0.42], [0.185, 0.44], [0, 0.445]], [s < 0 ? day[0] : night[0]], 16);
   // The arc, with a stop for every turn an event takes to get across.
   const along = (x) => arc.y + sqrt(arc.r ** 2 - x * x),
     bow = Math.asin(arc.half / arc.r);
@@ -248,7 +248,7 @@ export function stoneTable(parent, kit) {
   }
   kit.shade(place.x, place.z, 0.92, 0.92);
   for (const s of [-1, 1]) {
-    const p = world(s * 0.83, 0, 1.02);
+    const p = world(s * stool[0], 0, stool[1]);
     kit.shade(p.x, p.z, 0.34, 0.34, 0.6);
   }
   bind(root, 'meridian', () => {});

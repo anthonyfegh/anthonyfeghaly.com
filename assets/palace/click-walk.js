@@ -17,6 +17,8 @@ export function clickWalk({
   enabled,
   changed,
   pushed,
+  someone,
+  greet,
   save,
   redraw,
   calm,
@@ -75,6 +77,10 @@ export function clickWalk({
       return;
     previewTimer = setTimeout(() => {
       if (!enabled() || route.length || cameraTurn || control.stepping || control.turning) return;
+      if (someone(clientX, clientY)) {
+        track.dataset.approach = 'person';
+        return;
+      }
       const hit = pick(clientX, clientY, eye);
       if (hit?.near || hit?.visit) track.dataset.approach = '';
       if (!hit?.point && !hit?.visit) return;
@@ -127,6 +133,7 @@ export function clickWalk({
       turnBy(Math.PI, 0, performance.now());
     },
     onPlace(x, y) {
+      if (someone(x, y)) return greet();
       const hit = pick(x, y, eye);
       if (hit?.visit) travel(hit.visit);
       else if (hit?.point) walkTo(hit);

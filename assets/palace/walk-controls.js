@@ -213,7 +213,7 @@ export function walkControls({
       root.dataset.looking = '';
       drag.moved = true;
     }
-    const turn = -dx * drag.scale.x;
+    const turn = dx * drag.scale.x;
     const dt = Math.max(0.004, (e.timeStamp - drag.time) * 0.001);
     const rate = turn / dt;
     drag.rate = drag.rate * rate < 0 || dt > 0.08 ? rate : drag.rate * 0.38 + rate * 0.62;

@@ -16,6 +16,7 @@ import { bind } from './venue.js';
 import { district } from './grounds-layout.js';
 import { nightShift } from './night-shift.js';
 import { cardGame } from './card-game.js';
+import { company } from './company/company.js';
 
 export function createWorld(host, navigation) {
   let firstDraw;
@@ -120,9 +121,22 @@ export function createWorld(host, navigation) {
       if (!indoors && grounds.portal.press(eye, dx, dz, dt)) begin('dawn');
     },
     ownsDrag: (id) => interaction.ownsDrag(id),
+    someone: (x, y) => folk.at(x, y),
+    greet: () => folk.greet(),
     save: navigation.save,
     redraw,
     calm
+  });
+  const folk = company({
+    root,
+    camera,
+    canvas: renderer.domElement,
+    scene,
+    calm,
+    redraw,
+    enabled,
+    where: () => walking.snapshot(),
+    cue: ambience.cue
   });
   const interaction = itemInteraction({
     surface: root,
@@ -134,6 +148,8 @@ export function createWorld(host, navigation) {
     redraw,
     focus: walking.focusOn,
     canFocus: () => !walking.enRoute && !walking.manual,
+    // Somebody is standing in front of it, and a click is meant for them.
+    veiled: (ray, distance) => folk.along?.(ray, distance),
     itemRoot: () => (indoors ? cottage.group : setting.group),
     activate(item, button, point) {
       walking.cancel();
@@ -156,6 +172,7 @@ export function createWorld(host, navigation) {
     if (inside && !cottage) {
       cottage = buildCottage(redraw, navigation.catalog);
       scene.add(cottage.group);
+      folk.settle('cottage', cottage.group);
       const door = bind(cottage.door, 'outside', () => cross(false));
       door.userData.walkTo = roomStop('outside');
       door.userData.itemLabel = 'The village';
@@ -166,6 +183,7 @@ export function createWorld(host, navigation) {
       setting.items.push(grounds.globe);
       setting.kit.flora.finish();
       setting.kit.finish();
+      folk.settle('patio', outdoors, setting.kit.atlas);
       const { portal, table } = grounds,
         leave = () => navigation.play(null),
         view = {
@@ -296,6 +314,7 @@ export function createWorld(host, navigation) {
       grounds.stop();
       ambience.show(false);
       game = next;
+      folk.play(id);
       play.start({ loud, from });
       redraw();
     };
@@ -369,6 +388,7 @@ export function createWorld(host, navigation) {
     if (!game) return;
     const { play } = game;
     game = null;
+    folk.play(null);
     play.stop();
     sharp = 1;
     ambience.show(visible);
@@ -429,13 +449,14 @@ export function createWorld(host, navigation) {
     }
     const playing = indoors ? false : updateGrounds(time, dt);
     if (indoors) cottage.advance(time, calm.matches);
+    const others = folk.frame(time, dt);
     drawScene(scene, inspection.frame(time));
     if (firstDraw) {
       firstDraw();
       firstDraw = null;
     }
     interaction.draw(time);
-    if (passage || pendingGame || walking.moving || greeting || inspection.moving || playing) redraw();
+    if (passage || pendingGame || walking.moving || greeting || inspection.moving || playing || others) redraw();
     else if (!calm.matches) timer = setTimeout(redraw, 23);
     else if (ambience.playing) timer = setTimeout(redraw, 150);
   }
@@ -468,6 +489,7 @@ export function createWorld(host, navigation) {
     visible = on;
     ambience.show(on && !game);
     game?.play.visible(on);
+    folk.show(on);
     cottage?.visible(on && indoors);
     if (on) redraw();
     else {
@@ -494,6 +516,7 @@ export function createWorld(host, navigation) {
     restore,
     setVisible,
     freePose: walking.snapshot,
+    people: folk.people,
     resetInspection: inspection.reset,
     endGame,
     get inspectedItem() {

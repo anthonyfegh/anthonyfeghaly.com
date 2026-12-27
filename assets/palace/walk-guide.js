@@ -18,7 +18,18 @@ const drawings = [
   `<path d="M5 25 58 9 43 45 29 36 18 46 20 31Z" fill="#fff2ce"/>
    <path d="M18 46 20 31 58 9 27 34Z" fill="#e0aa53"/>
    <path d="M27 34 18 46 29 36M43 45 37 41 46 35Z" fill="#b0492f"/>
-   <path d="M9 35Q2 54 16 55Q26 57 28 50T19 48Q13 52 23 56T50 51" fill="none" stroke-dasharray="2 4.5" stroke="#9c412e"/>`
+   <path d="M9 35Q2 54 16 55Q26 57 28 50T19 48Q13 52 23 56T50 51" fill="none" stroke-dasharray="2 4.5" stroke="#9c412e"/>`,
+  `<g transform="rotate(-10 21 34)">
+     <path d="M17 17a4 4.5 0 0 1 8 0" fill="none"/>
+     <path d="M12 25 21 17 30 25Z" fill="#b0492f"/><path d="M13 25H29L27 45H15Z" fill="#f5c469"/>
+     <path d="M12 45H30V49H12Z" fill="#b0492f"/><path d="M18.5 26 19 44M23.5 26 23 44" stroke-width="1.6"/>
+   </g>
+   <g transform="translate(24 -5) rotate(9 21 34)">
+     <path d="M17 17a4 4.5 0 0 1 8 0" fill="none"/>
+     <path d="M12 25 21 17 30 25Z" fill="#286664"/><path d="M13 25H29L27 45H15Z" fill="#9fe0cd"/>
+     <path d="M12 45H30V49H12Z" fill="#286664"/><path d="M18.5 26 19 44M23.5 26 23 44" stroke-width="1.6"/>
+   </g>
+   <path d="M31 6V11M22 8 24 12M40 7 38 11" stroke="#ad4933"/>`
 ];
 const lines = [
   [
@@ -35,6 +46,11 @@ const lines = [
     'Follow the plane',
     'Click a distant object to walk over. Click again when it glows. Esc stops the walk.',
     'Tap a distant object to walk over. Tap again when it glows. Stop with ×.'
+  ],
+  [
+    'Say hello',
+    'Everybody with a lantern is here right now. Click on them or press L.',
+    'Everybody with a lantern is here right now. Tap on them.'
   ]
 ];
 export function walkGuide(map) {

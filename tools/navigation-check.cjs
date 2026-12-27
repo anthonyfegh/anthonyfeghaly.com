@@ -63,8 +63,9 @@ async function check(browser, touch) {
       y = pad.y + pad.height / 2;
     await finger(0, x, y);
     await finger(0, x, y - 50);
-    await finger(1, 326, 280);
+    // Right and up with the other thumb, and that's where you look.
     await finger(1, 256, 312);
+    await finger(1, 326, 280);
     await page.waitForTimeout(300);
     await finger(1);
     await page.waitForTimeout(210);

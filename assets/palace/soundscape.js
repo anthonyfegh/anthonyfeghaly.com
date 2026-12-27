@@ -176,7 +176,7 @@ export function soundscape(root, redraw) {
       visible = on;
       sync();
     },
-    cue(id) {
+    cue(id, side = 0) {
       if (!enabled || !visible) return;
       const now = ctx.currentTime;
       if (id === 'oli-entrance') {
@@ -212,6 +212,10 @@ export function soundscape(root, redraw) {
       } else if (id === 'dawn') {
         // A hook that lets go, and what comes after it.
         tone(now, 1870, 1310, 0.026, 0.07);
+      } else if (id === 'hello' || id === 'greet') {
+        // A small glass bell, from where they are. My own is quieter.
+        const loud = id === 'hello' ? 0.03 : 0.013;
+        for (const [i, hz] of [783.99, 1174.66, 1567.98].entries()) tone(now + i * 0.105, hz, hz * 0.998, loud * (1 - i * 0.22), 1.15, side * 0.75);
       } else if (id === 'drip') tone(now, 760, 1650, 0.012, 0.055);
       else if (id === 'splash') {
         tone(now, 196, 62, 0.13, 0.31);
